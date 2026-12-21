@@ -51,7 +51,7 @@ a clone starts with an empty `training/data/`. Get to the first labels:
 - Never commit anything under `training/data`, `runs`, `export`, weights or
   `studio-dist` (all git-ignored).
 - `Installieren` replaces the app's model in
-  `~/Library/Application Support/Dealership Risk Mapping/models` (with a
+  `~/Library/Application Support/Groceries Predictor/models` (with a
   backup). Confirm with the user before installing.
 - To try the studio without touching real labels, start it with
   `TRAINING_DATA_DIR=<copy of data>` and `TRAINING_APP_MODELS_DIR=<scratch dir>`.

@@ -1,5 +1,7 @@
 # Groceries Predictor
 
+Repository: [JanisKre/Grocery-lot-occupancy](https://github.com/JanisKre/Grocery-lot-occupancy)
+
 Measures how full the parking lots of US grocery stores are, from aerial and
 satellite imagery, and tests whether that occupancy predicts the chains'
 reported sales and share prices.

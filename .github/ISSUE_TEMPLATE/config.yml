@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security vulnerability
-    url: https://github.com/JanisKre/DealerShipRiskMappingApp/security/advisories/new
+    url: https://github.com/JanisKre/Grocery-lot-occupancy/security/advisories/new
     about: Report security vulnerabilities privately; do not disclose them in a public issue.
   - name: Support and usage questions
-    url: https://github.com/JanisKre/DealerShipRiskMappingApp/discussions
+    url: https://github.com/JanisKre/Grocery-lot-occupancy/discussions
     about: Ask usage and design questions in GitHub Discussions.

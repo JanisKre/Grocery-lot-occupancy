@@ -6,7 +6,7 @@ import {
 } from "./update-release";
 
 const TAG_PAGE =
-  "https://github.com/JanisKre/Groceries_Predictor/releases/tag/v0.5.0";
+  "https://github.com/JanisKre/Grocery-lot-occupancy/releases/tag/v0.5.0";
 
 describe("version comparison", () => {
   it("parses plain versions with or without a leading v", () => {

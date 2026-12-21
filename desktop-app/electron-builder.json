@@ -15,7 +15,7 @@
   "publish": {
     "provider": "github",
     "owner": "JanisKre",
-    "repo": "Groceries_Predictor"
+    "repo": "Grocery-lot-occupancy"
   },
   "electronFuses": {
     "runAsNode": false,

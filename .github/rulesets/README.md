@@ -23,8 +23,8 @@ not: they bind the maintainer, every coding agent and every token alike.
 ## Apply a change
 
 ```bash
-gh api repos/JanisKre/DealerShipRiskMappingApp/rulesets --jq '.[] | "\(.id)\t\(.name)"'
-gh api -X PUT repos/JanisKre/DealerShipRiskMappingApp/rulesets/<id> --input .github/rulesets/<file>.json
+gh api repos/JanisKre/Grocery-lot-occupancy/rulesets --jq '.[] | "\(.id)\t\(.name)"'
+gh api -X PUT repos/JanisKre/Grocery-lot-occupancy/rulesets/<id> --input .github/rulesets/<file>.json
 ```
 
 A new ruleset is created with `-X POST` on `.../rulesets`. The files can also
@@ -44,7 +44,6 @@ These live in the repository settings and are not stored as files:
   tags and `main` may deploy to it.
 - Environment `model-publish`: the maintainer approves each upload to the
   Hugging Face Hub; only `main` may deploy to it.
-- Environment `github-pages`: only `main` may deploy.
 - Pull requests merge by squash only.
 - Secret scanning with push protection, Dependabot alerts and security
   updates, CodeQL default setup (extended query suite), private

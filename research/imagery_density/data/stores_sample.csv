@@ -1,0 +1,301 @@
+chain,ticker,osm_type,osm_id,name,shop,street,city,state,lat,lon
+walmart,WMT,node,13173713872,Walmart Neighborhood Market,supermarket,,,,30.6053899,-87.062273
+walmart,WMT,way,47916363,Walmart Supercenter,supermarket,Miramar Way,California,MD,38.2929242,-76.5034165
+walmart,WMT,way,669491244,Walmart Neighborhood Market,supermarket,Kentucky Avenue,Indianapolis,IN,39.6956143,-86.2664703
+walmart,WMT,way,42739868,Walmart Supercenter,supermarket,North Federal Boulevard,Riverton,WY,43.0427073,-108.3783928
+walmart,WMT,way,299670456,Walmart,department_store,North 18th Street,Ozark,AR,35.5037192,-93.8438608
+walmart,WMT,way,304564428,Walmart Supercenter,supermarket,Walzem Road,San Antonio,TX,29.5075151,-98.3749528
+walmart,WMT,way,158976827,Walmart Supercenter,supermarket,Vance Jackson Road,San Antonio,TX,29.4879701,-98.537745
+walmart,WMT,way,28500811,Walmart Neighborhood Market,supermarket,Saron Drive,Lexington,KY,37.9667121,-84.5007483
+walmart,WMT,way,239377679,Walmart Supercenter,supermarket,Hammonds Mill Road,Martinsburg,WV,39.5428919,-77.9101757
+walmart,WMT,way,353307233,Walmart Supercenter,supermarket,Seawall Boulevard,Galveston,TX,29.2649511,-94.8331713
+walmart,WMT,way,958084725,Walmart Supercenter,supermarket,Airport Thruway,Columbus,GA,32.5227734,-84.9491376
+walmart,WMT,way,1143797349,Walmart Supercenter,supermarket,Veterans Boulevard,McComb,MS,31.2636354,-90.4731453
+walmart,WMT,way,271759174,Walmart,department_store,Kentucky Highway 15,Jackson,KY,37.5516104,-83.3602369
+walmart,WMT,way,120256155,Walmart Supercenter,supermarket,University Town Centre Drive,Morgantown,WV,39.6458393,-79.9985486
+walmart,WMT,way,185152618,Walmart Supercenter,supermarket,55th Avenue South,Fargo,ND,46.8015204,-96.8420674
+walmart,WMT,way,1014522460,Walmart Supercenter,supermarket,US Hwy 189,Heber City,UT,40.4937624,-111.4174848
+walmart,WMT,way,656549548,Walmart Supercenter,supermarket,Bypass North,Lawrenceburg,KY,38.0351661,-84.9091364
+walmart,WMT,node,5315596597,Walmart Supercenter,supermarket,Chesterfield Highway,Cheraw,SC,34.701157,-79.931271
+walmart,WMT,way,578544817,Walmart Supercenter,supermarket,West Whitesbridge Avenue,Kerman,CA,36.7326529,-120.0440871
+walmart,WMT,way,1003934124,Walmart Supercenter,supermarket,"East-West Connector, Austell, GA",Austell,GA,33.8555746,-84.5868466
+walmart,WMT,way,365943277,Walmart Supercenter,supermarket,Wilder Road,Bay City,MI,43.625484,-83.8970642
+walmart,WMT,way,230357733,Walmart,department_store,Beach Boulevard,Westminster,CA,33.7675777,-117.9935247
+walmart,WMT,way,49578399,Walmart,department_store,Hempstead Turnpike,East Meadow,NY,40.7269116,-73.5436661
+walmart,WMT,way,219273683,Walmart Supercenter,supermarket,Highway 171,Many,LA,31.578828,-93.5087859
+walmart,WMT,way,645425946,Walmart Neighborhood Market,supermarket,West Buckingham Road,Garland,TX,32.9320043,-96.6316058
+walmart,WMT,way,229352077,Walmart Supercenter,supermarket,Towne Center Drive,Cerritos,CA,33.8724264,-118.0618085
+walmart,WMT,way,619530149,Walmart Neighborhood Market,supermarket,West 74th Terrace,Shawnee,KS,38.9945611,-94.7134528
+walmart,WMT,way,1201244791,Walmart Supercenter,supermarket,South Olive Street,Pine Bluff,AR,34.1737922,-92.0030599
+walmart,WMT,way,183173464,Walmart Supercenter,supermarket,Wards Road,Lynchburg,VA,37.3538281,-79.1856497
+walmart,WMT,way,1304935803,Walmart Neighborhood Market,supermarket,,,,32.9700278,-80.0032003
+walmart,WMT,way,290989543,Walmart Supercenter,supermarket,Mahoning Avenue,Austintown,OH,41.097469,-80.7740285
+walmart,WMT,way,298484698,Walmart Supercenter,supermarket,Route 5 and 20,Geneva,NY,42.8598534,-77.0215415
+walmart,WMT,node,596016608,Walmart,department_store,Town Center Parkway,Santee,CA,32.8423055,-116.990308
+walmart,WMT,node,5315599536,Walmart Neighborhood Market,supermarket,Bee Ridge Road,Sarasota,FL,27.297469,-82.498089
+walmart,WMT,way,435465673,Walmart Supercenter,supermarket,West Mason Street,Green Bay,WI,44.5268377,-88.0908564
+walmart,WMT,way,205489436,Walmart Supercenter,supermarket,Main Street,Hamilton,OH,39.4258173,-84.6005297
+walmart,WMT,way,47947761,Walmart Supercenter,supermarket,New Bern Avenue,Raleigh,NC,35.8009017,-78.56024
+walmart,WMT,way,284204453,Walmart Supercenter,supermarket,Beach Boulevard,Jacksonville,FL,30.2833334,-81.5625687
+walmart,WMT,way,441483404,Walmart Supercenter,supermarket,Carson Street,Lakewood,CA,33.8303942,-118.1587083
+walmart,WMT,way,186009503,Walmart Supercenter,supermarket,Gray Highway,Macon,GA,32.863099,-83.6109783
+walmart,WMT,way,402067582,Walmart Supercenter,supermarket,North Airline Highway,Gonzales,LA,30.235372,-90.9090569
+walmart,WMT,way,177369051,Walmart Supercenter,supermarket,US Highway 27,Clermont,FL,28.3551355,-81.6726376
+walmart,WMT,way,112267624,Walmart Supercenter,supermarket,Mullan Road,Missoula,MT,46.8836278,-114.0420058
+walmart,WMT,way,62188530,Walmart Supercenter,supermarket,Mormon Coulee Road,La Crosse,WI,43.7664527,-91.2136436
+walmart,WMT,way,895764585,Walmart Neighborhood Market,supermarket,Buffalo Trail,Morristown,TN,36.236919,-83.2824437
+walmart,WMT,way,658082620,Walmart Supercenter,supermarket,Highlands Boulevard,Manchester,MO,38.5960548,-90.5067788
+walmart,WMT,way,348872319,Walmart Neighborhood Market,supermarket,Okeechobee Boulevard,West Palm Beach,FL,26.7103438,-80.1502579
+walmart,WMT,way,550176533,Walmart Supercenter,supermarket,Alabama Road,Adel,GA,31.1330404,-83.4401407
+walmart,WMT,way,370883506,Walmart Supercenter,supermarket,South Irish Road,Chilton,WI,44.0237961,-88.1392064
+walmart,WMT,way,376589928,Walmart Supercenter,supermarket,Curran Memorial Highway,North Adams,MA,42.66442,-73.1107401
+walmart,WMT,way,436352557,Walmart,department_store,Main Street,Susanville,CA,40.4089184,-120.6375807
+walmart,WMT,way,563861998,Walmart Supercenter,supermarket,West 15th Street,Hereford,TX,34.8397625,-102.407538
+walmart,WMT,way,632658371,Walmart Supercenter,supermarket,North Chicago Avenue,South Milwaukee,WI,42.9277455,-87.8628039
+walmart,WMT,way,764468252,Walmart Neighborhood Market,supermarket,North Heritage Parkway,Sherman,TX,33.6556023,-96.6440958
+walmart,WMT,way,215115494,Walmart Supercenter,supermarket,West Esplanade Avenue,Kenner,LA,30.0250636,-90.2679895
+walmart,WMT,way,214959158,Walmart Supercenter,supermarket,Main Street,North Oxford,MA,42.1706279,-71.8788424
+walmart,WMT,way,641205139,Walmart,department_store,Main Street,Harleysville,PA,40.2867058,-75.3931248
+walmart,WMT,way,550741680,Walmart Supercenter,supermarket,East Highland Drive,Jonesboro,AR,35.8190073,-90.6852956
+walmart,WMT,way,95530736,Walmart Supercenter,supermarket,Jefferson Davis Highway,Dumfries,VA,38.5811671,-77.3079932
+walmart,WMT,node,14057396818,Walmart Supercenter,supermarket,Dulles Landing Drive,Dulles,VA,38.9358834,-77.5235088
+walmart,WMT,way,52324228,Walmart Supercenter,supermarket,Hudson Avenue,Rochester,NY,43.1942755,-77.5969231
+walmart,WMT,way,629327968,Walmart Supercenter,supermarket,South Cascade Drive,Springville,NY,42.5008894,-78.6932166
+walmart,WMT,way,368009228,Walmart Supercenter,supermarket,Interstate 35 South,New Braunfels,TX,29.6837303,-98.1279982
+walmart,WMT,way,39947471,Walmart Supercenter,supermarket,Quarry Stone Way,Sandy,UT,40.5853517,-111.8595418
+walmart,WMT,way,38939776,Walmart Supercenter,supermarket,Gresham Road Southeast,Atlanta,GA,33.7191174,-84.3129115
+walmart,WMT,way,670007614,Walmart Supercenter,supermarket,Illinois Highway 1,Carmi,IL,38.0737158,-88.1903964
+walmart,WMT,way,255174534,Walmart Supercenter,supermarket,South Kansas Road,Newton,KS,38.0233065,-97.3391959
+walmart,WMT,way,653398785,Walmart Supercenter,supermarket,Glendale Avenue,Toledo,OH,41.6097649,-83.6128029
+walmart,WMT,way,167206500,Walmart Supercenter,supermarket,Highway 52;Us 52 Highway,Lake City,SC,33.8923941,-79.7512566
+walmart,WMT,way,192615222,Walmart Supercenter,supermarket,South Columbia Avenue,Rincon,GA,32.2745021,-81.2258545
+walmart,WMT,node,5315599618,Walmart,department_store,East Highway,Holdenville,OK,35.088093,-96.381422
+walmart,WMT,way,336676515,Walmart Supercenter,supermarket,Diann Marie Road,Louisville,KY,38.3001475,-85.5458278
+walmart,WMT,way,47010525,Walmart Supercenter,supermarket,8th Street Southwest,Altoona,IA,41.6469695,-93.5047555
+walmart,WMT,way,286984415,Walmart Supercenter,supermarket,Albert Pike Road,Hot Springs,AR,34.4908937,-93.0893565
+walmart,WMT,way,744532821,Walmart Supercenter,supermarket,South Us Highway 231,Ozark,AL,31.4452436,-85.6507076
+walmart,WMT,way,309650767,Walmart Supercenter,supermarket,West Polk Street,Warsaw,MO,38.2617471,-93.3713963
+walmart,WMT,way,437686996,Walmart Supercenter,supermarket,Northeast Loop 564,Mineola,TX,32.6895217,-95.4818149
+walmart,WMT,way,545594346,Walmart Supercenter,supermarket,Highway 59 South,Thief River Falls,MN,48.1123756,-96.1500307
+walmart,WMT,way,359929907,Walmart Supercenter,supermarket,Interstate 35 South,San Antonio,TX,29.3384859,-98.5549267
+walmart,WMT,way,125736333,Walmart Supercenter,supermarket,East Washington Jackson Road,Eaton,OH,39.7677687,-84.6334328
+walmart,WMT,way,975075443,Walmart Supercenter,supermarket,Thornton Road,Lithia Springs,GA,33.7744448,-84.6010822
+walmart,WMT,way,225499320,Walmart Supercenter,supermarket,Brumback Boulevard,Kenosha,WI,42.6054049,-87.884178
+walmart,WMT,node,2592234966,Walmart,department_store,Hawthorne Boulevard,Torrance,CA,33.8278373,-118.353416
+walmart,WMT,way,1193015402,Walmart Supercenter,supermarket,Lapalco Boulevard,Marrero,LA,29.8786568,-90.0934025
+walmart,WMT,way,223084103,Walmart Supercenter,supermarket,West Carson City Road,Greenville,MI,43.1799823,-85.2901771
+walmart,WMT,way,143932159,Walmart,department_store,Shopping Plaza Road,Rutland,VT,43.6054032,-72.9805813
+walmart,WMT,way,333653916,Walmart Supercenter,supermarket,East Palm Valley Boulevard,Round Rock,TX,30.5338074,-97.611314
+walmart,WMT,way,124521139,Walmart Supercenter,supermarket,East Geneva Street,Delavan,WI,42.6306447,-88.6126548
+walmart,WMT,way,195693922,Walmart Supercenter,supermarket,MO 1,Gladstone,MO,39.2253506,-94.5456865
+walmart,WMT,way,234428126,Walmart Neighborhood Market,supermarket,East Grant Road,Tucson,AZ,32.2519685,-110.9088083
+walmart,WMT,way,31695438,Walmart Supercenter,supermarket,South Interstate 35,Austin,TX,30.1651398,-97.7905693
+walmart,WMT,way,74270068,Walmart Supercenter,supermarket,Northwestern Avenue,West Lafayette,IN,40.4570474,-86.9329158
+walmart,WMT,way,639888740,Walmart Supercenter,supermarket,Fremont Pike,Perrysburg,OH,41.5503168,-83.5933948
+walmart,WMT,way,553852026,Walmart Supercenter,supermarket,East 1300 South,Richfield,UT,38.7483951,-112.0847133
+walmart,WMT,way,103229314,Walmart Supercenter,supermarket,West Mccoy Boulevard,Tomah,WI,44.0209068,-90.5083968
+walmart,WMT,way,40254595,Walmart,department_store,Osgood Road,Fremont,CA,37.5113588,-121.9432354
+walmart,WMT,way,39781156,Walmart Supercenter,supermarket,South Kirkwood Road,Kirkwood,MO,38.5630478,-90.4029779
+walmart,WMT,way,520725381,Walmart Supercenter,supermarket,East Arrowhead Parkway,Sioux Falls,SD,43.5410686,-96.6585491
+walmart,WMT,way,263910450,Walmart Supercenter,supermarket,Tappahannock Boulevard,Tappahannock,VA,37.9041057,-76.8634237
+walmart,WMT,way,31441569,Walmart,department_store,Loveridge Road,Pittsburg,CA,38.0089728,-121.8681802
+kroger,KR,node,7196452590,Kroger,supermarket,Goodman Road East,Southaven,MS,34.9609009,-89.9347129
+kroger,KR,way,1181395040,Kroger,supermarket,West Western Avenue,South Bend,IN,41.6701269,-86.3110358
+kroger,KR,node,11610032266,Kroger,supermarket,West Hively Avenue,Elkhart,IN,41.6616147,-85.9662824
+kroger,KR,way,171734133,Kroger,supermarket,East Mary Street,Bucyrus,OH,40.8113838,-82.9730051
+kroger,KR,node,11796305340,Kroger,supermarket,Spencer Highway,Pasadena,TX,29.6654233,-95.1352796
+kroger,KR,node,11617197122,Kroger,supermarket,Old National Highway,College Park,GA,33.5901055,-84.4704273
+kroger,KR,way,388500732,Kroger,supermarket,Marketplace Circle,Georgetown,KY,38.1863876,-84.5682977
+kroger,KR,way,549599388,Kroger,supermarket,FM 1960 Bypass Road West,Humble,TX,30.0072142,-95.2812559
+kroger,KR,way,738325780,Kroger,supermarket,South Hamilton Road,Columbus,OH,39.958704,-82.8756106
+kroger,KR,way,366767485,Kroger,supermarket,Flower Mound Road,Flower Mound,TX,33.009627,-97.0469176
+kroger,KR,node,256658654,Harpers Point Kroger,supermarket,Montgomery Road,Cincinnati,OH,39.2715172,-84.3259551
+kroger,KR,way,44631003,Kroger,supermarket,Cemetery Road,Hilliard,OH,40.0335597,-83.1405307
+kroger,KR,way,806171667,Kroger,supermarket,Highland Road,White Lake,MI,42.6477045,-83.5026665
+kroger,KR,node,11796305339,Kroger,supermarket,East FM 528 Road,Friendswood,TX,29.5208856,-95.1600336
+kroger,KR,way,406326446,Kroger,supermarket,US Route 60 East,Barboursville,WV,38.4157074,-82.3026402
+kroger,KR,way,745518031,Kroger Marketplace,supermarket,Main Street Market Place Southeast,Cartersville,GA,34.1715615,-84.776711
+kroger,KR,way,758851966,Kroger Marketplace,supermarket,Marketplace Boulevard,Forney,TX,32.7487861,-96.4501106
+kroger,KR,way,586446121,Kroger,supermarket,Washington Road,Augusta,GA,33.5119084,-82.0293754
+kroger,KR,way,372497330,Kroger Marketplace,supermarket,Brooklawn Street,Farragut,TN,35.8801588,-84.157101
+kroger,KR,way,198106144,Kroger,supermarket,West Henderson Street,Cleburne,TX,32.3370881,-97.4130238
+kroger,KR,way,544209067,Kroger,supermarket,North Lindbergh Drive,Peoria,IL,40.7998379,-89.6118789
+kroger,KR,node,2352859060,Kroger,supermarket,Plymouth Road,Ann Arbor,MI,42.3045371,-83.7089245
+kroger,KR,way,231159580,Kroger,supermarket,Midlothian Turnpike,Midlothian,VA,37.5044604,-77.6636667
+kroger,KR,way,23702138,Kroger,supermarket,Loveland Madeira Road,Loveland,OH,39.2611828,-84.2733861
+kroger,KR,node,7866328518,Kroger,supermarket,Holcomb Bridge Road,Johns Creek,GA,33.9873234,-84.2691968
+kroger,KR,node,4008637330,Kroger,supermarket,Grayson Highway,Grayson,GA,33.8973767,-83.9619281
+kroger,KR,node,2126415919,Kroger,supermarket,Chilson Commons,Pinckney,MI,42.4622198,-83.8309282
+kroger,KR,node,2613030988,Kroger,supermarket,West Kemper Road,Cincinnati,OH,39.2899869,-84.5250195
+kroger,KR,node,7065174706,Kroger,supermarket,Kingston Drive,Daleville,VA,37.3968201,-79.9112441
+kroger,KR,node,2938250533,Kroger,supermarket,Highway 9 North,Alpharetta,GA,34.0961549,-84.2779746
+kroger,KR,node,2343223463,Kroger,supermarket,Ashman Street,Midland,MI,43.6246701,-84.2281854
+kroger,KR,way,622895525,Kroger,supermarket,Atascocita Road,Humble,TX,29.9789781,-95.2150643
+kroger,KR,way,409298300,Kroger,supermarket,Highland Square,Crossville,TN,35.9583315,-85.0458392
+kroger,KR,way,439823171,Kroger,supermarket,North Dixie Highway,Monroe,MI,41.9480091,-83.3128955
+kroger,KR,way,199425852,Kroger,supermarket,West Road,Brownstown Charter Township,MI,42.1365267,-83.2642495
+kroger,KR,way,423752524,Kroger,supermarket,Old Denton Road,Carrollton,TX,33.0196326,-96.9132934
+kroger,KR,way,468095465,Kroger,supermarket,East Northwest Highway,Dallas,TX,32.8655975,-96.7015927
+kroger,KR,node,4540572947,Kroger,supermarket,East Market Street,Harrisonburg,VA,38.4317309,-78.8408745
+kroger,KR,way,682970451,Kroger,supermarket,East Ruth Rusie Way,Martinsville,IN,39.4120276,-86.4254975
+kroger,KR,way,949822693,Kroger,supermarket,Jonesboro Road,McDonough,GA,33.4526254,-84.169607
+kroger,KR,way,718147923,Kroger,supermarket,Polo Parkway,Midlothian,VA,37.5259897,-77.6085499
+kroger,KR,node,7831163735,Kroger,supermarket,John Raine Drive,Rainelle,WV,37.966508,-80.7748448
+kroger,KR,way,50424508,Kroger,supermarket,Westheimer Road,Houston,TX,29.736384,-95.5453589
+kroger,KR,node,4691554184,Kroger,supermarket,Old Fannin Road,Flowood,MS,32.3423016,-90.0637889
+kroger,KR,way,830161350,Kroger,supermarket,Gus Thomasson Road,Mesquite,TX,32.8138268,-96.6333021
+kroger,KR,node,699260880,Kroger,supermarket,Locust Street,Sterling,IL,41.8092856,-89.7010159
+kroger,KR,node,9644680785,Kroger,supermarket,Stateline Road West,Southaven,MS,34.99027,-89.9974562
+kroger,KR,node,11469124633,Kroger,supermarket,Highway 72 West,Madison,AL,34.7445411,-86.7846719
+kroger,KR,node,9435527787,Kroger,supermarket,Scenic Highway North,Snellville,GA,33.8831515,-84.0081946
+kroger,KR,way,236488104,Kroger,supermarket,North Lombardy Street,Richmond,VA,37.5559761,-77.4538568
+kroger,KR,node,1062375004,Kroger,supermarket,Dallas Highway Southwest,Marietta,GA,33.9552087,-84.6562559
+kroger,KR,way,315047397,Kroger,supermarket,North Houk Road,Delaware,OH,40.3128305,-83.1102575
+kroger,KR,way,468587821,Kroger,supermarket,Schoenherr Road,Sterling Heights,MI,42.6174775,-82.9945478
+kroger,KR,way,314351906,Kroger,supermarket,Jones Road,Houston,TX,29.9517395,-95.5823595
+kroger,KR,node,2440393606,Kroger,supermarket,Westlake Road,Hardy,VA,37.1180725,-79.7190008
+kroger,KR,way,924406847,Kroger,supermarket,North 12th Street,Middlesboro,KY,36.6137461,-83.7049828
+kroger,KR,way,1148964809,Kroger,supermarket,Lancaster Pike,Circleville,OH,39.5978771,-82.9313231
+kroger,KR,way,525232727,Kroger,supermarket,East Sam Houston Parkway North,Houston,TX,29.9246942,-95.2038836
+kroger,KR,way,651676467,Kroger,supermarket,Highway 80 East,Clinton,MS,32.3348666,-90.3254033
+kroger,KR,node,9228882761,Kroger,supermarket,North Locust Avenue,Lawrenceburg,TN,35.2620543,-87.3224793
+kroger,KR,way,605212989,Kroger,supermarket,Ashland Road,Mansfield,OH,40.7740291,-82.4758733
+kroger,KR,way,189282909,Kroger,supermarket,Suder Avenue,Toledo,OH,41.7056256,-83.500748
+kroger,KR,way,314352248,Kroger,supermarket,Jones Road,Houston,TX,29.9079284,-95.5835716
+kroger,KR,way,930638537,Kroger,supermarket,Michigan Avenue,Canton,MI,42.2741932,-83.4882277
+kroger,KR,way,769657292,Kroger,supermarket,County Road 107,Proctorville,OH,38.436949,-82.3868075
+kroger,KR,node,2669936787,Kroger,supermarket,Macland Road,Powder Springs,GA,33.9033062,-84.675167
+kroger,KR,way,834708024,Metro Market,supermarket,Pabst Farms Circle,Oconomowoc,WI,43.0759392,-88.4693063
+kroger,KR,node,11610099284,Kroger,supermarket,,Cold Spring,KY,39.00629,-84.420587
+kroger,KR,way,512649639,Kroger,supermarket,Cherokee Street Northwest,Kennesaw,GA,34.0486803,-84.6033503
+kroger,KR,node,3023695318,Kroger,supermarket,Willow Lawn Drive,Richmond,VA,37.5801603,-77.499168
+kroger,KR,node,9883922042,Kroger,supermarket,Garth Road,Baytown,TX,29.7923441,-94.9829718
+kroger,KR,way,314341833,Kroger,supermarket,Highway 6 South,Houston,TX,29.6782695,-95.6410217
+kroger,KR,way,308534668,Kroger,supermarket,Landing Way,Miamisburg,OH,39.6022719,-84.2303154
+kroger,KR,node,5817150922,Kroger,supermarket,North Main Street,Monticello,IN,40.757003,-86.7667036
+kroger,KR,node,10090325225,Kroger,supermarket,Highway 138 Southeast,Conyers,GA,33.6437688,-84.0170483
+kroger,KR,way,468736005,Kroger,supermarket,Mall Road,Oak Hill,WV,38.0124212,-81.1276987
+kroger,KR,way,505923832,Kroger,supermarket,Basswood Boulevard,Fort Worth,TX,32.8723889,-97.340159
+kroger,KR,way,314359398,Kroger,supermarket,Sweetwater Boulevard,Sugar Land,TX,29.5853421,-95.6333015
+kroger,KR,way,1575137684,Kroger Marketplace,supermarket,,,,35.9593657,-86.5021162
+kroger,KR,way,661776226,Kroger,supermarket,East Thompson Lane,Nashville,TN,36.1098218,-86.7250856
+kroger,KR,node,8243437769,Kroger,supermarket,Kirby Parkway,Memphis,TN,35.0717484,-89.844417
+kroger,KR,way,321396211,Kroger,supermarket,Thornton Road,Lithia Springs,GA,33.7897925,-84.6200123
+kroger,KR,way,382852285,Kroger,supermarket,Union Lake Road,Commerce Township,MI,42.5936274,-83.4438042
+kroger,KR,way,91547328,Kroger,supermarket,Washington Boulevard,Belpre,OH,39.2754848,-81.5807215
+kroger,KR,way,104772510,Kroger,supermarket,Branch Hill-Guinea Road,Loveland,OH,39.2298237,-84.2539374
+kroger,KR,way,1309332005,Kroger,supermarket,,,,39.3342807,-83.0164339
+kroger,KR,way,237819763,Kroger,supermarket,West Jackson Street,Morton,IL,40.6211048,-89.4684166
+kroger,KR,way,289494291,Kroger,supermarket,Crosstown Drive,Peachtree City,GA,33.3769401,-84.5645938
+kroger,KR,node,10083666419,Kroger,supermarket,Forsyth Road,Macon,GA,32.8734592,-83.7099366
+kroger,KR,way,1098170669,Kroger,supermarket,Country Club Road,Lake Charles,LA,30.1710773,-93.2516078
+kroger,KR,way,1557222373,Kroger,supermarket,,,,40.0409387,-86.105533
+kroger,KR,way,1267983432,Kroger,supermarket,Smoot Avenue,Madison,WV,38.0745977,-81.8217346
+kroger,KR,node,5562475588,Kroger,supermarket,Cherry Tree Shopping Center,Washington,IL,40.7064178,-89.4469181
+kroger,KR,way,682136594,Kroger,supermarket,State Route 3,Sunbury,OH,40.2462638,-82.868713
+kroger,KR,node,11539340062,Kroger,supermarket,Heritage Green Drive,Monroe,OH,39.4424327,-84.3780113
+kroger,KR,way,304125342,Kroger,supermarket,Atlee Road,Mechanicsville,VA,37.6516078,-77.4021643
+kroger,KR,way,621043462,Kroger,supermarket,West Deyoung Street,Marion,IL,37.7427832,-88.9456395
+kroger,KR,node,2250671107,Kroger,supermarket,Shelbyville Road,Middletown,KY,38.2454502,-85.5212694
+kroger,KR,node,4775066033,Kroger,supermarket,North Clinton Street,Fort Wayne,IN,41.1153242,-85.129282
+kroger,KR,relation,18711131,Kroger,supermarket,Beechmont Avenue,Cincinnati,OH,39.0745211,-84.3476893
+costco,COST,way,655200621,Costco,wholesale,West University Drive,McKinney,TX,33.2193313,-96.6589802
+costco,COST,way,157893163,Costco,wholesale,Rockaway Turnpike,Lawrence,NY,40.6304236,-73.7401449
+costco,COST,way,571177163,Costco,wholesale,Old Country Road,Riverhead,NY,40.9258105,-72.7069618
+costco,COST,way,423682823,Costco,wholesale,Charlotte Pike,Nashville,TN,36.1395822,-86.886082
+costco,COST,way,195234836,Costco,wholesale,Savi Ranch Parkway,Yorba Linda,CA,33.8760361,-117.7438376
+costco,COST,way,690097889,Costco,wholesale,Cobb Parkway,Fort Oglethorpe,GA,34.9686355,-85.1952333
+costco,COST,way,392361008,Costco,wholesale,Southwest Freeway,Sugar Land,TX,29.5854631,-95.6434555
+costco,COST,way,374894657,Costco,wholesale,Stelzer Avenue,Columbus,OH,40.0534654,-82.9047264
+costco,COST,way,327314849,Costco,wholesale,Nuhou Road,Lihue,HI,21.9670693,-159.3796097
+costco,COST,way,1544782186,Costco,wholesale,South Tamiami Trail,Sarasota,FL,27.2342959,-82.4913996
+costco,COST,way,1419444418,Costco,wholesale,Queensgate Drive,Richland,WA,46.2593459,-119.3170379
+costco,COST,way,448589485,Costco,wholesale,Northeast Stephens Street,Roseburg,OR,43.2593641,-123.3497949
+costco,COST,way,670377761,Costco,wholesale,North Randall Road,Lake in the Hills,IL,42.1785775,-88.3391037
+costco,COST,way,288365428,Costco Business Center,wholesale,South River Street,Hackensack,NJ,40.8762036,-74.0379679
+costco,COST,way,1304728462,Costco,wholesale,North Verrado Way,Buckeye,AZ,33.4604398,-112.5014543
+costco,COST,node,12644335899,Costco,wholesale,Heidorn Road,Brentwood,CA,37.9571284,-121.745876
+costco,COST,way,133828160,Costco,wholesale,Sierra Lakes Parkway,Fontana,CA,34.1373615,-117.4433992
+costco,COST,node,13527495742,Costco,wholesale,Market Place Drive,Monterey Park,CA,34.0373022,-118.1046701
+costco,COST,way,306851717,Costco,wholesale,Southwest Jenkins Road,Beaverton,OR,45.5091564,-122.8415957
+costco,COST,way,608002073,Costco,wholesale,Hampton Road,Oceanside,NY,40.6193319,-73.6513923
+costco,COST,node,13993680501,Costco,wholesale,East Nine Mile Road,Pensacola,FL,30.5314532,-87.2640863
+costco,COST,way,319346979,Costco,wholesale,North Meacham Road,Schaumburg,IL,42.0551817,-88.0418733
+costco,COST,node,12023226193,Costco,wholesale,Talbert Road,Mooresville,NC,35.5827809,-80.8549839
+costco,COST,node,8057570368,Costco,wholesale,Garden Park Boulevard,Cherry Hill,NJ,39.9277788,-75.0401452
+costco,COST,way,423962961,Costco,wholesale,Dallas Parkway,Plano,TX,33.0243096,-96.831113
+costco,COST,way,805459150,Costco,wholesale,State Highway 276,Rockwall,TX,32.9086372,-96.4453165
+costco,COST,way,28802535,Costco,wholesale,Snohomish Woodinville Road Northeast,Woodinville,WA,47.7793418,-122.1487154
+costco,COST,way,62239964,Costco,wholesale,Allendale Road,King of Prussia,PA,40.0913937,-75.3869731
+costco,COST,way,1431230445,Costco,wholesale,East Veterans Parkway,Yorkville,IL,41.6597998,-88.430712
+costco,COST,way,245601599,Costco,wholesale,,,,21.2837005,-157.7095013
+costco,COST,way,1096311053,Costco,wholesale,Bay City Road,Midland,MI,43.6028821,-84.169887
+costco,COST,way,1097428992,Costco,wholesale,South Highway 6,College Station,TX,30.5673706,-96.2632447
+costco,COST,way,73549684,Costco,wholesale,West Blackstock Road,Spartanburg,SC,34.9403514,-81.9983406
+costco,COST,way,1015293971,Costco,wholesale,Goldsborough Drive,Bayonne,NJ,40.6737272,-74.1035719
+costco,COST,way,606792538,Costco,wholesale,Bardstown Road,Louisville,KY,38.2033244,-85.6691563
+costco,COST,way,1375154458,Costco,wholesale,Oakridge Drive,Chaska,MN,44.8398423,-93.6024
+costco,COST,node,9768282177,Costco,wholesale,Tamarack Avenue,South Windsor,CT,41.8173512,-72.5560168
+costco,COST,way,132688382,Costco,wholesale,Redwood Drive,Rohnert Park,CA,38.3531431,-122.7174896
+costco,COST,way,99452366,Costco,wholesale,Park Avenue,Tustin,CA,33.700121,-117.8227987
+costco,COST,way,229567483,Costco,wholesale,East Grant Road,Tucson,AZ,32.2514289,-110.8597975
+costco,COST,way,1377270204,Costco,wholesale,Tatonka Trail,The Villages,FL,28.9303812,-82.0222795
+costco,COST,way,37681898,Costco,wholesale,Senter Road,San Jose,CA,37.3098971,-121.8522394
+costco,COST,way,313186849,Costco,wholesale,19th Avenue Southeast,Everett,WA,47.9034938,-122.2101252
+costco,COST,way,403959856,Costco,wholesale,Tampa Avenue,Northridge,CA,34.2307719,-118.5502263
+costco,COST,way,274812836,Costco,wholesale,Jordan Court,Alpharetta,GA,34.0905519,-84.277592
+costco,COST,way,322151161,Costco Business Center,wholesale,Sherman Way,North Hollywood,CA,34.1995064,-118.3802964
+costco,COST,way,1539758795,Costco,wholesale,Mercato Drive,Lawrence,KS,38.9750004,-95.3317313
+costco,COST,way,37685397,Costco,wholesale,East Ventura Boulevard,Oxnard,CA,34.2254555,-119.1481409
+costco,COST,way,449500670,Costco,wholesale,Central Avenue,Montclair,CA,34.0824233,-117.6908861
+costco,COST,way,217052097,Costco Business Center,wholesale,Dubuque Avenue,South San Francisco,CA,37.6610387,-122.4015569
+costco,COST,way,247301593,Costco,wholesale,West 159th Street,Orland Park,IL,41.5995508,-87.8618476
+costco,COST,node,4424333189,Costco,wholesale,Day Street,Moreno Valley,CA,33.9360407,-117.2757429
+costco,COST,way,462252223,Costco,wholesale,East Kellogg Drive,Wichita,KS,37.6806354,-97.2232441
+costco,COST,way,934444795,Costco Business Center,wholesale,South Evergreen Loop,San Jose,CA,37.3180426,-121.8104949
+costco,COST,way,231978583,Costco,wholesale,Mall Drive,Richmond,VA,37.5145669,-77.6051763
+costco,COST,way,691761033,Costco,wholesale,South Airport Road East,Traverse City,MI,44.7347399,-85.5710057
+costco,COST,way,425388644,Costco,wholesale,Katy Freeway,Katy,TX,29.7825863,-95.7814896
+costco,COST,way,374605455,Costco,wholesale,Victory Boulevard,Woodland Hills,CA,34.1866939,-118.6032066
+costco,COST,way,118408670,Costco,wholesale,East Hospitality Lane,San Bernardino,CA,34.067823,-117.2624965
+costco,COST,way,146222500,Costco,wholesale,South Sossaman Road,Mesa,AZ,33.3888862,-111.6693838
+costco,COST,way,208082731,Costco,wholesale,Boston Post Road,Milford,CT,41.2508468,-73.0239038
+costco,COST,way,58472994,Costco,wholesale,Upper State Road,North Wales,PA,40.2369003,-75.2340176
+costco,COST,way,294743108,Costco,wholesale,Doheny Park Road,San Juan Capistrano,CA,33.4697706,-117.678119
+costco,COST,way,100004764,Costco,wholesale,Castleton Street,Industry,CA,33.9947995,-117.9225993
+costco,COST,way,353927172,Costco,wholesale,Katella Avenue,Cypress,CA,33.8045147,-118.0395891
+costco,COST,way,210073927,Costco,wholesale,Wadsworth Boulevard,Arvada,CO,39.7901112,-105.0824514
+costco,COST,node,959917538,Costco,wholesale,Morena Boulevard,San Diego,CA,32.8216686,-117.2250919
+costco,COST,way,1573221760,Costco,wholesale,,,,38.7541823,-121.3662324
+costco,COST,way,765777248,Costco,wholesale,North Western Avenue,Oklahoma City,OK,35.604291,-97.5302386
+costco,COST,way,1433603594,Costco,wholesale,Richmond Avenue,Houston,TX,29.7341731,-95.4392623
+costco,COST,way,211211669,Costco,wholesale,SR-10 West,East Hanover,NJ,40.81274,-74.3793506
+costco,COST,way,163050035,Costco,wholesale,Lantana Road,Lantana,FL,26.5884923,-80.070701
+costco,COST,way,675502486,Costco,wholesale,94th Avenue,Pleasant Prairie,WI,42.563899,-87.9190302
+costco,COST,way,993751834,Costco,wholesale,Gateway Boulevard West,El Paso,TX,31.7838956,-106.4105866
+costco,COST,way,733419056,Costco,wholesale,DeBarr Road,Anchorage,AK,61.2111653,-149.8037949
+costco,COST,way,492904012,Costco,wholesale,North Market Place Boulevard,Nampa,ID,43.6152422,-116.5893726
+costco,COST,way,249819425,Costco,wholesale,Auburn Boulevard,Citrus Heights,CA,38.6894898,-121.2971874
+costco,COST,way,780565378,Costco,wholesale,Lighthouse Drive,Bradenton,FL,27.4954775,-82.4701628
+costco,COST,way,258716033,Costco,wholesale,West Army Trail Road,Bloomingdale,IL,41.9411476,-88.1333973
+costco,COST,way,1349994136,Costco,wholesale,Pit Road,Daytona Beach,FL,29.1955916,-81.0761365
+costco,COST,way,324775350,Costco,wholesale,Matthews Township Parkway,Matthews,NC,35.1300868,-80.7047781
+costco,COST,way,191192142,Costco,wholesale,East 86th Street,Indianapolis,IN,39.9142003,-86.0616389
+costco,COST,way,309499164,Costco,wholesale,East Boughton Road,Bolingbrook,IL,41.7283525,-88.0325622
+costco,COST,way,59538505,Costco,wholesale,North Memorial Parkway,Huntsville,AL,34.7439665,-86.6032165
+costco,COST,way,205695957,Costco,wholesale,West Central Avenue,Toledo,OH,41.6757542,-83.6260561
+costco,COST,node,8156706569,Costco Business Center,wholesale,Northeast Broadway Street,Minneapolis,MN,45.0007381,-93.2158184
+costco,COST,way,39514381,Costco Business Center,wholesale,South Martin Luther King Junior Boulevard,Las Vegas,NV,36.1715099,-115.1627238
+costco,COST,way,1297288382,Costco,wholesale,Scarborough Downs Road,Scarborough,ME,43.6091258,-70.3575278
+costco,COST,way,1079901959,Costco,wholesale,South Eagles Flight Road,Riverton,UT,40.5128191,-112.0025981
+costco,COST,way,721067069,Costco,wholesale,Vintage Way,Novato,CA,38.0874429,-122.550489
+costco,COST,way,36116616,Costco,wholesale,Tioga Avenue,Sand City,CA,36.6171881,-121.8454394
+costco,COST,way,212911688,Costco,wholesale,Legacy Boulevard,Dedham,MA,42.2321193,-71.173051
+costco,COST,way,133420304,Costco,wholesale,Edwards Ferry Road Northeast,Leesburg,VA,39.1157992,-77.5328427
+costco,COST,way,908229608,Costco,wholesale,North Decatur Boulevard,Las Vegas,NV,36.2790392,-115.2099449
+costco,COST,way,379034244,Costco,wholesale,Dinah Shore Drive,Palm Desert,CA,33.8042726,-116.3895227
+costco,COST,node,599314352,Costco,wholesale,Freshwater Boulevard,Enfield,CT,41.9939616,-72.5751109
+costco,COST,way,1004043447,Costco,wholesale,Northwest Freeway,Cypress,TX,29.9795995,-95.7122274
+costco,COST,way,881047396,Costco,wholesale,2nd Street South,Saint Cloud,MN,45.5481875,-94.1993563
+costco,COST,way,341055978,Costco,wholesale,Commercial Boulevard,,,58.3591957,-134.4824385
+costco,COST,way,832648019,Costco,wholesale,Richmond Highway,Alexandria,VA,38.7416685,-77.0877631

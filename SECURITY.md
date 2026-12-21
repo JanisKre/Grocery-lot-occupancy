@@ -15,7 +15,7 @@ version on the `main` branch is supported with security fixes.
 Please **do not** open a public GitHub issue for security vulnerabilities.
 
 Instead, use GitHub's private reporting feature:
-[Report a vulnerability](https://github.com/JanisKre/DealerShipRiskMappingApp/security/advisories/new)
+[Report a vulnerability](https://github.com/JanisKre/Grocery-lot-occupancy/security/advisories/new)
 
 If that isn't available, open a regular issue asking for a private contact
 channel, without describing the vulnerability itself.
@@ -25,7 +25,7 @@ open-source project maintained outside of working hours, so please be patient.
 
 ## Scope & Design Notes
 
-Dealership Risk Mapping is a **local, single-user Electron desktop app** —
+Groceries Predictor is a **local, single-user Electron desktop app** —
 there is no multi-tenant backend, no hosted server, and no user accounts.
 Relevant security properties already in place:
 
@@ -202,8 +202,8 @@ Hardening of the packaged app and its supply chain:
   only after the maintainer approves it and is immutable from then on (tag
   and assets are locked), and every release carries checksums, an SBOM and a
   build-provenance attestation (`gh attestation verify <file> --repo
-JanisKre/DealerShipRiskMappingApp --signer-workflow
-JanisKre/DealerShipRiskMappingApp/.github/workflows/release.yml --source-ref
+JanisKre/Grocery-lot-occupancy --signer-workflow
+JanisKre/Grocery-lot-occupancy/.github/workflows/release.yml --source-ref
 refs/tags/<tag>`; see docs/admin-guide.md). Once a certificate exists, set
   `win.signtoolOptions.publisherName` in `electron-builder.json` so
   electron-updater also checks the publisher.

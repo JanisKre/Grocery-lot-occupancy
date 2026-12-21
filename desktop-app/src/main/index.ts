@@ -540,7 +540,7 @@ app.whenReady().then(() => {
   );
   // Public services ask clients to identify themselves (Nominatim policy).
   setUserAgent(
-    `GroceriesPredictor-Desktop/${app.getVersion()} (+https://github.com/JanisKre/Groceries_Predictor)`,
+    `GroceriesPredictor-Desktop/${app.getVersion()} (+https://github.com/JanisKre/Grocery-lot-occupancy)`,
   );
 
   session.defaultSession.setPermissionRequestHandler(

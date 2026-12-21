@@ -76,5 +76,6 @@ with `package.json` and run `npm audit` for dependency changes.
 ## Changes
 
 - Keep changes focused and update tests and documentation together.
-- The repository has no remote yet. Do not create one or push without the
-  owner asking.
+- Remote: `https://github.com/JanisKre/Grocery-lot-occupancy` (public).
+  Push fast-forward commits only; ask the owner before force-pushing,
+  creating tags or releases, or changing repository settings.

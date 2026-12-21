@@ -84,9 +84,9 @@ jobs:
         working-directory: .
         run: |
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release edit "$RELEASE_TAG" --draft --title "Dealership Risk Mapping $RELEASE_TAG"
+            gh release edit "$RELEASE_TAG" --draft --title "Groceries Predictor $RELEASE_TAG"
           else
-            gh release create "$RELEASE_TAG" --draft --title "Dealership Risk Mapping $RELEASE_TAG" --generate-notes
+            gh release create "$RELEASE_TAG" --draft --title "Groceries Predictor $RELEASE_TAG" --generate-notes
           fi
 
   release:
@@ -206,4 +206,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         working-directory: .
-        run: gh release edit "$RELEASE_TAG" --draft=false --title "Dealership Risk Mapping $RELEASE_TAG"
+        run: gh release edit "$RELEASE_TAG" --draft=false --title "Groceries Predictor $RELEASE_TAG"

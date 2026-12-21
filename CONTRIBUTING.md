@@ -1,6 +1,6 @@
 # Contributing & Development
 
-Quick guide for working on **Dealership Risk Mapping**. The app is a local,
+Quick guide for working on **Groceries Predictor**. The app is a local,
 single-user Electron app; there is no backend deployment.
 
 By participating in this project, you agree to abide by the

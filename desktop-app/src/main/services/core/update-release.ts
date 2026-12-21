@@ -5,7 +5,7 @@ import { z } from "zod";
  * and comparing versions. Kept free of Electron so it can be unit-tested.
  */
 
-export const RELEASE_REPOSITORY = "JanisKre/Groceries_Predictor";
+export const RELEASE_REPOSITORY = "JanisKre/Grocery-lot-occupancy";
 export const LATEST_RELEASE_API = `https://api.github.com/repos/${RELEASE_REPOSITORY}/releases/latest`;
 const RELEASES_PAGE = `https://github.com/${RELEASE_REPOSITORY}/releases`;
 

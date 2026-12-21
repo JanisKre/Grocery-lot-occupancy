@@ -1,0 +1,186 @@
+{
+  "name": "groceries-predictor-desktop",
+  "productName": "Groceries Predictor",
+  "version": "0.1.0",
+  "description": "Desktop app measuring parking-lot occupancy at US grocery stores from aerial and satellite imagery",
+  "main": "./out/main/index.cjs",
+  "author": "Janis Kretschmann",
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "env -u ELECTRON_RUN_AS_NODE electron-vite dev",
+    "build": "electron-vite build && node scripts/generate-third-party-notices.mjs",
+    "build:studio": "vite build --config vite.studio.config.ts",
+    "build:demo": "vite build --config vite.demo.config.ts",
+    "demo:dev": "vite --config vite.demo.config.ts",
+    "demo:record": "node scripts/record-demo.mjs",
+    "demo:pack": "node scripts/pack-demo.mjs",
+    "preview": "electron-vite preview",
+    "start": "electron-vite preview",
+    "update:local": "bash scripts/update-local-app.sh",
+    "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
+    "typecheck:web": "tsc --noEmit -p tsconfig.web.json",
+    "typecheck": "npm run typecheck:node && npm run typecheck:web",
+    "rebuild": "electron-rebuild -f --only better-sqlite3,onnxruntime-node,sharp",
+    "lint": "eslint --max-warnings 0 --no-warn-ignored src/",
+    "format": "prettier --write \"src/**/*.{ts,tsx,json,css}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,json,css}\"",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "smoke": "node scripts/smoke-test.mjs",
+    "release:metadata": "node scripts/create-release-metadata.mjs",
+    "fetch:model": "node scripts/fetch-release-model.mjs",
+    "pack": "npm run build && electron-builder --dir",
+    "dist": "npm run build && electron-builder",
+    "benchmark:boundary": "BOUNDARY_BENCHMARK=1 vitest run src/main/services/boundary/boundary-benchmark.run.test.ts",
+    "benchmark:detection": "vitest run src/main/services/imagery/detection/detection-sweep.run.test.ts",
+    "benchmark:boundary:replay": "vitest run src/main/services/boundary/boundary-replay.run.test.ts",
+    "benchmark:boundary:fit": "vitest run src/main/services/boundary/site-model-fit.run.test.ts --reporter=verbose",
+    "notices": "node scripts/generate-third-party-notices.mjs",
+    "prepare": "node scripts/install-git-hooks.mjs",
+    "icons": "node scripts/build-icons.mjs",
+    "test:e2e": "playwright test",
+    "eval:ai": "node scripts/eval-ai.mjs"
+  },
+  "dependencies": {
+    "@electron-toolkit/preload": "3.0.2",
+    "@electron-toolkit/utils": "4.0.0",
+    "@geoman-io/leaflet-geoman-free": "^2.20.8",
+    "@radix-ui/react-checkbox": "^1.4.4",
+    "@radix-ui/react-collapsible": "^1.2.4",
+    "@radix-ui/react-dialog": "^1.3.4",
+    "@radix-ui/react-dropdown-menu": "^2.2.4",
+    "@radix-ui/react-label": "^2.1.20",
+    "@radix-ui/react-popover": "^1.3.4",
+    "@radix-ui/react-progress": "^1.2.4",
+    "@radix-ui/react-radio-group": "^1.5.4",
+    "@radix-ui/react-scroll-area": "^1.4.3",
+    "@radix-ui/react-select": "^2.4.4",
+    "@radix-ui/react-separator": "^1.2.3",
+    "@radix-ui/react-slider": "^1.6.4",
+    "@radix-ui/react-slot": "^1.5.3",
+    "@radix-ui/react-switch": "^1.4.4",
+    "@radix-ui/react-tabs": "^1.2.4",
+    "@radix-ui/react-toggle": "^1.2.4",
+    "@radix-ui/react-toggle-group": "^1.2.4",
+    "@radix-ui/react-tooltip": "^1.4.4",
+    "@tanstack/react-table": "9.3.1",
+    "@turf/area": "^7.5.1",
+    "@turf/boolean-point-in-polygon": "^7.5.1",
+    "@turf/difference": "^7.5.1",
+    "@turf/helpers": "^7.5.1",
+    "@turf/intersect": "^7.5.1",
+    "@turf/union": "^7.5.1",
+    "better-sqlite3": "13.2.0",
+    "cmdk": "^1.1.1",
+    "electron-updater": "6.8.12",
+    "exceljs": "^4.4.0",
+    "hyparquet": "1.35.0",
+    "hyparquet-compressors": "1.1.5",
+    "i18next": "27.2.11",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
+    "leaflet": "1.9.4",
+    "leaflet.markercluster": "^2.0.0",
+    "lucide-react": "1.89.0",
+    "onnxruntime-node": "^1.31.1",
+    "react": "19.3.1",
+    "react-day-picker": "^10.0.2",
+    "react-dom": "19.3.1",
+    "react-i18next": "18.0.3",
+    "react-resizable-panels": "^4.27.2",
+    "react-router-dom": "7.18.7",
+    "recharts": "3.11.3",
+    "sharp": "^0.35.6",
+    "sonner": "^2.0.8",
+    "zod": "4.6.7",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@electron-toolkit/eslint-config-ts": "4.0.0",
+    "@electron-toolkit/tsconfig": "2.0.0",
+    "@playwright/test": "1.65.2",
+    "@tailwindcss/vite": "4.3.5",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/leaflet": "1.9.23",
+    "@types/leaflet.markercluster": "^1.5.6",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitest/coverage-v8": "5.1.2",
+    "axe-core": "4.14.1",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.1",
+    "electron-vite": "6.0.0",
+    "eslint": "10.16.0",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "fast-check": "4.11.0",
+    "jsdom": "31.3.0",
+    "prettier": "3.10.2",
+    "tailwind-merge": "3.7.3",
+    "tailwindcss": "4.3.5",
+    "tw-animate-css": "1.4.0",
+    "typescript": "6.0.3",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  },
+  "allowScripts": {
+    "onnxruntime-node": false,
+    "core-js": false,
+    "electron-winstaller": false
+  },
+  "overrides": {
+    "uuid": "11.1.1",
+    "js-yaml": "4.3.2",
+    "tar": "8.1.8",
+    "node-gyp": "13.2.0",
+    "glob": "14.0.6",
+    "@electron/asar": "4.3.4",
+    "cross-spawn": "7.1.2",
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "11.0.10"
+    },
+    "app-builder-lib": {
+      "minimatch": "11.0.10",
+      "semver": "7.8.6",
+      "@electron/get": {
+        "semver": "6.3.2",
+        "global-agent": {
+          "semver": "7.8.6"
+        }
+      },
+      "tiny-async-pool": {
+        "semver": "5.7.3"
+      }
+    },
+    "@electron/universal": {
+      "minimatch": "11.0.10",
+      "dir-compare": {
+        "minimatch": "3.1.5"
+      }
+    },
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "$eslint"
+    },
+    "eslint": {
+      "minimatch": "11.0.10"
+    },
+    "@eslint/config-array": {
+      "minimatch": "11.0.10"
+    },
+    "exceljs": {
+      "unzipper": "0.12.5"
+    },
+    "electron-updater": {
+      "semver": "7.8.6"
+    }
+  }
+}

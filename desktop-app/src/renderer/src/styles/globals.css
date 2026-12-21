@@ -1,0 +1,382 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "leaflet/dist/leaflet.css";
+@import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
+@import "leaflet.markercluster/dist/MarkerCluster.Default.css";
+
+@import "./theme.css";
+
+/* Glassmorphism for floating map panels */
+.glass {
+  background: color-mix(in srgb, var(--card) 78%, transparent);
+  backdrop-filter: blur(12px) saturate(1.4);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+}
+
+/* Card-Einblend-Animation */
+@keyframes card-mount-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-card-in {
+  animation: card-mount-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Shimmer-Skeleton */
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--muted) 25%,
+    color-mix(in srgb, var(--muted-foreground) 15%, var(--muted)) 50%,
+    var(--muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+/* ── Map elements ───────────────────────────────────────────────────────
+   Pins, cluster badges, tooltips and popups are Leaflet DOM, not React:
+   they take the app's tokens here, so they read like the rest of the UI
+   (card surface, border, radius, shadow, focus ring) in light and dark. */
+
+/* Location pin: a teardrop in the hail-zone colour with the zone printed
+   in it, a card-coloured rim like the cluster badges and map controls. */
+.risk-marker {
+  width: 28px;
+  height: 36px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: inherit;
+}
+
+.risk-marker::before {
+  content: "";
+  position: absolute;
+  inset: 1px 1px 5px;
+  background: var(--marker-color, #6b7280);
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  border: 2px solid var(--card);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--foreground) 18%, transparent),
+    0 2px 6px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s;
+}
+
+.leaflet-marker-icon:hover .risk-marker::before,
+.leaflet-marker-icon:focus-visible .risk-marker::before {
+  transform: rotate(-45deg) scale(1.08);
+}
+
+.leaflet-marker-icon:focus-visible {
+  outline: none;
+}
+
+.leaflet-marker-icon:focus-visible .risk-marker::after {
+  content: "";
+  position: absolute;
+  inset: -4px -4px 0;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+}
+
+.risk-marker .marker-label {
+  position: relative;
+  z-index: 1;
+  margin-top: -4px;
+  color: var(--marker-text, #fff);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* New business: a "+" badge, like the app's count badges. */
+.risk-marker .marker-new-badge {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 9999px;
+  background: var(--primary);
+  border: 2px solid var(--card);
+  color: var(--primary-foreground);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* Selected: the app's focus ring around the pin, plus a soft pulse. */
+.risk-marker.marker-selected::before {
+  box-shadow:
+    0 0 0 3px var(--ring),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.risk-marker.marker-selected::after {
+  content: "";
+  position: absolute;
+  inset: -6px -6px -2px;
+  border-radius: 9999px;
+  border: 2px solid var(--ring);
+  opacity: 0.6;
+  animation: marker-pulse 1.6s ease-out infinite;
+}
+
+@keyframes marker-pulse {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+
+/* Hail zone scale (1-6) in the hover tooltip and popup. */
+.hail-scale {
+  display: flex;
+  gap: 2px;
+  margin: 4px 0 2px;
+}
+
+.hail-scale i {
+  flex: 1;
+  height: 6px;
+  border-radius: 2px;
+  opacity: 0.25;
+}
+
+.hail-scale i.on {
+  opacity: 1;
+}
+
+/* Group of several locations: a round card badge with the count, like the
+   zoom buttons; its outer ring shows the highest hail zone inside. The size
+   grows with the count, so hundreds of locations stay readable. */
+.cluster-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--card-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    0 0 0 3px var(--cluster-color, var(--primary)),
+    0 4px 12px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+
+.leaflet-marker-icon:hover .cluster-icon {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  transform: scale(1.06);
+}
+
+.leaflet-marker-icon:focus-visible .cluster-icon {
+  box-shadow:
+    0 0 0 3px var(--cluster-color, var(--primary)),
+    0 0 0 6px color-mix(in oklab, var(--ring) 50%, transparent);
+}
+
+/* Parcel overlay over streets and terrain: one colour for every state
+   (SVG filter in CadastreLayer.tsx keeps only the tiles' alpha). */
+.cadastre-recolor {
+  filter: url(#cadastre-recolor);
+}
+
+/* Hover tooltips on the map: the app's popover surface, small text. */
+.leaflet-container .leaflet-tooltip {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 2px);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.leaflet-container .leaflet-tooltip strong {
+  font-weight: 600;
+}
+
+.leaflet-container .leaflet-tooltip-top::before {
+  border-top-color: var(--popover);
+}
+.leaflet-container .leaflet-tooltip-bottom::before {
+  border-bottom-color: var(--popover);
+}
+.leaflet-container .leaflet-tooltip-left::before {
+  border-left-color: var(--popover);
+}
+.leaflet-container .leaflet-tooltip-right::before {
+  border-right-color: var(--popover);
+}
+
+/* ── Location popup ─────────────────────────────────────────────────── */
+.drm-popup-wrapper .leaflet-popup-content-wrapper {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0;
+  overflow: hidden;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.drm-popup-wrapper .leaflet-popup-tip {
+  background: var(--popover);
+  box-shadow: none;
+}
+
+.drm-popup-wrapper .leaflet-popup-content {
+  margin: 0;
+  font-family: inherit;
+}
+
+/* Close button like the app's icon buttons (ghost, rounded). */
+.drm-popup-wrapper a.leaflet-popup-close-button {
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: calc(var(--radius) - 2px);
+  color: var(--muted-foreground);
+  font: 400 18px/1 inherit;
+}
+
+.drm-popup-wrapper a.leaflet-popup-close-button:hover,
+.drm-popup-wrapper a.leaflet-popup-close-button:focus-visible {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  outline: none;
+}
+
+/* Drag handle of a replayed hail event: a round card button. */
+.map-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--destructive);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  cursor: grab;
+}
+
+.map-handle:hover {
+  background: var(--accent);
+}
+
+/* Disclosure rows (<details>) use the same chevron as the panel sections
+   instead of the browser's triangle. Summaries with their own icon opt out
+   with `list-none`. */
+details > summary:not(.list-none) {
+  list-style: none;
+  cursor: pointer;
+}
+details > summary:not(.list-none)::-webkit-details-marker {
+  display: none;
+}
+details > summary:not(.list-none)::before {
+  content: "";
+  display: inline-block;
+  width: 0.4em;
+  height: 0.4em;
+  margin: 0 0.55em 0.1em 0.1em;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+  vertical-align: middle;
+}
+details[open] > summary:not(.list-none)::before {
+  transform: rotate(45deg);
+}
+
+/* Leaflet's attribution link differs from its surrounding text by colour
+   only (2.55:1, WCAG 1.4.1 asks for 3:1 or a second cue): underline it. */
+.leaflet-container .leaflet-control-attribution a {
+  text-decoration: underline;
+}
+
+/* The attribution is a licence condition, but over a large area it names
+   every state's survey office and would cover the bottom of the map. It
+   stays on one small line, cut off at the right; pointing at it or tabbing
+   to one of its links shows it in full. */
+.leaflet-container .leaflet-control-attribution {
+  max-width: calc(100% - 1.5rem);
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.leaflet-container .leaflet-control-attribution:hover,
+.leaflet-container .leaflet-control-attribution:focus-within {
+  white-space: normal;
+}
+
+/* Windows contrast themes (forced colours) drop background colours. */
+@media (forced-colors: active) {
+  /* Selected states that are shown by background only: the open tab, the
+     chosen toggle and the current page in the sidebar. */
+  [role="tab"][data-state="active"],
+  [role="radio"][data-state="on"],
+  [data-state="on"][aria-pressed="true"],
+  [data-sidebar="menu-button"][data-active="true"] {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  /* Colour is the information here (hail zone, risk tier): keep it. */
+  .leaflet-marker-icon,
+  .leaflet-marker-icon *,
+  [data-color-key] {
+    forced-color-adjust: none;
+  }
+}

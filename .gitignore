@@ -1,0 +1,20 @@
+# macOS
+.DS_Store
+
+# Node (safety net; desktop-app/.gitignore is authoritative)
+node_modules/
+coverage/
+
+# Secrets: API keys belong in the OS keychain (safeStorage) or the shell
+# environment, never in a file in the repository. Only the template is tracked.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Research: HTTP and Overpass caches are rebuilt by the scripts
+research/**/cache/
+__pycache__/

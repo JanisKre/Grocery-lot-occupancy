@@ -1,0 +1,6 @@
+# Known false positives in past commits, by gitleaks fingerprint
+# (commit:file:rule:line). Each entry is a fake key from the log-redaction
+# tests; the tests now assemble their fake keys at runtime. Never add a real
+# key here: revoke it at the provider instead (see SECURITY.md).
+1d84fffbb03a04ba49ddbad70291b598e90711e8:desktop-app/src/main/services/log.service.test.ts:gcp-api-key:43
+30d4e744ef60d4ee0832b805a19ac865c495d7a0:desktop-app/src/main/services/log.service.test.ts:generic-api-key:27

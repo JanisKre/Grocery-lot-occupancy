@@ -1,0 +1,14 @@
+{
+  "repository": "JanisKre/DealerShipRiskMappingApp",
+  "tag": "model-dealer-vehicles-2026-11-19-round-02",
+  "files": [
+    {
+      "name": "dealer_vehicles.json",
+      "sha256": "990e0783bfaa48396fe52ae5c59dcc793b1beb1a77162866c1b841f477af6571"
+    },
+    {
+      "name": "dealer_vehicles.onnx",
+      "sha256": "aaff961deffabb967ce2595ffd5025506ebd599b19e455af1c85c492cad497d0"
+    }
+  ]
+}

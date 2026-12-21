@@ -1,0 +1,139 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+defaults:
+  run:
+    working-directory: desktop-app
+
+env:
+  # onnxruntime-node's postinstall otherwise tries to fetch optional
+  # GPU/CUDA execution-provider binaries, which errors on some platforms.
+  # This app only uses the bundled CPU execution provider, so skip it.
+  ONNXRUNTIME_NODE_INSTALL: skip
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request replaces the running check; runs on
+# main always finish, so every commit there keeps its own result.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Second net behind the pre-commit hook (.githooks/pre-commit) and GitHub
+  # push protection: gitleaks scans the whole history with .gitleaks.toml.
+  # Only GitHub-owned actions are allowed, so the binary is downloaded from
+  # the gitleaks release and checked against its published SHA-256. Bump
+  # both values together; Dependabot does not track this pin.
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: .
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks (pinned, checksum-verified)
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
+      - name: Scan history for secrets
+        run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose .'
+
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop-app/package-lock.json
+      # The sample datasets (datasets/) stay reproducible: the committed
+      # samples must match what the script derives from the full store list.
+      - name: Verify sample datasets
+        working-directory: datasets
+        run: python3 scripts/make_samples.py --check
+      # Training tools: statistics, splits, label history, release gates and
+      # the Hub bundle checks. No torch here; tests that need it skip.
+      - name: Training tool tests
+        working-directory: training
+        run: |
+          python3 -m venv "$RUNNER_TEMP/training-venv"
+          "$RUNNER_TEMP/training-venv/bin/pip" install --disable-pip-version-check -q "$(grep -E '^numpy==' requirements.lock.txt)" "$(grep -E '^pillow==' requirements.lock.txt)"
+          "$RUNNER_TEMP/training-venv/bin/python" -m unittest discover -s tests
+      # Dependency install scripts stay off. CI's npm 10 does not read the
+      # allowScripts list in package.json, so every script in the tree would
+      # run here, with this job's token. None is needed: better-sqlite3 loads
+      # its bundled N-API prebuild, sharp and Electron fetch nothing at
+      # install, and onnxruntime-node's script only fetches GPU providers.
+      - run: npm ci --ignore-scripts
+      # Every installed package must carry a valid npm registry signature,
+      # and packages published with provenance must match their
+      # attestation: a tampered tarball or mirror fails here. npm 10 (Node
+      # 22) lacks the registry's newer attestation keys, so a pinned npm 11
+      # runs the check; bump it by hand, Dependabot does not track it.
+      - run: npx --yes npm@11.21.3 audit signatures
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      # One run of the unit tests, with the coverage ratchet.
+      - run: npm run test:coverage
+      - run: npm run build
+      - run: xvfb-run --auto-servernum npm run smoke
+      # Playwright drives the built Electron app (no browser download
+      # needed): page navigation, translations, renderer isolation and the
+      # import preview, on a throw-away profile.
+      - run: xvfb-run --auto-servernum npm run test:e2e
+      # The gate covers what ships in the app. Build tools (electron-builder,
+      # node-gyp) are watched by Dependabot alerts and fixed through
+      # overrides in package.json where upstream lags.
+      - run: npm audit --omit=dev --audit-level=high
+
+  # The app ships for macOS and Windows: unit tests, build and the end-to-end
+  # suite run there too (paths, native modules, file dialogs, keychain).
+  platforms:
+    strategy:
+      fail-fast: false
+      matrix:
+        # windows-2022 for a node-gyp-compatible toolchain (see release.yml).
+        os: [macos-latest, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop-app/package-lock.json
+      # Install scripts off (see verify).
+      - run: npm ci --ignore-scripts
+      # Electron fetches its binary on first use, not during `npm ci`. The
+      # parallel test workers would each start that download and collide on
+      # Windows ("Electron failed to install correctly"), so it is done once.
+      - name: Install the Electron binary
+        run: node node_modules/electron/install.js
+      - run: npm run test
+      - run: npm run build
+      - run: npm run test:e2e

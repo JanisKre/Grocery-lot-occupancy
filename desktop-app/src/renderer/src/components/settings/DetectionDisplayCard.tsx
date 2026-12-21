@@ -1,0 +1,223 @@
+import { useTranslation } from "react-i18next";
+import { RotateCcw } from "lucide-react";
+import { FoldableCard } from "@renderer/components/common/FoldableCard";
+import { Button } from "@renderer/components/ui/button";
+import { Switch } from "@renderer/components/ui/switch";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@renderer/components/ui/toggle-group";
+import {
+  CONFIDENCE_BANDS,
+  DEFAULT_DETECTION_DISPLAY,
+  DETECTION_COLOR_MODES,
+  DETECTION_DOT_SIZES,
+  DETECTION_SHAPES,
+  detectionColor,
+  DOT_RADIUS,
+  type DetectionDisplay,
+} from "@renderer/lib/detectionDisplay";
+import { useMapStore } from "@renderer/store/mapStore";
+import { SettingRow } from "./SettingRow";
+
+/** Three parked cars in the chosen style, one per confidence band. */
+function Preview({
+  display,
+}: Readonly<{ display: DetectionDisplay }>): React.JSX.Element {
+  const cars = CONFIDENCE_BANDS.map((band, i) => ({
+    x: 34 + i * 46,
+    angle: [-8, 0, 12][i],
+    score: band.min + 0.05,
+  }));
+  const radius = DOT_RADIUS[display.dotSize];
+  return (
+    <svg
+      viewBox="0 0 160 56"
+      // A stand-in for the aerial image (data colour, same in both themes).
+      className="h-14 w-40 shrink-0 rounded-md border bg-neutral-700"
+      aria-hidden
+    >
+      {cars.map((car) => {
+        const color = detectionColor(display.color, car.score);
+        const box = display.shape !== "dot";
+        const dot = display.shape !== "box";
+        return (
+          <g key={car.x} transform={`rotate(${car.angle} ${car.x} 28)`}>
+            <rect
+              x={car.x - 8}
+              y={19}
+              width={16}
+              height={18}
+              rx={3}
+              fill="#d4d4d8"
+              opacity={0.55}
+            />
+            {box && (
+              <rect
+                x={car.x - 9}
+                y={18}
+                width={18}
+                height={20}
+                fill={display.boxFill ? color : "none"}
+                fillOpacity={0.12}
+                stroke={color}
+                strokeWidth={1.6}
+              />
+            )}
+            {dot && (
+              <circle
+                cx={car.x}
+                cy={28}
+                r={box ? Math.min(2, radius) : radius}
+                fill={color}
+                fillOpacity={0.8}
+                stroke={color}
+              />
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/** One of a few fixed options, as a segmented control. */
+function Choice<T extends string>({
+  value,
+  options,
+  label,
+  disabled,
+  onChange,
+}: Readonly<{
+  value: T;
+  options: readonly T[];
+  label: (option: T) => string;
+  disabled?: boolean;
+  onChange: (option: T) => void;
+}>): React.JSX.Element {
+  return (
+    <ToggleGroup
+      type="single"
+      variant="outline"
+      value={value}
+      disabled={disabled}
+      // Radix sends "" when the active option is clicked again: keep it.
+      onValueChange={(next) => next && onChange(next as T)}
+    >
+      {options.map((option) => (
+        <ToggleGroupItem key={option} value={option} className="flex-auto px-3">
+          {label(option)}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
+  );
+}
+
+/**
+ * How detected vehicles look on the map. Stored with the other map view
+ * choices on this device; the vehicle count and the EAL are unaffected.
+ */
+export function DetectionDisplayCard(): React.JSX.Element {
+  const { t } = useTranslation();
+  const display = useMapStore((s) => s.detectionDisplay);
+  const setDisplay = useMapStore((s) => s.setDetectionDisplay);
+  const isDefault = (
+    Object.keys(DEFAULT_DETECTION_DISPLAY) as (keyof DetectionDisplay)[]
+  ).every((key) => display[key] === DEFAULT_DETECTION_DISPLAY[key]);
+
+  return (
+    <FoldableCard
+      title={t("settings.detectionDisplay.title")}
+      foldId="settings.detectionDisplay"
+      summary={t("settings.detectionDisplay.summary", {
+        shape: t(`settings.detectionDisplay.shapes.${display.shape}`),
+        color: t(`settings.detectionDisplay.colors.${display.color}`),
+      })}
+      description={t("settings.detectionDisplay.description")}
+      contentClassName="divide-y"
+    >
+      <div className="flex justify-end pb-4">
+        <Preview display={display} />
+      </div>
+      <SettingRow
+        label={t("settings.detectionDisplay.shape")}
+        hint={t("settings.detectionDisplay.shapeHint")}
+      >
+        <Choice
+          value={display.shape}
+          options={DETECTION_SHAPES}
+          label={(shape) => t(`settings.detectionDisplay.shapes.${shape}`)}
+          onChange={(shape) => setDisplay({ shape })}
+        />
+      </SettingRow>
+      <SettingRow
+        label={t("settings.detectionDisplay.color")}
+        hint={t(
+          display.color === "confidence"
+            ? "settings.detectionDisplay.colorHintConfidence"
+            : "settings.detectionDisplay.colorHint",
+          {
+            high: Math.round(CONFIDENCE_BANDS[0].min * 100),
+            medium: Math.round(CONFIDENCE_BANDS[1].min * 100),
+          },
+        )}
+      >
+        <Choice
+          value={display.color}
+          options={DETECTION_COLOR_MODES}
+          label={(mode) => t(`settings.detectionDisplay.colors.${mode}`)}
+          onChange={(color) => setDisplay({ color })}
+        />
+      </SettingRow>
+      <SettingRow
+        label={t("settings.detectionDisplay.dotSize")}
+        hint={t("settings.detectionDisplay.dotSizeHint")}
+      >
+        <Choice
+          value={display.dotSize}
+          options={DETECTION_DOT_SIZES}
+          label={(size) => t(`settings.detectionDisplay.dotSizes.${size}`)}
+          disabled={display.shape !== "dot"}
+          onChange={(dotSize) => setDisplay({ dotSize })}
+        />
+      </SettingRow>
+      <SettingRow
+        label={t("settings.detectionDisplay.boxFill")}
+        hint={t("settings.detectionDisplay.boxFillHint")}
+        labelId="detection-box-fill-label"
+      >
+        <Switch
+          aria-labelledby="detection-box-fill-label"
+          checked={display.boxFill}
+          disabled={display.shape === "dot"}
+          onCheckedChange={(boxFill) => setDisplay({ boxFill })}
+        />
+      </SettingRow>
+      <SettingRow
+        label={t("settings.detectionDisplay.onlySelected")}
+        hint={t("settings.detectionDisplay.onlySelectedHint")}
+        labelId="detection-only-selected-label"
+      >
+        <Switch
+          aria-labelledby="detection-only-selected-label"
+          checked={display.onlySelected}
+          onCheckedChange={(onlySelected) => setDisplay({ onlySelected })}
+        />
+      </SettingRow>
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
+        <p className="text-xs text-muted-foreground">
+          {t("settings.detectionDisplay.note")}
+        </p>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={isDefault}
+          onClick={() => setDisplay(DEFAULT_DETECTION_DISPLAY)}
+        >
+          <RotateCcw className="size-4" />
+          {t("settings.detectionDisplay.reset")}
+        </Button>
+      </div>
+    </FoldableCard>
+  );
+}

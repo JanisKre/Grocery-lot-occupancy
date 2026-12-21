@@ -1,0 +1,649 @@
+# Vehicle detector training
+
+This folder trains the app's vehicle detector on **nadir orthophotos**. The
+model the app ships with (`dealer_vehicles.onnx`, YOLO11s-OBB) was trained
+with this pipeline on dealership orthophotos. The detector it replaced was
+trained on VisDrone, which is low-altitude and often oblique drone video,
+and under-counted tightly parked rows on dealership lots. The pipeline
+below fine-tunes a DOTA-pretrained **oriented-box** YOLO model on
+dealership tiles at 0.10 m/px. It runs
+locally on a MacBook Air M4 with 16 GB.
+
+Nothing produced here is committed: `data/`, `runs/`, `export/`, and all
+weights are git-ignored. Imagery and labels can reveal dealership locations.
+
+## Quick start
+
+```bash
+training/start_studio.sh            # sets up what is missing, then opens the studio
+training/start_studio.sh --check    # only lists what is missing
+```
+
+The script creates `.venv` (Python 3.11 or 3.12), installs
+`requirements.txt`, runs `npm ci` and `npm run build:studio` in
+`desktop-app/` when needed, and starts `studio.py`; extra options such as
+`--port 8771` are passed through. With Claude Code, saying "start the
+training studio" does the same (see `.claude/skills/training-studio`).
+
+`TRAINING_DATA_DIR` and `TRAINING_APP_MODELS_DIR` point all scripts at
+another data folder and model folder, for example a copy to try the studio
+on without touching the real labels or the app's installed model.
+
+**Sandbox mode.** With `TRAINING_DATA_DIR` set, everything the scripts write
+stays in that folder: `runs/`, `export/` and `dataset.yaml` are created
+inside it (`common.WORK`) instead of in `training/`. Start weights
+(`yolo*-obb.pt`) are looked up there first, then in `training/` (read only).
+The studio shows a "Sandbox" badge and refuses what would reach outside:
+"Installiertes Modell ausliefern" (it edits the tracked
+`desktop-app/src/shared/model-release.json`), "Korrekturen aus der App
+übernehmen" unless `TRAINING_APP_MODELS_DIR` is also set (the app database
+is then read from next to that folder), and "Installieren" without
+`TRAINING_APP_MODELS_DIR`. Without the variables nothing changes:
+`training/data`, `training/runs`, `training/export`, `training/dataset.yaml`.
+
+### Your own data
+
+A fresh clone has no imagery or labels. The studio's Übersicht walks you
+through the first steps ("Einrichten"), one button each; the same steps
+work on the command line:
+
+1. Take a dealer list, for example
+   `car_dealerships_germany_100.csv` from
+   [`datasets/data/`](../datasets/README.md) in this repository
+   (OSM, ODbL 1.0).
+2. **Standortliste anlegen**: upload the CSV in the studio (stored as
+   `data/dealers.csv`; it needs the columns `ID`, `OSM ID`, `Latitude`,
+   `Longitude`, `Federal State`, `Dealership Name`, `City`), or run
+   `.venv/bin/python select_sites.py ../datasets/data/car_dealerships_germany_100.csv --count 80`.
+   Either writes `data/sites.csv`.
+3. **Kacheln laden**: the studio's button, or
+   `.venv/bin/python fetch_tiles.py data/sites.csv`, loads the tiles from
+   the open state orthophoto services.
+4. **Startgewichte laden**: downloads `yolo11s-obb.pt` (DOTA, about 20 MB)
+   from Ultralytics' GitHub release into `training/` (in a sandbox: into
+   the data folder). This is the only studio step that goes online.
+5. **Erste Vorschläge berechnen**: `autolabel.py --weights yolo11s-obb.pt
+   --dota` fills the Labeln queue (`data/autolabel/`) with the start
+   weights' vehicle boxes (DOTA classes 9/10 only, tiles shrunk to 448 px).
+   This is the same queue later rounds refresh with your own model, so
+   there is one labelling path. (`prelabel.py` still writes YOLO files to
+   `data/labels/` for X-AnyLabeling; the studio does not read those.)
+6. Label in the studio, finish whole sites, build the dataset and start the
+   first full training from the DOTA weights in the Training tab (it needs
+   at least 5 finished sites; 40+ are better). Later rounds use
+   "Speichern & neu trainieren".
+
+## Setup
+
+```bash
+cd training
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+
+# Labelling GUI in its own venv (it pins its own Qt and onnxruntime)
+python3.12 -m venv .venv-label
+.venv-label/bin/pip install "x-anylabeling-cvhub[cpu]==4.1.0"   # GPL-3.0, local tool only
+```
+
+`requirements.txt` keeps `torch`, `onnx` and `pillow` above the releases
+with known security advisories. On macOS with Python < 3.13, Ultralytics'
+export check asks for `onnx<1.18`; run step 9 with `YOLO_AUTOINSTALL=false`
+so it does not silently downgrade to a vulnerable `onnx`.
+
+## Studio: the whole pipeline in the browser
+
+```bash
+cd ../desktop-app && npm run build:studio   # once, and after studio UI changes
+cd ../training && python studio.py          # opens http://127.0.0.1:8770
+```
+
+The studio is one page with four tabs. Its interface is in German, English
+or French: the language switch is in the navbar (Deutsch / English /
+Français), the choice is remembered in the browser, and without one the
+studio follows the browser's language (German otherwise). Numbers and dates
+follow the chosen language. The texts live in
+`desktop-app/src/studio/locales/{de,en,fr}.json`; a test checks that the
+three files have the same keys and that every code, stage and job title
+`studio.py` sends has a translation.
+
+- **Übersicht** – where every step stands (sites per state, open questions,
+  rounds, installed model) and what to do next.
+- **Labeln** – the labelling editor. Left: the open sites, each with its
+  nine tiles (pink = open questions, green = done). Middle: the tile with
+  the model's boxes. The toolbar holds the tools for new boxes (select,
+  **set a vehicle with one click**, sized and turned like its neighbours,
+  **drag a box**), undo/redo and fit; zoom with the mouse wheel, pan by
+  dragging empty ground. A card at the tile shows what you can do with the
+  selected box: "Ist das ein Fahrzeug?" Ja / Nein / Später for suggestions,
+  turn 90° or delete for accepted boxes. Drag a box to move it, its corners
+  to resize, the round handle to turn it. Changes save themselves; "Kachel
+  fertig" finishes the tile (unanswered questions count as "no", as in
+  `review.py`) and opens the next one. There is **one class**: every box
+  is a vehicle (see below). The "Audit" tab does the same for finished
+  sites. Seldom-used steps (new suggestions, audit questions, error
+  analysis, site list, tiles, app corrections, Claude sheets) are in the
+  "Werkzeuge" menu; a step that cannot run says why underneath.
+
+  Saving rules: a finished tile stays finished when you edit it again (the
+  change goes into its labels at once). In the Audit tab, an unanswered
+  "Ist dieses Label richtig?" keeps the label; only unanswered model
+  suggestions count as "no". A finished audit tile is merged and read only.
+  A save the server refuses is shown once and not retried; while new
+  suggestions are being computed (or the studio is unreachable) saving
+  pauses with a notice and resumes by itself, also for tiles you left
+  meanwhile. Shortcuts (J, N, R, V, A, B, Entf/⌫, ⌘Z/Strg+Z, ⇧⌘Z/Strg+Y)
+  act on the tile; Enter (Kachel fertig), Space (pan) and Tab (next
+  question, only while the tile has focus) never override a focused
+  button, field or dialog. The keyboard button in the toolbar (or "?")
+  lists them all, and the buttons' tooltips name their key. "Später"
+  leaves a question open (on the last one it just deselects it; "Kachel
+  fertig" then counts it as "no").
+- **Training** – rounds, mAP curves, dataset, and a full training from the
+  DOTA weights.
+- **Modelle** – count error per threshold (app pipeline and Ultralytics),
+  a suggested default threshold, export, install (with backup) and the
+  release pin.
+
+**Rounds.** Label a batch (say 100 tiles), then press "Speichern & neu
+trainieren". The studio runs, in the background:
+
+1. `make_dataset.py` (finished sites only; pseudo-labels off by default),
+2. `train.py` fine-tuning from the previous round (15 epochs, about
+   25 minutes on the M4 Air),
+3. `evaluate.py --sweep` and the app-pipeline benchmark on the 11
+   validation sites,
+4. `export.py` (not installed),
+5. `autolabel.py` with the new model for the tiles still open.
+
+You keep labelling meanwhile; only while step 5 rewrites the suggestions
+are saves paused for a minute or two (they resume by themselves). A round
+needs at least 5 finished sites and is refused before it starts otherwise.
+Its outcome is kept in `data/studio/rounds.json`: a failed, cancelled or
+interrupted round shows as such, with its stage, and does not reset the
+"since the last round" counter. Nothing is installed automatically:
+compare the round under "Modelle" and install it when it is better. Only
+**complete** sites (all nine tiles done) enter the training set, so finish
+sites rather than single tiles.
+
+The studio binds to 127.0.0.1, refuses other hosts and origins and needs a
+per-start token for every write. Job logs, rounds and evaluation results are
+in `data/studio/` (git-ignored like all of `data/`). Steps run detached:
+closing the page or stopping the studio does not stop a training run. If
+the job driver itself dies, the job shows as "unterbrochen"; "Abbrechen"
+then stops whatever of it still runs. A failed step shows its stage and the
+last message it printed; the full log is one click further.
+
+Refusals from `studio.py` are JSON `{"error", "code", "params"}`. The codes
+are stable and listed in `studio.py` (`MESSAGES`), so the page can explain
+them in its own words. Jobs carry stable keys the same way: every stage has
+a `key` (`STAGES`) and every job a `titleKey` with `titleParams`
+(`TITLES`); the German `name` and `title` stay for the log and the command
+line. Confirmations (install, ship, cancel a step, download start weights)
+use the studio's own dialog, not the browser's. Checks: `.venv/bin/python -m unittest discover -s
+tests` (sandboxed, no torch, no network) and `npm test` in `desktop-app/`
+(`src/studio/**/*.test.ts`). `review.py` still works on its own.
+
+## Workflow
+
+| Step | Command | Result |
+|---|---|---|
+| 0. Sites | `python select_sites.py dealers.csv --count 80` | `data/sites.csv`, spread over all states |
+| 0b. Negatives (optional) | `python select_negatives.py --count 40`, then `python fetch_tiles.py data/negatives.csv` | One tile each of large rooftop solar arrays in `data/raw/` |
+| 1. Tiles | `python fetch_tiles.py data/sites.csv` | 640 px tiles at 0.10 m/px in `data/raw/` |
+| 2. Public data (optional) | `python convert_public.py --src <DLR 3K folder>` | `data/public/images` and `data/public/labels` |
+| 3. Pre-label | `python prelabel.py` | Suggestions per tile in `data/labels/` |
+| 3b. Check | `python preview.py data/raw` | Labels drawn into `data/preview/` |
+| 4. Correct | `python label.py` | Corrections in `data/raw/*.json`; finished tiles ticked in the tool |
+| 5. Dataset | `python make_dataset.py` | `data/dataset/` from finished sites, split **by site**, plus degraded copies of sharp tiles |
+| 6. Baseline | `python evaluate.py --weights yolo11s-obb.pt --dota` | Pretrained model, unchanged |
+| 7. Train | `caffeinate -i python train.py` | `runs/dealer-obb/weights/best.pt` |
+| 8. Evaluate | `python evaluate.py` | mAP50 and per-site count MAE, bias, within-10 %, also per native resolution and false detections on negatives |
+| 8a. Compare | `caffeinate -i python compare_models.py` | Our models against public ones (DOTA YOLO11/YOLO26 in three sizes, YOLOE zero-shot), threshold picked on val, scored on test |
+| 8b. App benchmark | `npm run benchmark:detection` in `desktop-app/` (see below) | Count MAE, bias and within-10 % per threshold through the app's own inference |
+| 9. Install | `python export.py --install --default-conf 0.45` | ONNX and manifest in the app's `userData/models`; the replaced model is kept in `backup-<time>/` |
+
+From the second round on, steps 3–4 become `autolabel.py` + `review.py`
+(you confirm instead of draw); see
+[Confirm instead of draw](#confirm-instead-of-draw-round-2-onwards).
+
+The app picks up `dealer_vehicles.onnx` with its manifest `dealer_vehicles.json`
+after a restart. A model installed this way takes precedence over the one
+the app ships with.
+
+`--default-conf` stores the base confidence the app uses for this model while
+its detection-confidence parameter is still the default. Pick it from the
+count metrics on the held-out sites (lowest bias in the flat MAE optimum),
+not from mAP. `evaluate.py --sweep` counts with Ultralytics' own
+post-processing; the app's size filter and NMS count a few percent lower, so
+take the final value from the app benchmark:
+
+```bash
+cd ../desktop-app
+DETECTION_SWEEP_MODEL=../training/export/dealer_vehicles.onnx \
+DETECTION_SWEEP_JSON=../training/data/studio/evals/app-<run>.json \
+npm run benchmark:detection
+``` Omit it for a model you have not
+swept; the app then keeps its global default. See
+[docs/detection-benchmark.md](../docs/detection-benchmark.md#model-default-threshold-2026-11).
+
+**`sites.csv`** has the columns `id,lat,lon,state[,radius_m]`. `state` is the
+two-letter state code that picks the orthophoto service. `select_sites.py`
+builds the file from an OSM dealer export (columns `ID`, `Dealership Name`,
+`Federal State`, `Latitude`, `Longitude`, `OSM ID`):
+
+- It drops non-dealers and sites closer than 400 m to another chosen site.
+  Overlapping tiles would leak between the training and validation split.
+- Hamburg is skipped: its open time series also carries Maxar imagery under
+  a closed licence and gives no date per tile.
+- Check the state of sites near state borders. A site placed in the wrong
+  state gets empty tiles, which `fetch_tiles.py` reports.
+
+Use 60–100 dealerships from several federal states. Hold out at least 15
+sites; `make_dataset.py --val-share 0.2` does this per site.
+
+### More sites and a test split
+
+`select_sites.py --extend` keeps `data/sites.csv` (tiles and labels keep
+their names) and appends new sites at least 400 m from every existing one;
+`--test-share` holds a share of the new ones out as **test sites** in
+`data/test_sites.txt`:
+
+```bash
+python select_sites.py ../datasets/data/car_dealerships_germany_500.csv --extend --count 120 --test-share 0.5
+python fetch_tiles.py data/sites.csv      # loads only the missing tiles
+```
+
+Once finished, test sites go to `data/dataset/images/test`, never to train
+or val, and no pseudo-labels come from them. Training picks its checkpoint
+on val and thresholds are chosen on val, so test is the only score no
+decision has looked at. Score on it at the end of a round, not after each
+experiment:
+
+```bash
+python evaluate.py --split test --sweep
+python compare_models.py                  # every model: tuned on val, scored on test
+```
+
+`evaluate.py` reports a 95 % interval for every count metric (bootstrap over
+sites) and precision and recall at probIoU 0.5: a site count can be right
+when misses and false detections cancel out; these two cannot. With 20 sites
+the MAE interval is about ±40 %; at 60 test sites it is about 40 % narrower.
+
+Label test sites with the same care as val, and check every box on the tile
+check: the suggestions come from our own model, and confirming them without
+looking would bias the test set towards it.
+
+**Pre-labels:** The DOTA model with `--imgsz 448 --conf 0.15` (the default)
+has high precision on dealership lots. It finds only about half of the
+vehicles, mostly missing dark cars in shadow, vans and vehicles at tile
+edges. Labelling therefore mostly means **adding** missed vehicles, not
+deleting wrong ones.
+
+## Hard negatives (rooftop solar)
+
+Rows of solar panels on hall roofs look like parked cars from above. The app
+removes detections on mapped roofs afterwards, but a model that has seen such
+roofs in training makes fewer of these mistakes, including on roofs that OSM
+has not mapped. `select_negatives.py` picks large rooftop PV arrays from OSM
+(at least 25 m, at least 400 m from every dealership in `data/sites.csv`).
+`fetch_tiles.py` then loads one tile per array.
+
+Their site ids contain `neg`, for example `NW-negw123`. Pre-label them with
+your own model, so the suggestions are exactly the mistakes it makes. In
+`label.py`, delete the boxes on the roof, keep real vehicles in the yard, and
+tick the tile. `label.py` never holds negatives back as a weak state.
+`make_dataset.py` splits them by site like dealerships. `evaluate.py` keeps
+them out of the count metrics and reports false detections per negative tile
+instead.
+
+## Degraded copies of sharp tiles
+
+The app scales DOP20 and Esri zoom-19 imagery up to 0.10 m/px, which looks
+softer than true 0.10 m imagery. Most state services are 0.2 m anyway, but the
+NRW, Bremen and DLR 3K tiles are sharp. `make_dataset.py --degrade 0.5`
+(default) therefore gives half of those train tiles a softer copy
+(`<tile>__lr.jpg`, same labels): shrunk to 0.18–0.25 m/px and scaled back up
+the way the app does it, then saved with stronger JPEG compression. The model
+then sees the same lot both sharp and soft. Validation tiles stay unchanged,
+so `evaluate.py` remains comparable. Use `--degrade 0` to switch it off.
+
+## Correcting the suggestions
+
+```bash
+python label.py            # opens X-AnyLabeling with the suggestions already loaded
+python label.py --status   # progress only
+```
+
+`label.py` converts the suggestions into the tool's own format, using the
+tool's converter. It then opens the tool on the tiles of **unfinished sites
+only**. There is no import, export or text file to maintain. Your
+corrections are saved automatically next to each tile (`data/raw/*.json`)
+and are never overwritten. `make_dataset.py` reads these JSON files directly
+and keeps vehicles cut off at the tile edge (their boxes are clipped to the tile).
+
+The tool starts with an empty canvas. Press `D` once to show the first
+open tile.
+
+**Per tile:**
+
+1. Fix the boxes:
+   - add missing vehicles
+   - delete wrong boxes
+   - straighten boxes that are off
+2. Mark the tile as done with `⌘⌥K` (`Ctrl+Alt+K` on Windows/Linux; menu: *Mark as Checked*). The
+   title bar then shows `[Checked]` and the circle in the file list turns
+   green. The blue box in the file list only means "has a label file".
+3. Press `D` for the next tile.
+
+A site counts as done when all 9 of its tiles are ticked. Close the window
+whenever you want; the next `python label.py` starts with the remaining
+sites.
+
+On macOS the tool's `Ctrl` shortcuts use **⌘ (Cmd)**, not the ctrl key.
+
+| Key (macOS) | Action |
+|---|---|
+| `D` / `A` | Next / previous tile |
+| `O` | New rotated box: drag a box, then rotate it |
+| `Z` `X` / `C` `V` | Rotate the selected box (large/small, either direction) |
+| `⌘D` | Duplicate the selected box. Turn the first car of a row once, then duplicate it and move it with the arrow keys |
+| `Del` | Delete a wrong box |
+| `⌘Z` | Undo |
+| `⌘⌥K` | Mark the tile as done (again to undo) |
+| `⌘M` | Show / hide the box fill |
+
+Rules:
+
+- Draw one rotated box per vehicle, tight around the body.
+- The class does not matter: the app counts every box as one vehicle and
+  `make_dataset.py` trains one `vehicle` class (`--classes car-large` for
+  the old two-class split). New boxes reuse the last class.
+- Label vehicles that are partly hidden or cut off at the tile edge.
+- Leave out vehicles you cannot see, for example in garages, under roofs or
+  carports, or completely under trees.
+- A tile with no vehicles is valid. Just tick it.
+
+Effort: with suggestions, expect about 1–2 minutes for a tile with a car lot
+and a few seconds for an empty field or roof tile. You can train with 40–50
+finished sites and add more later.
+
+## Two rounds (bootstrapping)
+
+The DOTA suggestions are good on most state orthophotos. On some they are
+weak: in a test on 80 sites, Bavaria, Schleswig-Holstein, Saxony and
+Thuringia gave few or no suggestions, for example on spring imagery with
+hard shadows and on dense rows of vans. `label.py` holds back any state
+whose sites get a median of fewer than 80 suggestions; `--all` shows them
+anyway. Instead of drawing those by hand:
+
+1. **Round 1:** Correct the sites that `label.py` shows.
+2. **Train** once: run `make_dataset.py`, then `train.py`.
+3. **Re-label the rest** with your own model:
+   `python prelabel.py --model runs/dealer-obb/weights/best.pt --classes own --overwrite`.
+   - Finished sites, and tiles you have edited, are never overwritten.
+4. Run `python label.py` again. The new suggestions are loaded, and the
+   formerly weak states now show up because they get enough suggestions.
+   Correct them, then train again.
+
+From round 2 on, the confirm-only pipeline below replaces steps 3 and 4.
+
+## Confirm instead of draw (round 2 onwards)
+
+Once you have a model of your own, you no longer correct boxes in
+X-AnyLabeling. The model labels, you answer yes/no.
+
+| Step | Command | Result |
+|---|---|---|
+| A. Pre-label | `python autolabel.py` | Each tile predicted 8× (4 rotations × mirrored), boxes merged and sorted into `sure` / `check` / `candidate` in `data/autolabel/` |
+| B. Claude (optional) | `python claude_review.py sheets --buckets candidate`, ask Claude Code to answer the sheets, then `python claude_review.py apply --auto` | Claude's answers as hints; its "no" on weak candidates decides them |
+| C. Review | `python review.py` | Browser page on 127.0.0.1: J/L/N per question, then one look at the whole tile; Enter writes `data/raw/<tile>.json` (ticked) |
+| D. Dataset | `python make_dataset.py [--pseudo]` | As before; validation sites stay where they were |
+
+**Buckets** (`autolabel.Buckets`): `sure` = mean score over the 8 passes
+≥ 0.55 in at least 7 passes, accepted without a question but shown on the
+tile check; `check` = mean score ≥ 0.25; `candidate` = ≥ 0.12. Weaker hits
+are dropped.
+
+**Measured on the 11 validation sites** (2026-11-13, `python autolabel.py
+--eval && python measure_autolabel.py --grid`; the model never trained on
+them):
+
+- 92 % of your labelled vehicles land in `sure`, 3.5 % in `check`, 1 % in
+  `candidate`, 3.5 % are not found at all and need a click.
+- `sure` boxes matched your labels 94 % of the time. Of the 90 that did not,
+  Claude judged 65 to be real vehicles missing from the labels (many cut by
+  the tile edge) and 7 to be wrong; true precision is likely about 98 %.
+- Work per tile: about 4 yes/no answers plus 0.6 clicks for missed vehicles.
+  On these sites round 1 (correcting DOTA suggestions) was cheap too, about
+  1.6 edits per tile, because they are in states where DOTA works and the
+  labels started from DOTA. The pipeline pays off where DOTA failed: on the
+  24 unfinished BY/SH/SN/TH sites it gives 2580 `sure` boxes against 1394
+  DOTA suggestions (BY-osm296363718: 150 against 11).
+
+**review.py keys.** Questions: `J` car, `L` large vehicle (van, truck, bus),
+`N` not a vehicle, `Backspace` back, `Tab` skip to the tile. Tile check:
+click on a vehicle without a box to add one (oriented like its neighbours),
+click on a wrong box to drop it, `R` / `[` / `]` turn the last added box,
+arrows move it, `L` toggles its size, `U` undo, `Enter` tile done. Tiles
+you have already started in X-AnyLabeling are left out; finish them there.
+
+### Claude as second reviewer
+
+`claude_review.py sheets` renders open questions as numbered crops, 20 per
+sheet, in `data/claude/sheets/`. In Claude Code, ask for example "Prüf die
+Sheets in training/data/claude/sheets/open-candidates_*.png" and let Claude
+write one answer file per sheet (`data/claude/answers/<sheet>.txt`, lines
+`<n> car|large|no|unsure`). `apply` stores the answers; review.py shows
+them under the zoom.
+
+Measured on 200 random questions of the validation sites
+(`sheets --eval --sample 200`, `score --eval`): Claude's "no" on a weak
+candidate matched your labels 59 of 61 times; its "no" on a `check` box 16
+of 21; its "vehicle" 17 of 46 (partly vehicles missing from the labels).
+So `apply --auto` lets Claude decide only "no" on candidates; everything
+else stays your question. On the 24 unfinished sites that removed 143 of
+837 questions. The crops leave the machine when Claude reads them (open
+state orthophotos of OSM sites).
+
+### Audit finished sites
+
+`python autolabel.py --audit` then `python review.py --audit` asks about
+finished sites: model boxes (score ≥ 0.55) that no label covers ("does this
+vehicle miss a label?") and labels no model box supports at all ("is this
+label right?"). Confirmed vehicles are appended to the tile JSON, rejected
+labels removed. On the 56 finished sites it found 538 likely missing
+vehicles and 236 doubtful labels, about 1.5 questions per tile. Audit the
+validation sites first: their labels are what every score is measured
+against.
+
+### Pseudo-labels (no human per tile)
+
+`python make_dataset.py --pseudo` also puts autolabel tiles of unfinished
+sites into **train**: `sure` boxes plus answered questions. Open questions
+are painted over with the tile's mean colour, so the model learns neither
+"vehicle" nor "background" there. Guard rails:
+
+- Validation is 100 % human labels; pseudo tiles never go there.
+- The validation split is stable: `make_dataset.py` keeps the previous val
+  and train sites and adds new finished sites to val until there are at
+  least 15. `--resplit` draws a fresh split (scores then stop being
+  comparable). `--grow-val --val-share 0.25` keeps the previous val sites
+  and moves train sites over, one federal state and imagery resolution at a
+  time, until a quarter of the sites are in val. Train from the start
+  weights afterwards (`train.py --model yolo11s-obb.pt`): models trained
+  before have seen the moved sites, so compare them on the old val sites
+  only.
+- Keep a pseudo-label model only if it beats the current one on the
+  validation sites: train it with `python train.py --name dealer-obb-pseudo`
+  and compare `python evaluate.py --sweep` for both weights before
+  `export.py --install`.
+
+### Corrections from the app
+
+Vehicle points you add or remove on the map in the app are labels too.
+`python harvest_app.py sites` reads them from the app database (read-only)
+for analyses on a state DOP, writes `data/app_sites.csv` with anonymous site
+ids, and `harvest_app.py apply` turns them into decisions in
+`data/autolabel/` after `fetch_tiles.py` and `autolabel.py --sites $(python
+harvest_app.py ids)`. An added point confirms the model box under it or
+adds a box; a removed point rejects the box under it. Confirm in review.py
+as usual.
+
+### Where the model fails
+
+`python analyze_errors.py --sheets` lists misses and false detections on
+the validation sites by tag (edge, dark, large, small, dense) and writes
+crop sheets to `data/errors/`. At the app's base confidence 0.45
+(2026-11-13): 93 % of labelled vehicles found; large vehicles are missed
+24 % of the time, small or cut ones 21 %, vehicles at the tile edge 13 %,
+dense rows only 5 %. Yellow buses and vans are a visible gap. The crop
+sheets also show labels on empty asphalt or shadows; fix those with the
+audit. The burned-in attribution text of some state services
+("© GeoBasis-DE/…") is sometimes detected as a vehicle; answer N.
+
+## Release pipeline (2026-12)
+
+The protocol behind these tools is in `docs/detection-benchmark.md`
+("Evaluation protocol (2026-12)"). In order:
+
+**Label history.** `python snapshot.py take "message"` commits the label
+files (raw labels, autolabel queues, gold, split lists, `sites.csv`, tile
+hashes, `tile_meta.csv`, rounds and the test ledger) to a private git
+repository in `data/.label-history`. `make_dataset.py`, `autolabel.py
+--audit` and `train.py` take a snapshot themselves; the id goes into the
+model passport. `snapshot.py log` and `snapshot.py show <id>` read it back.
+
+**Splits.** `data/val_sites.txt` is the canonical validation list (the copy
+inside `data/dataset/` is only a convenience). `make_dataset.py` builds into
+`data/dataset.building/` and swaps it in at the end, so an aborted build
+leaves the old dataset intact. `--seam-crops` adds training crops centred on
+the tile seams. `select_sites.py` refuses to overwrite `sites.csv` without
+`--extend` or `--replace`; Sachsen-Anhalt (ST) is available.
+
+**Imagery metadata and licences.** `fetch_tiles.py` appends one row per
+tile to `data/tile_meta.csv` (service, layer, native resolution, licence,
+fetch date); `fetch_tiles.py --backfill-meta` fills it for tiles fetched
+earlier. `licences.py` lists the licence and attribution of every state
+service and data source; entries marked unverified block a release until
+someone has checked them against the provider's page.
+
+**Blind gold labels.** `python gold.py draw` picks a stratified sample of
+finished test sites, `gold.py prepare --annotator a` builds a copy folder
+with empty label files and no model proposals (`autolabel.py` refuses to
+run there). Label it with X-AnyLabeling, ideally twice by different people,
+then `gold.py adjudicate a b` and `gold.py compare a [b]`, which writes
+`data/gold/report.json` for the release gate. Without a second person,
+`gold.py adjudicate a assisted` reconciles the blind pass with the assisted
+test labels instead; that is weaker (see `docs/detection-benchmark.md`,
+"Independent labels") and the report and model card say so. Vehicles cut
+by the tile edge are labelled when a recognisable part of them lies in the
+tile, in every pass.
+
+**Second proposer.** `autolabel.py --second <weights>` runs a second,
+independently trained model (for example `yolo26x-obb.pt` from Ultralytics)
+over the same tiles. Boxes only the second model sees become questions; a
+`sure` box needs its support. On test sites this strict rule always applies.
+Every box keeps who proposed it and who decided it, and `review.py` writes
+that into the X-AnyLabeling attributes.
+
+**Vision-language models as reviewers.** `reviewers.toml` lists local
+(Ollama, LM Studio) and hosted reviewers; keys come only from environment
+variables, hosted ones need `--allow-remote`. `python vlm_review.py ask
+<reviewer> --eval` asks on validation tiles, `score <reviewer>` compares the
+answers with your labels, and only a "no" answer of a question kind with at
+least 30 scored answers and a 95 % lower bound ≥ 90 % may decide anything
+(`apply <reviewer> --auto`), never on validation or test sites. The app and
+the pipeline work without any of them.
+
+**Training a release model.** `python train.py --recipe release --seed 1
+--model yolo11s-obb.pt --name cand-a-s1` trains 120 epochs with a cosine
+schedule from the public start weights (never from a round that descends
+from research-only data). `train_candidates.py --tag a --seeds 1 2 3` trains
+several seeds and picks the best on validation. Every run gets a passport
+(`runs/<run>/passport.json`: start weights and their lineage, data sources,
+label snapshot, dataset hash, code commit, environment); `passport.py
+backfill <run> --start <weights> --data state-dop` writes one for older
+runs. `package_job.py pack --tag a --seeds 1 2 3` bundles code, the train and validation split
+and the start weights for a rented GPU (never the test split);
+`package_job.py import` brings the run back with its passport. Python
+versions are pinned in `requirements.lock.txt`.
+
+**Release candidate.** `python release_candidate.py <run> --repo-id
+<owner>/<repo>` exports the ONNX, chooses the base confidence on
+validation, scores test once through the app pipeline, compares with the
+shipped model on the same sites, checks the gates and writes
+`export/candidates/<version>/hub/` with the ONNX, manifest, `best.pt`,
+passport, evaluation JSONs, licence, NOTICE, CITATION.cff, a generated
+model card and SHA256SUMS. It exits non-zero when a gate fails.
+`--partial-test` is a dry run while test sites are open.
+
+**Publishing.** Releases and their tags cannot be changed afterwards, so
+check the tag first. `hub_publish.py verify` and `bundle` check and pack the
+hub folder; the GitHub release gets the ONNX, the manifest and
+`hub-bundle.tar.gz` in one go (`release_candidate.py` prints the commands).
+The workflow "Publish model to Hugging Face"
+(`.github/workflows/model-publish.yml`, run by hand on `main`) downloads the
+bundle, verifies it, runs the ONNX once and uploads it with a one-hour
+token from Hugging Face Trusted Publishing; the Hub repo gets the same tag.
+The app keeps downloading from the GitHub release.
+
+One-time setup for the Hub: create the model repo on huggingface.co, add
+this repository, branch `main`, `model-publish.yml` and, where the form asks
+for one, the environment `model-publish` under its Settings → Trusted
+Publishers, and set the repository variable `HF_MODEL_REPO` to
+`<owner>/<repo>`. The workflow runs in the GitHub environment
+`model-publish`, which accepts only `main` and waits for the maintainer's
+approval. A local upload (`hub_publish.py upload --repo-id … --tag
+…`) takes a fine-grained write token from `HF_TOKEN` instead; it needs
+`pip install --require-hashes -r requirements-publish.txt`. That file pins
+every package with its hashes; the ranges live in `requirements-publish.in`,
+which also gives the command to recompile it.
+
+## Training on the MacBook Air M4 (16 GB)
+
+- Ultralytics trains on the Apple GPU with `device="mps"`. `batch 8` at 640 px
+  fits comfortably in memory.
+- Measured on an M4 Air: about 0.2 s per tile and epoch. 80 sites (720
+  tiles, about 580 for training) take about 2 minutes per epoch, so about 2
+  hours for 60 epochs before throttling. Round 1 (about 50 sites) takes about
+  1–1.5 hours.
+- The Air has no fan and throttles on long runs. Keep it on the charger,
+  start the run with `caffeinate -i`, and don't do other heavy work at the
+  same time.
+- If a run is interrupted, continue it with `python train.py --resume`.
+- For a quick check, run `python train.py --epochs 3 --fraction 0.1`.
+- Ops that MPS doesn't support fall back to the CPU
+  (`PYTORCH_ENABLE_MPS_FALLBACK=1`, set by the scripts). If MPS still fails,
+  use `--model yolo11n-obb.pt` or `--device cpu` as a smoke test.
+- Training from scratch on the full DOTA dataset is not realistic on this
+  machine. Fine-tuning from pretrained weights is.
+
+## Licences
+
+- **Ultralytics** code and weights are AGPL-3.0. This applies to the
+  existing model too, and it is why the app itself is licensed under
+  AGPL-3.0.
+- **VisDrone** (the earlier default model, no longer loaded), **DOTA**
+  (pretrained weights) and **DLR 3K Munich** are released for research.
+  Check their terms before commercial use or before bundling a model
+  trained on them with a release.
+- **State orthophotos** in `fetch_tiles.py` are open data (dl-de/by-2-0,
+  dl-de/zero-2-0, CC BY 4.0). Keep the attribution.
+- **Esri World Imagery** tiles are deliberately not used for training data.
+- `licences.py` holds the licence, attribution and verification state of
+  each source; the model passport and `release_candidate.py` read it. A
+  model whose lineage contains a research-only source (DLR 3K) or unknown
+  ancestry is never published.
+
+## How the app uses the model
+
+The manifest (schema: `desktop-app/src/shared/model-manifest.ts`)
+tells the app the following:
+
+- the task (`obb` or `detect`) and the output layout
+- the training resolution `gsdM`
+- the class mapping and per-class threshold offsets
+
+The app resamples every capture to `gsdM` and slices it into full 640 px
+windows. It then removes duplicates with oriented-box NMS. Methodology and
+benchmark numbers are in `docs/detection-benchmark.md`.

@@ -1,0 +1,24 @@
+---
+name: testing-quality
+description: Extend the repository's unit, coverage, smoke, and regression verification.
+---
+
+# Testing quality
+
+- Add focused tests for new business logic and boundary conditions.
+- Keep tests deterministic and independent of live external APIs; use fixtures
+  or mocks for network and model behavior.
+- Run typecheck, lint, unit tests, coverage, and production build before handoff.
+- Preserve a coverage threshold that prevents regression without pretending
+  untested UI paths are covered. Coverage counts every source file
+  (`coverage.include` in `vitest.config.ts`), also those no test loads; the
+  thresholds sit just below the measured figures. Raise them when coverage
+  rises, never lower them to make a change pass.
+- Add an Electron smoke/E2E test when a user-visible workflow cannot be
+  meaningfully verified by unit tests.
+- E2E tests start the app through `launchApp` in `e2e/app.ts`, which keeps
+  the window hidden on local runs (`DRM_E2E_HIDDEN`, honoured by unpackaged
+  builds only) so a run never takes the screen or keyboard focus;
+  `DRM_E2E_SHOW=1` shows it. CI keeps the window shown: under xvfb a hidden
+  window rendered the dark theme incompletely for the axe contrast checks. Drive the UI through Playwright, not OS-level input, so tests keep
+  working without a visible, focused window.

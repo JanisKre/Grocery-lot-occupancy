@@ -1,0 +1,15 @@
+# Imagery, labels and datasets (may contain dealership locations) — never commit
+data
+dataset.yaml
+# Training runs, weights and exported models
+runs
+export
+*.pt
+*.onnx
+*.cache
+.venv
+.venv-label
+__pycache__/
+# Built studio UI (cd desktop-app && npm run build:studio)
+studio-dist
+mobileclip*.ts

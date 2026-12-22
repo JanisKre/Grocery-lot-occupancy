@@ -35,10 +35,11 @@ DATA = Path(os.environ["TRAINING_DATA_DIR"]).resolve() if os.environ.get("TRAINI
 
 # The app's userData/models on macOS: export.py --install and studio.py put models here.
 # TRAINING_APP_MODELS_DIR overrides it, so a sandbox never replaces the app's model.
+# The folder is the productName in desktop-app/package.json (checked in tests/test_studio.py).
 APP_MODELS_DIR = (
     Path(os.environ["TRAINING_APP_MODELS_DIR"]).resolve()
     if os.environ.get("TRAINING_APP_MODELS_DIR")
-    else Path.home() / "Library" / "Application Support" / "Dealership Risk Mapping" / "models"
+    else Path.home() / "Library" / "Application Support" / "Groceries Predictor" / "models"
 )
 APP_MODELS_OVERRIDDEN = bool(os.environ.get("TRAINING_APP_MODELS_DIR"))
 # The app's database (read by harvest_app.py); it lives next to the models folder.

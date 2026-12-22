@@ -58,6 +58,16 @@ class SandboxPaths(unittest.TestCase):
             self.assertTrue(str(path).startswith(str(DATA)), path)
         self.assertEqual(common.APP_DB, Path(SANDBOX).resolve() / "dealership-risk.db")
 
+    def test_default_models_dir_belongs_to_this_app(self):
+        # Without the override, --install must reach this app, never another one's model.
+        env = {k: v for k, v in os.environ.items() if not k.startswith("TRAINING_")}
+        out = subprocess.run(
+            [sys.executable, "-c", "import common; print(common.APP_MODELS_DIR)"],
+            cwd=common.ROOT, env=env, capture_output=True, text=True, check=True,
+        ).stdout.strip()
+        package = json.loads((common.ROOT.parent / "desktop-app" / "package.json").read_text())
+        self.assertEqual(Path(out), Path.home() / "Library" / "Application Support" / package["productName"] / "models")
+
     def test_release_pin_is_refused_in_a_sandbox(self):
         with self.assertRaises(studio.ApiError) as err:
             studio.pin_release("installed")

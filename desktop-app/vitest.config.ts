@@ -12,6 +12,9 @@ export default defineConfig({
   test: {
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
     environment: "node",
+    // The tests that compute the whole example take 1 to 5 s on a laptop and
+    // several times that on the Windows runner; the default is 5 s.
+    testTimeout: 30_000,
     // The HTTP service's host check is on by default (fail closed); tests
     // use made-up hosts and switch it off here.
     setupFiles: ["src/main/services/core/egress.test-setup.ts"],

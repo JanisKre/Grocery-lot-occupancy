@@ -74,11 +74,12 @@ jobs:
         run: python3 scripts/make_samples.py --check
       # Research code: the aggregation from counts to the fill-rate change,
       # the store selection and the rules of the feasibility measurements.
-      # Standard library only; no test touches the network.
+      # Standard library only; no test touches the network. Paths start at
+      # the repository root: the workflow's default directory is desktop-app.
       - name: Research tool tests
         run: |
           for dir in datasets research/measurement research/outcomes research/scene_pairs research/sentinel1_pilot research/validation; do
-            (cd "$dir" && python3 -m unittest discover -s tests)
+            (cd "$GITHUB_WORKSPACE/$dir" && python3 -m unittest discover -s tests)
           done
       # Training tools: statistics, splits, label history, release gates and
       # the Hub bundle checks. No torch here; tests that need it skip.

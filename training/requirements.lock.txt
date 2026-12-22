@@ -7,6 +7,8 @@
 # python-dateutil 4.0.0 with its new tzdata dependency, and others): passports written
 # before that date record the earlier versions. mpmath stays on 1.3.0 because sympy
 # 1.14.0 (torch) requires mpmath<1.4.
+# ultralytics-platform 0.2 (Dependabot, 2026-12-22) needs httpx2 instead of httpx: httpx2,
+# httpcore2 and truststore added, httpx and httpcore removed.
 anyio==4.16.0
 certifi==2026.11.20
 charset-normalizer==3.5.3
@@ -20,8 +22,8 @@ fonttools==4.69.1
 fsspec==2026.9.0
 ftfy==6.3.1
 h11==0.16.0
-httpcore==1.0.9
-httpx==0.29.0
+httpcore2==2.18.1
+httpx2==2.18.1
 idna==3.22
 Jinja2==3.1.6
 kiwisolver==1.5.1
@@ -53,6 +55,7 @@ sympy==1.14.0
 torch==2.15.0
 torchvision==0.29.2
 tqdm==4.70.1
+truststore==0.10.5
 typing_extensions==4.16.0
 tzdata==2026.6
 ultralytics==8.4.238

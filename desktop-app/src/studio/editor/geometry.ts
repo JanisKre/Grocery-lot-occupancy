@@ -1,6 +1,6 @@
 /**
  * Geometry of oriented vehicle boxes on a 640 px tile (0.10 m/px). Boxes are
- * stored as four corners, the format of the autolabel and X-AnyLabeling
+ * stored as four corners, the format of the suggestion and label
  * files; editing goes through an oriented-box form (centre, size, angle).
  */
 

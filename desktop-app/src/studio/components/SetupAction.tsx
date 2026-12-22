@@ -6,7 +6,7 @@ import type { Status } from "@studio/api";
 import { startStep, type SetupStep } from "@studio/lib";
 import { SitesDialog } from "./SitesDialog";
 
-/** The button for the next setup step: opens the dealer upload or starts the job. */
+/** The button for the next setup step: opens the site selection or starts the job. */
 export function SetupAction({
   step,
   status,
@@ -30,14 +30,14 @@ export function SetupAction({
         disabled={busy}
         title={busy ? t("common.busy") : undefined}
         onClick={() =>
-          step.kind === "dealers"
+          step.kind === "sites"
             ? setOpen(true)
             : void startStep(step.step, step.options, onStarted)
         }
       >
         {step.label} <ArrowRight />
       </Button>
-      {step.kind === "dealers" && (
+      {step.kind === "sites" && (
         <SitesDialog open={open} onOpenChange={setOpen} onStarted={onStarted} />
       )}
     </>

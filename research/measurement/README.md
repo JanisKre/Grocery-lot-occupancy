@@ -17,6 +17,9 @@ Input: one row per included store-image with the columns `store`,
 `capacity`, `lat`, `lon` and optionally `off_lot_per_ha`. Fiscal quarters
 come from `../outcomes/data/fiscal_periods.csv`.
 
+`source_class` follows the vendor list of the specification; rows with an
+unknown vendor must be removed before, `fill.py` does not check the value.
+
 Output: one row per firm and fiscal quarter with the number of same-store
 pairs, ΔFill in percentage points of capacity and its standard error. Below
 30 pairs ΔFill is empty.

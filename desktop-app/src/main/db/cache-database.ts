@@ -5,13 +5,13 @@ import { join } from "node:path";
 
 /**
  * Second SQLite file for everything that can be fetched again: API answers
- * and imagery tiles. Kept apart from the portfolio database so that its
- * migration backups stay small and a damaged or outdated cache never stands
- * in the way of the user's data: an unreadable cache file, or one written by
+ * and imagery tiles. Kept apart from the user's database so that its
+ * backups stay small and a damaged or outdated cache never stands in the
+ * way of the user's data: an unreadable cache file, or one written by
  * another schema version, is deleted and started afresh.
  */
 
-export const CACHE_DATABASE_FILE = "dealership-risk-cache.db";
+export const CACHE_DATABASE_FILE = "lot-occupancy-cache.db";
 
 /** Bumped when the cache tables change; an older or newer file is dropped. */
 export const CACHE_SCHEMA_VERSION = 1;

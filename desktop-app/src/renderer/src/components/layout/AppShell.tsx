@@ -1,49 +1,28 @@
-import { crossedIntoNarrow } from "@renderer/lib/narrowWindow";
-import {
-  parametersSettled,
-  restoredPendingErrors,
-} from "@renderer/store/app/runtime";
-import {
-  lastOpenSessionId,
-  pickActiveSession,
-  rememberOpenSession,
-} from "@renderer/lib/portfolioSessions";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { MessageSquare, Search, WifiOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import {
-  List,
-  MessageSquare,
-  Search,
-  TriangleAlert,
-  WifiOff,
-} from "lucide-react";
-import { useAppStore } from "@renderer/store/appStore";
-import { eur, formatDateTime, formatTime, num } from "@renderer/lib/format";
-import { errorReason, notify } from "@renderer/lib/notify";
-import { Badge } from "@renderer/components/ui/badge";
-import { WIDE_WINDOW_PX, useMapStore } from "@renderer/store/mapStore";
+import { APP_NAME } from "@shared/constants";
 import { AppLogo } from "@renderer/components/common/AppLogo";
 import { PageErrorBoundary } from "@renderer/components/common/PageErrorBoundary";
-import { CommandPalette } from "@renderer/components/command/CommandPalette";
+import { AppDialogs } from "@renderer/components/layout/AppDialogs";
+import { JobNotifier } from "@renderer/components/layout/JobNotifier";
 import {
-  ALL_NAV_ITEMS,
-  ASSISTANT_PATHS,
+  isActive,
   NAV_ITEMS,
   SETTINGS_ITEM,
+  type NavItem,
 } from "@renderer/components/layout/navigation";
-import { AgentControlBridge } from "@renderer/components/layout/AgentControlBridge";
-import { ProxyAuthDialog } from "@renderer/components/layout/ProxyAuthDialog";
-import { PortfolioSwitcher } from "@renderer/components/layout/PortfolioSwitcher";
-import { ThemeToggle } from "@renderer/components/theme/ThemeToggle";
-import { HintButton } from "@renderer/components/ui/hint-button";
-import { Separator } from "@renderer/components/ui/separator";
-import { Toggle } from "@renderer/components/ui/toggle";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@renderer/components/ui/tooltip";
+  ExampleBar,
+  JobBars,
+  ModelBar,
+} from "@renderer/components/layout/StatusBars";
+import { WatchlistSwitcher } from "@renderer/components/layout/WatchlistSwitcher";
+import { ThemeToggle } from "@renderer/components/theme/ThemeToggle";
+import { Badge } from "@renderer/components/ui/badge";
+import { Button } from "@renderer/components/ui/button";
+import { Separator } from "@renderer/components/ui/separator";
 import {
   Sidebar,
   SidebarContent,
@@ -58,475 +37,180 @@ import {
   SidebarProvider,
   SidebarRail,
   SidebarTrigger,
-  useSidebar,
 } from "@renderer/components/ui/sidebar";
+import { Toggle } from "@renderer/components/ui/toggle";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@renderer/components/ui/tooltip";
+import { useOnline } from "@renderer/hooks/use-online";
+import { useViewStore } from "@renderer/store/viewStore";
 
-/** Checks whether a nav entry is active for the current path. */
-function isItemActive(pathname: string, to: string, end?: boolean): boolean {
-  return end ? pathname === to : pathname.startsWith(to);
-}
-
-/** Whether the shortcuts use ⌘ (macOS) rather than Ctrl. */
 const IS_MAC =
   typeof navigator !== "undefined" && /Mac/i.test(navigator.platform);
 
-/** Idle time after the last portfolio change before autosaving. */
-const AUTOSAVE_DEBOUNCE_MS = 8_000;
+/** Below this width the sidebar starts folded to its icons. */
+const WIDE_WINDOW_PX = 1180;
 
-/**
- * Automatically saves the portfolio once `dealerships` changes and stays
- * idle for `AUTOSAVE_DEBOUNCE_MS`. Runs app-wide (mounted in `AppShell`),
- * regardless of whether the dashboard route with the manual "Save" button
- * is ever visited — otherwise a crash/restart without an explicit save
- * would lose the entire portfolio.
- */
-function AutosaveController(): null {
-  const dealerships = useAppStore((s) => s.dealerships);
-  const parameters = useAppStore((s) => s.parameters);
-  const analyzing = useAppStore((s) => s.analyzing);
-  const sessionId = useAppStore((s) => s.sessionId);
-  // Skips a portfolio that is unchanged since it was loaded: opening one
-  // must not bump its "last changed" time.
-  const saveSession = useAppStore((s) => s.saveSessionIfChanged);
-
-  useEffect(() => {
-    if (analyzing) return;
-    // An empty portfolio is saved only once it exists on disk: deleting its
-    // last location must stick, while a fresh blank one is not stored.
-    if (dealerships.length === 0 && sessionId == null) return;
-    const timer = setTimeout(() => {
-      saveSession().catch((err: unknown) => {
-        console.error("Autosave failed:", err);
-      });
-    }, AUTOSAVE_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [dealerships, parameters, analyzing, sessionId, saveSession]);
-
-  // Closing the window: save what the debounce has not saved yet.
-  useEffect(
-    () =>
-      window.api.onFlushRequest(() => {
-        // A parameter rescore in flight is awaited, within the time main
-        // gives the window (FLUSH_TIMEOUT_MS, 3 s) to answer.
-        const save = parametersSettled(useAppStore, 2_000).then(() => {
-          const { dealerships: rows, sessionId: id } = useAppStore.getState();
-          return rows.length === 0 && id == null
-            ? undefined
-            : useAppStore.getState().saveSessionIfChanged();
-        });
-        void save
-          .catch((err: unknown) => console.error("Save on close failed:", err))
-          .finally(() => void window.api.flushDone().catch(() => undefined));
-      }),
-    [],
-  );
-
-  return null;
-}
-
-/**
- * After a saved boundary change: what it did to the count and the EAL, so
- * the reviewer sees the effect of the decision without opening the site.
- */
-function BoundaryImpactToast(): null {
+function NavEntry({ item }: Readonly<{ item: NavItem }>): React.JSX.Element {
   const { t } = useTranslation();
-  const impact = useAppStore((s) => s.boundaryImpact);
-  const at = impact?.at;
-  const showImpact = useEffectEvent(() => {
-    if (!impact) return;
-    const { vehiclesBefore, vehiclesAfter, eal } = impact;
-    const parts = [
-      vehiclesAfter == null
-        ? null
-        : vehiclesBefore != null && vehiclesBefore !== vehiclesAfter
-          ? t("shell.boundaryImpact.vehiclesChanged", {
-              before: num(vehiclesBefore),
-              after: num(vehiclesAfter),
-            })
-          : t("shell.boundaryImpact.vehiclesSame", {
-              count: vehiclesAfter,
-              formatted: num(vehiclesAfter),
-            }),
-      eal == null
-        ? t("shell.boundaryImpact.noEal")
-        : t("shell.boundaryImpact.eal", {
-            value: eur(eal),
-          }),
-    ].filter(Boolean);
-    notify.success(t("shell.boundaryImpact.title", { name: impact.name }), {
-      description: parts.join(" · "),
-    });
-  });
-  // Once per saved change.
-  useEffect(() => {
-    showImpact();
-  }, [at]);
-  return null;
+  const { pathname } = useLocation();
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        asChild
+        isActive={isActive(pathname, item)}
+        tooltip={t(item.labelKey)}
+      >
+        <NavLink to={item.to} end={item.to === "/"}>
+          <item.icon />
+          <span>{t(item.labelKey)}</span>
+        </NavLink>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
 }
 
-/** Browser connectivity, updated by the online/offline events. */
-function useOnline(): boolean {
-  const [online, setOnline] = useState(() => navigator.onLine);
-  useEffect(() => {
-    const update = (): void => setOnline(navigator.onLine);
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    return () => {
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
-    };
-  }, []);
-  return online;
-}
-
-/** Restores the most recently saved portfolio when the app starts. */
-/**
- * Narrowing the window below WIDE_WINDOW_PX folds the sidebar to icons and
- * closes the assistant once, so the map keeps at least half the width.
- */
-function NarrowWindowWatcher(): null {
-  const { setOpen } = useSidebar();
-  useEffect(() => {
-    let previous = window.innerWidth;
-    function onResize(): void {
-      const width = window.innerWidth;
-      if (crossedIntoNarrow(previous, width, WIDE_WINDOW_PX)) {
-        setOpen(false);
-        if (useMapStore.getState().chatPanelOpen)
-          useMapStore.getState().toggleChatPanel();
-      }
-      previous = width;
-    }
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, [setOpen]);
-  return null;
-}
-
-function SessionLoader(): null {
-  const setSession = useAppStore((s) => s.setSession);
-  const setDealerships = useAppStore((s) => s.setDealerships);
-  const setParameters = useAppStore((s) => s.setParameters);
-
-  useEffect(() => {
-    let cancelled = false;
-    void window.api
-      .listSessions()
-      .then(async (sessions) => {
-        // The most recent live portfolio; a saved state ("Stand") is a
-        // comparison point and never becomes the active portfolio (UW-09).
-        // Saving another portfolio (a rename from the list is enough) must
-        // not change which one opens: the one that was open last wins.
-        const latest = pickActiveSession(
-          sessions,
-          undefined,
-          lastOpenSessionId(),
-        );
-        if (!latest) return;
-        const session = await window.api.loadSession(latest.id);
-        if (!cancelled && session) {
-          setSession(session.id, session.name);
-          useAppStore.setState({
-            sessionSnapshotOf: session.snapshotOf ?? null,
-          });
-          setParameters(session.parameters, {
-            revision: session.parametersRevision,
-            log: session.parameterLog,
-          });
-          setDealerships(session.dealerships, session.boundaryEdits);
-          useAppStore.setState({
-            pendingAnalysis: session.pendingAnalysis ?? [],
-            ...restoredPendingErrors(session),
-          });
-          useAppStore.getState().markSaved();
-          // A batch analysis keeps running in main across a reload: follow
-          // it and store the results this window has not stored yet.
-          void useAppStore.getState().attachAnalysisJob();
-        }
-      })
-      .catch((err: unknown) => {
-        console.error("Loading the last saved portfolio failed:", err);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [setDealerships, setParameters, setSession]);
-
-  // Remember the open portfolio whenever it changes.
-  const sessionId = useAppStore((s) => s.sessionId);
-  useEffect(() => rememberOpenSession(sessionId), [sessionId]);
-
-  return null;
-}
-
+/** The frame of every page: navigation, header, status lines and dialogs. */
 export function AppShell(): React.JSX.Element {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const online = useOnline();
-  const [paletteOpen, setPaletteOpen] = useState(false);
-  const lastSavedAt = useAppStore((s) => s.lastSavedAt);
-  const saveError = useAppStore((s) => s.saveError);
-  // The header badge only says that saving failed; the reason is told once
-  // (not again when the language changes).
-  const tellSaveState = useEffectEvent(() => {
-    if (saveError)
-      notify.error(t("shell.saveFailed"), {
-        id: "save-failed",
-        description: errorReason(saveError),
-      });
-    else notify.dismiss("save-failed");
-  });
-  useEffect(() => {
-    tellSaveState();
-  }, [saveError]);
-  const locationsPanelOpen = useMapStore((s) => s.locationsPanelOpen);
-  const chatPanelOpen = useMapStore((s) => s.chatPanelOpen);
-  const toggleLocationsPanel = useMapStore((s) => s.toggleLocationsPanel);
-  const toggleChatPanel = useMapStore((s) => s.toggleChatPanel);
-  const onWorkspace = pathname === "/";
-  // The one way to open and close the AI assistant: this toggle, on every
-  // page that has the assistant (R-UI-17).
-  const hasAssistant = ASSISTANT_PATHS.includes(pathname);
-  const paletteShortcut = IS_MAC ? "⌘K" : t("shell.ctrlK");
+  const chatOpen = useViewStore((s) => s.chatOpen);
+  const setView = useViewStore((s) => s.set);
+  const page =
+    [...NAV_ITEMS, SETTINGS_ITEM].find((item) => isActive(pathname, item)) ??
+    NAV_ITEMS[0];
+  const shortcut = IS_MAC ? "⌘K" : t("shell.ctrlK");
 
-  const activeItem = ALL_NAV_ITEMS.find((item) =>
-    isItemActive(pathname, item.to, item.end),
-  );
-  const activeTitleKey =
-    activeItem?.titleKey ?? activeItem?.labelKey ?? "nav.map";
-  const activeDescKey = activeItem?.descKey;
-  // Settings are app-wide, so the portfolio switcher would only distract there.
-  const showPortfolioSwitcher = !isItemActive(
-    pathname,
-    SETTINGS_ITEM.to,
-    SETTINGS_ITEM.end,
-  );
-
-  // Global Cmd/Ctrl+K shortcut opens the command palette.
+  // ⌘K / Ctrl+K opens the command palette everywhere.
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault();
-        setPaletteOpen((o) => !o);
-      }
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== "k" || !(event.metaKey || event.ctrlKey)) return;
+      event.preventDefault();
+      setView({ paletteOpen: !useViewStore.getState().paletteOpen });
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [setView]);
+
+  // Every page starts at its top, wherever the last one was scrolled to.
+  const main = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    main.current?.scrollTo?.({ top: 0 });
+  }, [pathname]);
 
   return (
-    // Narrow windows start with the icon-only sidebar to give the map room.
     <SidebarProvider
       className="h-svh"
+      style={{ "--sidebar-width": "14rem" } as React.CSSProperties}
       defaultOpen={window.innerWidth >= WIDE_WINDOW_PX}
     >
-      <SessionLoader />
-      <AutosaveController />
-      <AgentControlBridge />
-      <ProxyAuthDialog />
-      <BoundaryImpactToast />
-      <NarrowWindowWatcher />
+      <JobNotifier />
       <Sidebar collapsible="icon">
         <SidebarHeader>
           <div className="flex items-center gap-2 px-1 py-1.5">
             <AppLogo />
-            <div className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
-              <span className="truncate text-sm font-semibold">
-                Dealership Risk
-              </span>
-              <span className="text-muted-foreground truncate text-xs">
-                Mapping
-              </span>
-            </div>
+            <span className="text-sm leading-tight font-semibold group-data-[collapsible=icon]:hidden">
+              {APP_NAME}
+            </span>
           </div>
         </SidebarHeader>
         <SidebarContent>
           <SidebarGroup>
             <SidebarGroupContent>
               <SidebarMenu>
-                {NAV_ITEMS.map(({ to, labelKey, icon: Icon, end }) => (
-                  <SidebarMenuItem key={to}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={isItemActive(pathname, to, end)}
-                      tooltip={t(labelKey)}
-                    >
-                      <NavLink to={to} end={end}>
-                        <Icon />
-                        <span>{t(labelKey)}</span>
-                      </NavLink>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
+                {NAV_ITEMS.map((item) => (
+                  <NavEntry key={item.to} item={item} />
                 ))}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
         </SidebarContent>
         <SidebarFooter>
-          <div className="flex items-center gap-1 group-data-[collapsible=icon]:flex-col">
-            <SidebarMenuButton
-              asChild
-              isActive={isItemActive(
-                pathname,
-                SETTINGS_ITEM.to,
-                SETTINGS_ITEM.end,
-              )}
-              // Folded to icons, the version line is hidden: the tooltip has it.
-              tooltip={`${t(SETTINGS_ITEM.labelKey)} · v${__APP_VERSION__}`}
-              className="flex-1"
-            >
-              <NavLink to={SETTINGS_ITEM.to} end={SETTINGS_ITEM.end}>
-                <SETTINGS_ITEM.icon />
-                <span>{t(SETTINGS_ITEM.labelKey)}</span>
-              </NavLink>
-            </SidebarMenuButton>
-            <span className="text-muted-foreground shrink-0 px-1 text-xs group-data-[collapsible=icon]:hidden">
-              v{__APP_VERSION__}
-            </span>
-            <ThemeToggle />
-          </div>
+          <SidebarMenu>
+            <NavEntry item={SETTINGS_ITEM} />
+          </SidebarMenu>
+          <p className="px-2 pb-1 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
+            {t("shell.version", { version: __APP_VERSION__ })}
+          </p>
         </SidebarFooter>
-        {/* Mouse affordance only: the header trigger is the one "Toggle
-            sidebar" button for keyboard and screen readers (R-SHELL-09). */}
+        {/* For the mouse only: the button in the header does the same for
+            keyboard and screen readers. */}
         <SidebarRail aria-hidden />
       </Sidebar>
-      <SidebarInset className="h-svh overflow-hidden">
-        <header className="flex min-h-14 shrink-0 items-center gap-2 border-b px-4 py-2">
+      <SidebarInset className="h-svh min-w-0 overflow-hidden">
+        <header className="flex min-h-13 shrink-0 items-center gap-2 border-b px-4 py-2">
           <SidebarTrigger className="-ml-1" />
           <Separator
             orientation="vertical"
             className="mr-1 data-[orientation=vertical]:h-4"
           />
-          {showPortfolioSwitcher && (
-            <PortfolioSwitcher descriptionKey={activeDescKey} />
-          )}
-          {/* Page name after the portfolio, on every page (the map included,
-              so the header reads the same everywhere). */}
-          {showPortfolioSwitcher && (
-            <Separator
-              orientation="vertical"
-              className="mx-1 data-[orientation=vertical]:h-4"
-            />
-          )}
-          <h1 className="hidden truncate text-sm leading-tight font-semibold sm:block">
-            {t(activeTitleKey)}
-          </h1>
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <h1 className="truncate text-sm font-semibold">{t(page.labelKey)}</h1>
+          {page !== SETTINGS_ITEM && <WatchlistSwitcher />}
+          <div className="ml-auto flex shrink-0 items-center gap-1">
             {!online && (
-              <Badge variant="warning" role="status" className="shrink-0 gap-1">
+              <Badge variant="warning" role="status" className="gap-1">
                 <WifiOff className="size-3.5" />
                 {t("shell.offline")}
               </Badge>
             )}
-            {saveError ? (
-              <Badge
-                variant="destructive"
-                role="alert"
-                className="shrink-0 gap-1"
-              >
-                <TriangleAlert className="size-3.5" />
-                {t("shell.saveFailed")}
-              </Badge>
-            ) : (
-              // Only after a real change was saved (see `saveSession`).
-              lastSavedAt && (
-                <Tooltip delayDuration={150}>
-                  <TooltipTrigger asChild>
-                    <span
-                      role="status"
-                      className="hidden shrink-0 text-xs text-muted-foreground md:block"
-                    >
-                      {t("shell.autosaved")} · {formatTime(lastSavedAt)}
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">
-                    {t("shell.autosavedAt", {
-                      date: formatDateTime(lastSavedAt),
-                    })}
-                  </TooltipContent>
-                </Tooltip>
-              )
-            )}
-            <HintButton
-              type="button"
+            <Button
               variant="ghost"
-              size="xs"
+              size="sm"
               className="text-muted-foreground"
-              onClick={() => setPaletteOpen(true)}
-              aria-label={t("shell.openCommands", {
-                shortcut: paletteShortcut,
-              })}
+              onClick={() => setView({ paletteOpen: true })}
             >
-              <Search className="size-3.5" />
+              <Search />
+              <span className="sr-only lg:not-sr-only">
+                {t("shell.search")}
+              </span>
               <kbd className="hidden rounded border bg-muted px-1 font-sans text-xs lg:inline">
-                {paletteShortcut}
+                {shortcut}
               </kbd>
-            </HintButton>
-            {/* The docks can also be dragged shut; these bring them back. */}
-            {onWorkspace && (
-              <DockToggle
-                pressed={locationsPanelOpen}
-                onPressedChange={toggleLocationsPanel}
-                label={t("shell.toggleLocationsDock")}
-              >
-                <List />
-              </DockToggle>
-            )}
-            {hasAssistant && (
-              <DockToggle
-                pressed={chatPanelOpen}
-                onPressedChange={toggleChatPanel}
-                label={t("shell.toggleChatDock")}
-              >
-                <MessageSquare />
-              </DockToggle>
-            )}
+            </Button>
+            <ThemeToggle />
+            <Tooltip delayDuration={150}>
+              <TooltipTrigger asChild>
+                <Toggle
+                  size="sm"
+                  pressed={chatOpen}
+                  onPressedChange={(next) => setView({ chatOpen: next })}
+                  aria-label={t("shell.assistant")}
+                >
+                  <MessageSquare />
+                </Toggle>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                {t("shell.assistant")}
+              </TooltipContent>
+            </Tooltip>
           </div>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {/* A render error stays inside the page: navigation and header
-              remain usable, and changing the page clears the error. */}
-          <PageErrorBoundary
-            area={`Page ${pathname}`}
-            resetKey={pathname}
-            title={t("common.pageErrorTitle")}
-            description={t("common.pageErrorDescription")}
-            retry={t("common.retry")}
+        <ExampleBar />
+        <ModelBar />
+        <JobBars />
+        <div className="flex min-h-0 flex-1">
+          <main
+            ref={main}
+            className="min-w-0 flex-1 overflow-y-auto"
+            tabIndex={-1}
           >
-            <Outlet />
-          </PageErrorBoundary>
+            {/* A render error stays inside the page; another page clears it. */}
+            <PageErrorBoundary
+              area={`Page ${pathname}`}
+              resetKey={pathname}
+              title={t("common.pageErrorTitle")}
+              description={t("common.pageErrorDescription")}
+              retry={t("common.retry")}
+            >
+              <Outlet />
+            </PageErrorBoundary>
+          </main>
+          <AppDialogs />
         </div>
       </SidebarInset>
-      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
     </SidebarProvider>
-  );
-}
-
-/** A dock's on/off button in the header: a Toggle with its tooltip. */
-function DockToggle({
-  pressed,
-  onPressedChange,
-  label,
-  children,
-}: Readonly<{
-  pressed: boolean;
-  onPressedChange: () => void;
-  label: string;
-  children: React.ReactNode;
-}>): React.JSX.Element {
-  return (
-    <Tooltip delayDuration={150}>
-      <TooltipTrigger asChild>
-        <Toggle
-          size="sm"
-          pressed={pressed}
-          onPressedChange={onPressedChange}
-          aria-label={label}
-        >
-          {children}
-        </Toggle>
-      </TooltipTrigger>
-      <TooltipContent side="bottom">{label}</TooltipContent>
-    </Tooltip>
   );
 }

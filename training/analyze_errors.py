@@ -1,7 +1,7 @@
 """Where does the model go wrong? Misses and false detections on the validation sites, by type.
 
     python analyze_errors.py                       # current model at the app's base confidence
-    python analyze_errors.py --weights runs/dealer-obb-pseudo/weights/best.pt --conf 0.45
+    python analyze_errors.py --weights runs/lot-obb-pseudo/weights/best.pt --conf 0.45
     python analyze_errors.py --sheets              # also crop sheets of every error to look at
 
 Each error gets the tags that apply:
@@ -13,7 +13,7 @@ Each error gets the tags that apply:
 * `dense` - another vehicle within 1 m (tight parking rows)
 
 The tags show which kind of tile to label next. A false detection may also
-be a vehicle your labels miss (see `review.py --audit`), so read the FP
+be a vehicle your labels miss (see the Audit tab of the studio), so read the FP
 sheets before trusting the FP numbers.
 """
 

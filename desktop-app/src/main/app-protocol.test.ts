@@ -84,9 +84,9 @@ describe("app:// paths", () => {
         .map((d) => d.trim())
         .filter(Boolean)
         .sort();
-    // The header adds form-action; everything else is the same.
+    // Everything the header does not add is the same.
     expect(directives(RENDERER_CSP)).toEqual(
-      directives(`${meta}; form-action 'none'`),
+      directives(`${meta}; form-action 'none'; frame-ancestors 'none'`),
     );
   });
 });

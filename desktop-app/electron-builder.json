@@ -1,6 +1,6 @@
 {
-  "appId": "io.github.janiskre.groceries-predictor",
-  "productName": "Groceries Predictor",
+  "appId": "io.github.janiskre.grocery-lot-occupancy",
+  "productName": "Grocery Lot Occupancy",
   "artifactName": "${name}-${os}-${arch}.${ext}",
   "directories": {
     "output": "release",
@@ -9,7 +9,26 @@
   "files": ["out/**/*", "!out/licenses/**", "package.json"],
   "extraResources": [
     { "from": "resources/models", "to": "models" },
-    { "from": "out/licenses", "to": "licenses" }
+    { "from": "out/licenses", "to": "licenses" },
+    {
+      "from": "../datasets/data",
+      "to": "data",
+      "filter": ["retail_stores_us_all.csv", "firms.csv"]
+    },
+    {
+      "from": "../research/outcomes/data",
+      "to": "data",
+      "filter": ["announcements.csv", "fiscal_periods.csv"]
+    }
+  ],
+  "fileAssociations": [
+    {
+      "ext": "glo",
+      "name": "Grocery Lot Occupancy watchlist",
+      "description": "Grocery Lot Occupancy watchlist",
+      "mimeType": "application/json",
+      "role": "Editor"
+    }
   ],
   "asarUnpack": ["**/*.node"],
   "publish": {

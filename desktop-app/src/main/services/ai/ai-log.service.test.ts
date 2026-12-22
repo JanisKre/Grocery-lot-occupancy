@@ -4,10 +4,8 @@ import {
   configureAiLog,
   promptHashOf,
   recordAiCall,
-  recordToolCall,
   withAiFeature,
   withAiPrompt,
-  withAiSite,
 } from "./ai-log.service";
 
 let logged: Array<Omit<AiLogDetail, "id">> = [];
@@ -23,29 +21,25 @@ function capture(enabled = true): void {
 }
 
 describe("recordAiCall", () => {
-  it("files the feature, prompt and location of the surrounding context", async () => {
+  it("files the feature and prompt of the surrounding context", async () => {
     capture();
-    await withAiFeature("llm:siteCheck", () =>
-      withAiSite("site-9", () =>
-        withAiPrompt("siteCheck@1", async () => {
-          await Promise.resolve();
-          recordAiCall({
-            provider: "local",
-            model: "gemma3:4b",
-            baseUrl: "http://localhost:11434/v1",
-            messages: [{ role: "user", content: "look" }],
-            startedAt: Date.now(),
-            response: "ok",
-            usage: { inputTokens: 900, outputTokens: -1 },
-          });
-        }),
-      ),
+    await withAiFeature("llm:stream", () =>
+      withAiPrompt("watchlistChat@1", async () => {
+        await Promise.resolve();
+        recordAiCall({
+          provider: "local",
+          model: "gemma3:4b",
+          baseUrl: "http://localhost:11434/v1",
+          messages: [{ role: "user", content: "look" }],
+          startedAt: Date.now(),
+          response: "ok",
+          usage: { inputTokens: 900, outputTokens: -1 },
+        });
+      }),
     );
     expect(logged[0]).toMatchObject({
-      kind: "model",
-      feature: "llm:siteCheck",
-      siteId: "site-9",
-      promptId: "siteCheck@1",
+      feature: "llm:stream",
+      promptId: "watchlistChat@1",
       local: true,
       inputTokens: 900,
     });
@@ -60,59 +54,15 @@ describe("recordAiCall", () => {
     expect(a).toMatch(/^[0-9a-f]{16}$/);
     expect(a).not.toBe(b);
   });
-});
 
-describe("recordToolCall", () => {
-  it("stores the call with its size, never the result", () => {
-    capture();
-    recordToolCall({
-      route: "gateway:mcp",
-      tool: "get_location",
-      caller: "claude-code/2.1",
-      argsSummary: '{"locationId":"a1"}',
-      resultChars: 4_321,
-      startedAt: Date.now() - 12,
-      endpoint: "127.0.0.1:47821",
-    });
-    expect(logged[0]).toMatchObject({
-      kind: "tool",
-      feature: "gateway:mcp:get_location",
-      provider: "agent-gateway",
-      model: "get_location",
-      resolvedModel: "claude-code/2.1",
-      endpointHost: "127.0.0.1:47821",
-      local: true,
-      status: "ok",
-      responseChars: 4_321,
-      request: 'get_location {"locationId":"a1"}',
-      response: "",
-    });
-    expect(logged[0].durationMs).toBeGreaterThanOrEqual(0);
-  });
-
-  it("files a refused call as an error, and nothing while switched off", () => {
-    capture();
-    recordToolCall({
-      route: "gateway:mcp",
-      tool: "nope",
-      argsSummary: "{}",
-      resultChars: 20,
-      startedAt: Date.now(),
-      endpoint: "127.0.0.1:47821",
-      error: "Unknown tool: nope",
-    });
-    expect(logged[0]).toMatchObject({
-      status: "error",
-      error: "Unknown tool: nope",
-    });
+  it("writes nothing while switched off", () => {
     capture(false);
-    recordToolCall({
-      route: "gateway:mcp",
-      tool: "x",
-      argsSummary: "{}",
-      resultChars: 0,
+    recordAiCall({
+      provider: "local",
+      model: "m",
+      baseUrl: "http://localhost:11434/v1",
+      messages: [],
       startedAt: Date.now(),
-      endpoint: "127.0.0.1:47821",
     });
     expect(logged).toHaveLength(0);
   });

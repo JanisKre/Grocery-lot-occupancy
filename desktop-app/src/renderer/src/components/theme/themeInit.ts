@@ -1,6 +1,6 @@
 // Applies the stored theme synchronously when the module loads (before the
-// first render), so there is no light/dark flash. Source: localStorage['drm-theme'].
-const stored = localStorage.getItem("drm-theme");
+// first render), so there is no light/dark flash. Source: localStorage['glo-theme'].
+const stored = localStorage.getItem("glo-theme");
 const theme =
   stored === "light" || stored === "dark" || stored === "system"
     ? stored

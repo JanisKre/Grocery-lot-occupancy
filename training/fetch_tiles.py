@@ -1,25 +1,30 @@
-"""Download orthophoto tiles around dealership sites for labelling.
+"""Download aerial-image tiles around store sites for labelling.
 
-Each 640x640 tile covers exactly TILE_PX * TARGET_GSD_M ground metres. WMS
-services render it directly at that size; XYZ services (Bavaria) are
-stitched from map tiles and resampled.
+    python fetch_tiles.py data/sites.csv      # tiles into data/raw, one row per tile in data/tile_meta.csv
+    python fetch_tiles.py --coverage          # what resolution the USGS service holds per state right now
 
-Input CSV columns: `id,lat,lon` plus `state` (two-letter code, e.g. NW) and
-optionally `radius_m` (default 80). `select_sites.py` writes such a file.
+Each 640x640 tile covers TILE_PX * TARGET_GSD_M = 64 ground metres. A site is
+rendered as one image and cut into its tiles, so a site costs two requests.
 
-    python fetch_tiles.py data/sites.csv            # service per row from `state`
-    python fetch_tiles.py my.csv --service NW       # one service for all rows
+Input CSV columns: `id,lat,lon,state` and optionally `radius_m` (default 80).
+`select_sites.py` writes such a file.
 
-Open state services (licence in brackets — keep the attribution when you
-publish anything derived from them). Mirrors desktop-app/src/shared/imagery-sources.ts.
+Default source: the USGS service "USGSNAIPPlus" (The National Map), public domain.
+In the 48 contiguous states it holds NAIP imagery only, one vintage per state:
+0.3 m per pixel in NAIP_SHARP_STATES, 0.6 m or 1 m elsewhere, which is too coarse
+to count cars. The script therefore asks the service's catalogue for the images
+that cover the whole site, takes the newest one that states a resolution of
+--max-gsd or better, and renders exactly that image (never a mix of flights), so
+resolution and capture date in tile_meta.csv belong to the pixels. A site without
+such an image is reported and gets no tiles.
 
-Every fetched tile gets a row in data/tile_meta.csv: state, service, layer, native
-resolution, licence and fetch date. Several licences require the year of the data
-in the attribution, and dl-de/by-2-0 a note that the data was changed (resampled);
-release_candidate.py reads this file for the NOTICE and the model card. `--backfill-meta` writes rows
-for tiles fetched before the file existed (fetch date = file date, marked as such).
-The flight date itself is not offered by most services; the layer name often
-carries the year.
+Own source: data/tile_source.toml adds one more tile source for the states the
+service cannot serve (fields and an example: README.md, "Imagery"). It is used
+first in the states it names.
+
+tile_meta.csv is what every later step knows about a tile: source, image name,
+native resolution, capture date, licence, attribution and whether tiles from this
+source may go into a published model.
 """
 
 from __future__ import annotations
@@ -28,45 +33,260 @@ import argparse
 import csv
 import datetime as dt
 import io
+import json
 import math
 import time
+import tomllib
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from PIL import Image, ImageStat
+from PIL import Image
 
-from common import DATA, EARTH_HALF_CIRCUMFERENCE, TARGET_GSD_M, TILE_PX, lonlat_to_3857, mercator_scale
+from common import DATA, EARTH_HALF_CIRCUMFERENCE, META_COLUMNS, NAIP_SOURCE, RAW, TARGET_GSD_M, TILE_META, TILE_PX, lonlat_to_3857, mercator_scale
+from reviewers.base import ReviewerError, check_url
 
-SERVICES = {
-    # state: (kind, url, WMS layer or XYZ zoom, native GSD m, licence)
-    "NW": ("wms", "https://www.wms.nrw.de/geobasis/wms_nw_dop", "nw_dop_rgb", 0.1, "dl-de/zero-2-0"),
-    "HB": ("wms", "https://geodienste.bremen.de/wms_dop_lb", "dop10_2025_HB,dop10_2025_BHV", 0.1, "CC BY 4.0"),
-    "NI": ("wms", "https://opendata.lgln.niedersachsen.de/doorman/noauth/dop_wms", "ni_dop20", 0.2, "CC BY 4.0"),
-    "BW": ("wms", "https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C", "IMAGES_DOP_20_RGB", 0.2, "dl-de/by-2-0"),
-    "BE": ("wms", "https://gdi.berlin.de/services/wms/truedop_2024", "truedop_2024", 0.2, "dl-de/zero-2-0"),
-    "BB": ("wms", "https://isk.geobasis-bb.de/mapproxy/dop20c/service/wms", "bebb_dop20c", 0.2, "dl-de/by-2-0"),
-    "HE": ("wms", "https://www.gds-srv.hessen.de/cgi-bin/lika-services/ogc-free-images.ows?language=ger", "he_dop20_rgb", 0.2, "dl-de/zero-2-0"),
-    "MV": ("wms", "https://www.geodaten-mv.de/dienste/adv_dop", "mv_dop", 0.2, "CC BY 4.0"),
-    "RP": ("wms", "https://geo4.service24.rlp.de/wms/rp_dop20.fcgi", "rp_dop20", 0.2, "dl-de/by-2-0"),
-    "SL": ("wms", "https://geoportal.saarland.de/freewms/dop", "sl_dop", 0.2, "dl-de/by-2-0"),
-    "SN": ("wms", "https://geodienste.sachsen.de/wms_geosn_dop-rgb/guest", "sn_dop_020", 0.2, "dl-de/by-2-0"),
-    "SH": ("wms", "https://service.gdi-sh.de/WMS_SH_DOP20col_OpenGBD", "sh_dop20_rgb", 0.2, "CC BY 4.0"),
-    "TH": ("wms", "https://www.geoproxy.geoportal-th.de/geoproxy/services/DOP", "th_dop", 0.2, "CC BY 4.0"),
-    "ST": ("wms", "https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOP_WMS_OpenData/guest", "lsa_lvermgeo_dop20_2", 0.2, "dl-de/by-2-0"),
-    "BY": ("xyz", "https://wmtsod1.bayernwolke.de/wmts/by_dop/smerc/{z}/{x}/{y}", 19, 0.2, "CC BY 4.0"),
+USGS_URL = "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer"
+USGS = {
+    "name": NAIP_SOURCE,
+    "licence": "Public domain (USGS/USDA)",
+    "licence_url": "https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map",
+    "attribution": "USGS, USDA, The National Map: Orthoimagery",
+    "publishable": True,
 }
+# States whose NAIP images in the service have 0.3 m per pixel (year of the vintage),
+# read from the service's catalogue on 2026-12-22. `--coverage` prints today's table.
+NAIP_SHARP_STATES = {
+    "AR": 2023, "AZ": 2023, "CT": 2023, "DE": 2023, "FL": 2022, "IA": 2023, "KS": 2023, "LA": 2023,
+    "MA": 2023, "MD": 2023, "NH": 2023, "NJ": 2023, "OH": 2023, "OR": 2022, "RI": 2023, "VT": 2023,
+}  # fmt: skip
+# Coarser images are refused: the study counts on images of 0.35 m or better (research/SPECIFICATION.md).
+MAX_GSD_M = 0.35
+OWN_SOURCE = DATA / "tile_source.toml"
+OWN_FIELDS = ("name", "kind", "url", "native_gsd_m", "captured", "licence", "licence_url", "attribution", "publishable", "states")
+MAX_IMAGE_PX = 4000  # largest image the USGS service renders in one request
+USER_AGENT = "aerial-tile-fetch/1.0"
 
-USER_AGENT = "DealershipRiskMapping-training/1.0 (local research use)"
-TILE_META = DATA / "tile_meta.csv"
-META_COLUMNS = ["tile", "state", "kind", "service", "layer", "native_gsd_m", "licence", "fetched", "fetched_note"]
+
+class NoImage(RuntimeError):
+    """The source has no usable image for a site."""
 
 
-def read_tile_meta() -> dict[str, dict]:
-    if not TILE_META.exists():
-        return {}
-    with TILE_META.open(newline="", encoding="utf-8") as f:
-        return {r["tile"]: r for r in csv.DictReader(f)}
+def http_get(url: str) -> tuple[bytes, str]:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=120) as res:
+        return res.read(), res.headers.get("Content-Type", "")
+
+
+def http_image(url: str) -> Image.Image:
+    body, ctype = http_get(url)
+    if "image" not in ctype:
+        raise RuntimeError(f"service returned {ctype}: {body[:200]!r}")
+    return Image.open(io.BytesIO(body)).convert("RGB")
+
+
+def http_json(url: str) -> dict:
+    data = json.loads(http_get(url)[0])
+    if "error" in data:
+        raise RuntimeError(f"service error: {data['error'].get('message')}")
+    return data
+
+
+# --- USGS ---------------------------------------------------------------------------
+
+
+def covers(ring: list[list[float]], bbox: tuple[float, float, float, float]) -> bool:
+    """Whether all four corners of a bbox lie inside an image footprint (one ring)."""
+
+    def inside(x: float, y: float) -> bool:
+        hit = False
+        for (xi, yi), (xj, yj) in zip(ring, ring[1:] + ring[:1]):
+            if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+                hit = not hit
+        return hit
+
+    return all(inside(x, y) for x in (bbox[0], bbox[2]) for y in (bbox[1], bbox[3]))
+
+
+def pick_image(features: list[dict], bbox: tuple[float, float, float, float], max_gsd: float) -> dict:
+    """The newest catalogue image that covers the whole site at max_gsd or better.
+    Images that do not state resolution or capture date are never used."""
+    known, usable = [], []
+    for f in features:
+        a = f["attributes"]
+        if not covers(f["geometry"]["rings"][0], bbox):
+            continue
+        gsd, date = a.get("resolution_value"), a.get("acquisition_date")
+        if gsd is None or a.get("resolution_units") != "METER" or date is None:
+            continue
+        known.append(gsd)
+        if gsd <= max_gsd:
+            usable.append(a)
+    if not usable:
+        found = f"best image here has {min(known):g} m per pixel" if known else "no single image with stated resolution and date covers the site"
+        raise NoImage(f"{found}, needed {max_gsd:g} m")
+    return max(usable, key=lambda a: (a["acquisition_date"], -a["resolution_value"], a["OBJECTID"]))
+
+
+def usgs_image(bbox: tuple[float, float, float, float], px: int, max_gsd: float) -> tuple[Image.Image, dict]:
+    box = ",".join(f"{v:.3f}" for v in bbox)
+    query = {
+        "where": "Category=1",  # single images, not the service's overviews
+        "geometry": box,
+        "geometryType": "esriGeometryEnvelope",
+        "inSR": 3857,
+        "outSR": 3857,
+        "spatialRel": "esriSpatialRelIntersects",
+        "outFields": "OBJECTID,Name,State,acquisition_date,resolution_value,resolution_units",
+        "returnGeometry": "true",
+        "f": "json",
+    }
+    image = pick_image(http_json(f"{USGS_URL}/query?{urllib.parse.urlencode(query)}").get("features", []), bbox, max_gsd)
+    export = {
+        "bbox": box,
+        "bboxSR": 3857,
+        "imageSR": 3857,
+        "size": f"{px},{px}",
+        "format": "jpg",
+        "bandIds": "0,1,2",
+        "interpolation": "RSP_CubicConvolution",
+        "mosaicRule": json.dumps({"mosaicMethod": "esriMosaicLockRaster", "lockRasterIds": [image["OBJECTID"]]}),
+        "f": "image",
+    }
+    captured = dt.datetime.fromtimestamp(image["acquisition_date"] / 1000, dt.timezone.utc).date().isoformat()
+    meta = {**source_meta(USGS), "image": image["Name"], "native_gsd_m": image["resolution_value"], "captured": captured}
+    return http_image(f"{USGS_URL}/exportImage?{urllib.parse.urlencode(export)}"), meta
+
+
+def coverage() -> list[tuple[str, float | None, int, int]]:
+    """(state, metres per pixel, year, images) from the service's catalogue."""
+    rows = []
+    stat = json.dumps([{"statisticType": "count", "onStatisticField": "OBJECTID", "outStatisticFieldName": "n"}])
+    for half in ("State<'MO'", "State>='MO'"):  # the service returns at most 50 groups per answer
+        q = {"where": f"Category=1 AND {half}", "groupByFieldsForStatistics": "State,resolution_value,Year", "outStatistics": stat, "f": "json"}
+        for f in http_json(f"{USGS_URL}/query?{urllib.parse.urlencode(q)}").get("features", []):
+            a = f["attributes"]
+            rows.append((a["State"], a["resolution_value"], a["Year"], a["n"]))
+    return sorted(rows, key=lambda r: (r[0], r[1] or 99))
+
+
+# --- the user's own source --------------------------------------------------------------
+
+
+def own_source(path: Path = OWN_SOURCE) -> dict | None:
+    """data/tile_source.toml, checked; None without the file."""
+    if not path.exists():
+        return None
+    cfg = tomllib.loads(path.read_text(encoding="utf-8"))
+    missing = [k for k in OWN_FIELDS if k not in cfg]
+    if missing:
+        raise SystemExit(f"{path.name}: missing {', '.join(missing)}")
+    if cfg["kind"] not in ("wms", "arcgis", "xyz"):
+        raise SystemExit(f"{path.name}: kind must be wms, arcgis or xyz")
+    needs = {"wms": "layer", "xyz": "zoom"}.get(cfg["kind"])
+    if needs and needs not in cfg:
+        raise SystemExit(f"{path.name}: kind {cfg['kind']} needs {needs}")
+    if not isinstance(cfg["publishable"], bool) or not isinstance(cfg["states"], list) or not cfg["states"]:
+        raise SystemExit(f"{path.name}: publishable must be true or false, states a list such as [\"NC\"]")
+    try:
+        cfg["url"] = check_url(cfg["url"])
+    except ReviewerError as err:
+        raise SystemExit(f"{path.name}: {err}") from None
+    return cfg
+
+
+def source_meta(source: dict) -> dict:
+    return {
+        "source": source["name"],
+        "licence": source["licence"],
+        "licence_url": source["licence_url"],
+        "attribution": source["attribution"],
+        "publishable": "yes" if source["publishable"] else "no",
+    }
+
+
+def own_image(source: dict, bbox: tuple[float, float, float, float], px: int, max_gsd: float) -> tuple[Image.Image, dict]:
+    if source["native_gsd_m"] > max_gsd:
+        raise NoImage(f"{source['name']} has {source['native_gsd_m']:g} m per pixel, needed {max_gsd:g} m")
+    box = ",".join(f"{v:.3f}" for v in bbox)
+    url = source["url"]
+    join = "&" if "?" in url else "?"
+    if source["kind"] == "xyz":
+        img = xyz_image(url, int(source["zoom"]), bbox, px)
+    elif source["kind"] == "arcgis":
+        q = {"bbox": box, "bboxSR": 3857, "imageSR": 3857, "size": f"{px},{px}", "format": "jpg", "f": "image"}
+        img = http_image(f"{url}/exportImage?{urllib.parse.urlencode(q)}")
+    else:
+        q = {
+            "SERVICE": "WMS", "VERSION": "1.3.0", "REQUEST": "GetMap", "LAYERS": source["layer"], "STYLES": "",
+            "CRS": "EPSG:3857", "BBOX": box, "WIDTH": px, "HEIGHT": px, "FORMAT": "image/jpeg",
+        }  # fmt: skip
+        img = http_image(url + join + urllib.parse.urlencode(q))
+    return img, {**source_meta(source), "image": str(source.get("layer", "")), "native_gsd_m": source["native_gsd_m"], "captured": str(source["captured"])}
+
+
+def xyz_image(template: str, z: int, bbox: tuple[float, float, float, float], px: int) -> Image.Image:
+    """Stitches the 256 px map tiles covering an EPSG:3857 bbox and resamples to px."""
+    size = 2 * EARTH_HALF_CIRCUMFERENCE / 2**z  # tile edge in 3857 units
+    to_px = lambda x, y: ((x + EARTH_HALF_CIRCUMFERENCE) / size * 256, (EARTH_HALF_CIRCUMFERENCE - y) / size * 256)  # noqa: E731
+    left, top = to_px(bbox[0], bbox[3])
+    right, bottom = to_px(bbox[2], bbox[1])
+    tx0, ty0, tx1, ty1 = int(left // 256), int(top // 256), int(right // 256), int(bottom // 256)
+    canvas = Image.new("RGB", ((tx1 - tx0 + 1) * 256, (ty1 - ty0 + 1) * 256))
+    for ty in range(ty0, ty1 + 1):
+        for tx in range(tx0, tx1 + 1):
+            canvas.paste(http_image(template.format(z=z, x=tx, y=ty)), ((tx - tx0) * 256, (ty - ty0) * 256))
+    crop = (left - tx0 * 256, top - ty0 * 256, right - tx0 * 256, bottom - ty0 * 256)
+    return canvas.resize((px, px), Image.BICUBIC, box=crop)
+
+
+# --- sites --------------------------------------------------------------------------------
+
+
+def imagery_states() -> set[str]:
+    """States with a source sharp enough to count cars; select_sites.py picks sites only there."""
+    own = own_source()
+    return set(NAIP_SHARP_STATES) | (set(own["states"]) if own else set())
+
+
+def site_grid(lat: float, lon: float, radius: float) -> tuple[int, tuple[float, float, float, float]]:
+    """Tiles per side and the EPSG:3857 bbox of a site's tile grid."""
+    tile_m = TILE_PX * TARGET_GSD_M  # ground metres per tile edge
+    n = max(1, math.ceil(2 * radius / tile_m))
+    cx, cy = lonlat_to_3857(lon, lat)
+    half = n * tile_m * mercator_scale(lat) / 2
+    return n, (cx - half, cy - half, cx + half, cy + half)
+
+
+def blank(tile: Image.Image) -> bool:
+    """No-data areas come back as a single colour."""
+    return all(hi - lo <= 2 for lo, hi in tile.getextrema())
+
+
+def site_id(row: dict) -> str:
+    return f"{row['state']}-{row['id']}".replace("__", "_").replace("/", "-")
+
+
+def fetch_site(row: dict, own: dict | None, radius: float, max_gsd: float, out: Path) -> tuple[int, dict]:
+    """Loads one site and writes its tiles and their metadata; (tiles per side, metadata)."""
+    n, bbox = site_grid(float(row["lat"]), float(row["lon"]), float(row.get("radius_m") or radius))
+    if n * TILE_PX > MAX_IMAGE_PX:
+        raise NoImage(f"radius too large: at most {MAX_IMAGE_PX // TILE_PX} tiles per side")
+    use_own = own is not None and row["state"] in own["states"]
+    img, meta = own_image(own, bbox, n * TILE_PX, max_gsd) if use_own else usgs_image(bbox, n * TILE_PX, max_gsd)
+    tiles = {(r, c): img.crop((c * TILE_PX, r * TILE_PX, (c + 1) * TILE_PX, (r + 1) * TILE_PX)) for r in range(n) for c in range(n)}
+    if any(blank(t) for t in tiles.values()):
+        raise NoImage("part of the site has no image data")
+    sid = site_id(row)
+    rows = []
+    for (r, c), tile in tiles.items():
+        path = out / f"{sid}__{r}_{c}.jpg"
+        if path.exists():
+            continue  # never replace a tile that may already be labelled
+        tile.save(path, quality=95)
+        rows.append({"tile": path.name, "state": row["state"], "fetched": dt.date.today().isoformat(), **meta})
+    append_tile_meta(rows)
+    return n, meta
 
 
 def append_tile_meta(rows: list[dict]) -> None:
@@ -81,134 +301,43 @@ def append_tile_meta(rows: list[dict]) -> None:
         w.writerows(rows)
 
 
-def meta_row(tile: str, state: str, fetched: str, note: str = "") -> dict:
-    kind, url, layer, gsd, licence = SERVICES[state]
-    return {"tile": tile, "state": state, "kind": kind, "service": url.split("?", 1)[0], "layer": str(layer), "native_gsd_m": gsd, "licence": licence, "fetched": fetched, "fetched_note": note}
-
-
-def backfill_meta(folder: Path) -> int:
-    """Rows for tiles without one: fetch date taken from the file, marked as backfilled."""
-    known = read_tile_meta()
-    rows = []
-    for path in sorted(folder.glob("*.jpg")):
-        state = path.stem.split("-", 1)[0]
-        if path.name in known or state not in SERVICES:
-            continue
-        fetched = dt.datetime.fromtimestamp(path.stat().st_mtime).date().isoformat()
-        rows.append(meta_row(path.name, state, fetched, "backfilled from the file date"))
-    append_tile_meta(rows)
-    return len(rows)
-
-
-def http_image(url: str) -> Image.Image:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=60) as res:
-        body = res.read()
-        ctype = res.headers.get("Content-Type", "")
-    if "image" not in ctype:
-        raise RuntimeError(f"service returned {ctype}: {body[:200]!r}")
-    return Image.open(io.BytesIO(body)).convert("RGB")
-
-
-def wms_tile(url: str, layer: str, bbox: tuple[float, float, float, float]) -> Image.Image:
-    params = {
-        "SERVICE": "WMS",
-        "VERSION": "1.3.0",
-        "REQUEST": "GetMap",
-        "LAYERS": layer,
-        "STYLES": "",
-        "CRS": "EPSG:3857",
-        "BBOX": ",".join(f"{v:.3f}" for v in bbox),
-        "WIDTH": str(TILE_PX),
-        "HEIGHT": str(TILE_PX),
-        "FORMAT": "image/jpeg",
-    }
-    return http_image(url + ("&" if "?" in url else "?") + urllib.parse.urlencode(params))
-
-
-def xyz_tile(template: str, z: int, bbox: tuple[float, float, float, float], cache: dict) -> Image.Image:
-    """Stitches 256 px map tiles covering an EPSG:3857 bbox and resamples to TILE_PX."""
-    size = 2 * EARTH_HALF_CIRCUMFERENCE / 2**z  # tile edge in 3857 units
-    to_px = lambda x, y: ((x + EARTH_HALF_CIRCUMFERENCE) / size * 256, (EARTH_HALF_CIRCUMFERENCE - y) / size * 256)  # noqa: E731
-    left, top = to_px(bbox[0], bbox[3])
-    right, bottom = to_px(bbox[2], bbox[1])
-    tx0, ty0, tx1, ty1 = int(left // 256), int(top // 256), int(right // 256), int(bottom // 256)
-    canvas = Image.new("RGB", ((tx1 - tx0 + 1) * 256, (ty1 - ty0 + 1) * 256))
-    for ty in range(ty0, ty1 + 1):
-        for tx in range(tx0, tx1 + 1):
-            key = (z, tx, ty)
-            if key not in cache:
-                cache[key] = http_image(template.format(z=z, x=tx, y=ty))
-            canvas.paste(cache[key], ((tx - tx0) * 256, (ty - ty0) * 256))
-    crop = (left - tx0 * 256, top - ty0 * 256, right - tx0 * 256, bottom - ty0 * 256)
-    return canvas.resize((TILE_PX, TILE_PX), Image.BICUBIC, box=crop)
-
-
-def site_grid(lat: float, lon: float, radius: float) -> tuple[int, float, float, float]:
-    """Tile grid around a site: (n tiles per side, left x, top y, tile edge), EPSG:3857.
-    Tile (row, col) covers x0 + col*edge … x0 + (col+1)*edge and y1 - (row+1)*edge … y1 - row*edge."""
-    tile_m = TILE_PX * TARGET_GSD_M  # ground metres per tile edge
-    n = max(1, math.ceil(2 * radius / tile_m))
-    cx, cy = lonlat_to_3857(lon, lat)
-    edge = tile_m * mercator_scale(lat)  # tile edge in EPSG:3857 units
-    return n, cx - n * edge / 2, cy + n * edge / 2, edge
-
-
-def looks_empty(img: Image.Image) -> bool:
-    """Blank/no-coverage responses are a single colour."""
-    return max(ImageStat.Stat(img).stddev) < 3
-
-
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("sites_csv", nargs="?")
-    ap.add_argument("--backfill-meta", action="store_true", help="only write data/tile_meta.csv rows for tiles already in --out")
-    ap.add_argument("--service", choices=sorted(SERVICES), help="override the per-row `state` column")
-    ap.add_argument("--radius", type=float, default=80, help="default radius in metres when the CSV has none")
-    ap.add_argument("--out", default=str(DATA / "raw"))
+    ap.add_argument("--coverage", action="store_true", help="print the resolution per state from the USGS catalogue and stop")
+    ap.add_argument("--radius", type=float, default=80, help="radius in metres when the CSV has none")
+    ap.add_argument("--max-gsd", type=float, default=MAX_GSD_M, help="coarsest native resolution in metres per pixel")
     args = ap.parse_args()
 
-    out = Path(args.out)
-    out.mkdir(parents=True, exist_ok=True)
-    if args.backfill_meta:
-        print(f"{backfill_meta(out)} tiles got a row in {TILE_META}")
+    if args.coverage:
+        for state, gsd, year, n in coverage():
+            print(f"{state}  {f'{gsd:g} m' if gsd else 'not stated':>10}  {year}  {n:6} images")
         return
     if not args.sites_csv:
         ap.error("sites_csv is required")
-    today = dt.date.today().isoformat()
-
-    with open(args.sites_csv, newline="") as f:
+    own = own_source()
+    RAW.mkdir(parents=True, exist_ok=True)
+    with open(args.sites_csv, newline="", encoding="utf-8") as f:
         sites = list(csv.DictReader(f))
-    failed = 0
-    for i, site in enumerate(sites, 1):
-        state = args.service or site.get("state", "")
-        if state not in SERVICES:
-            print(f"skip {site['id']}: no service for state {state!r}")
+    loaded = present = 0
+    skipped: list[str] = []
+    for i, row in enumerate(sites, 1):
+        sid = site_id(row)
+        n, _ = site_grid(float(row["lat"]), float(row["lon"]), float(row.get("radius_m") or args.radius))
+        if all((RAW / f"{sid}__{r}_{c}.jpg").exists() for r in range(n) for c in range(n)):
+            present += 1
             continue
-        kind, url, layer, _, licence = SERVICES[state]
-        sid = f"{state}-{site['id']}".replace("__", "_").replace("/", "-")
-        lat, lon = float(site["lat"]), float(site["lon"])
-        radius = float(site.get("radius_m") or args.radius)
-        n, x0, y1, edge = site_grid(lat, lon, radius)
-        cache: dict = {}
-        for row in range(n):
-            for col in range(n):
-                path = out / f"{sid}__{row}_{col}.jpg"
-                if path.exists():
-                    continue
-                bbox = (x0 + col * edge, y1 - (row + 1) * edge, x0 + (col + 1) * edge, y1 - row * edge)
-                try:
-                    img = wms_tile(url, layer, bbox) if kind == "wms" else xyz_tile(url, layer, bbox, cache)
-                    if looks_empty(img):
-                        raise RuntimeError("empty image (no coverage?)")
-                    img.save(path, quality=95)
-                    append_tile_meta([meta_row(path.name, state, today)])
-                except Exception as err:  # noqa: BLE001 — keep going, report per tile
-                    failed += 1
-                    print(f"  {path.name}: {err}")
-                time.sleep(0.2)  # be polite to public services
-        print(f"[{i}/{len(sites)}] {sid}: {n}x{n} tiles ({licence})")
-    print(f"done, {failed} tiles failed" if failed else "done")
+        try:
+            n, meta = fetch_site(row, own, args.radius, args.max_gsd, RAW)
+            loaded += 1
+            print(f"[{i}/{len(sites)}] {sid}: {n}x{n} tiles, {meta['native_gsd_m']:g} m, {meta['captured']}, {meta['source']}", flush=True)
+        except Exception as err:  # noqa: BLE001 — keep going, report per site
+            skipped.append(sid)
+            print(f"[{i}/{len(sites)}] {sid}: no tiles ({err})", flush=True)
+        time.sleep(0.5)  # be polite to a public service
+    print(f"{loaded} sites loaded, {present} already there, {len(skipped)} without tiles")
+    if sites and not loaded and not present:
+        raise SystemExit("no site got tiles: see the reasons above")
 
 
 if __name__ == "__main__":

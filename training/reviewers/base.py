@@ -30,7 +30,7 @@ ANSWERS = ("car", "large_vehicle", "no", "unsure")
 WORDS = {"car": "car", "vehicle": "car", "large": "large_vehicle", "large_vehicle": "large_vehicle", "no": "no", "unsure": "unsure"}
 LINE = re.compile(r"^\s*(\d+)\s*[:.)-]?\s*(car|vehicle|large_vehicle|large|no|unsure)\b", re.IGNORECASE)
 
-PROMPT = """You see a contact sheet of numbered crops from aerial orthophotos (nadir, about 0.10 m per pixel, Germany).
+PROMPT = """You see a contact sheet of numbered crops from aerial images of US store parking lots (straight from above, shown at 0.10 m per pixel, taken at about 0.3 m).
 Each crop is 11 m wide; the magenta outline marks one candidate box in its centre.
 For every number, decide what is inside the magenta outline:
 - car: a passenger car or small van

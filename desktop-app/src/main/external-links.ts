@@ -1,7 +1,7 @@
 /**
  * Links the app hands to the system: `https:` and `mailto:` only.
  *
- * A plain `http:` address (dealer websites from OpenStreetMap often are)
+ * A plain `http:` address (store websites from OpenStreetMap often are)
  * is opened as `https:` on the same host and path; everything else
  * (`http:` to a local or private host, `file:`, `tel:`, custom schemes) is
  * refused.

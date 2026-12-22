@@ -39,14 +39,15 @@ const SECRET_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
   ],
   // A key passed in a query string (`?key=…`, `&api_key=…`, `access_token=…`).
   [
-    /([?&](?:key|api[_-]?key|access[_-]?token|token|sig)=)[^&#\s"']+/gi,
+    /([?&](?:key|api[_-]?key|(?:api|access)[_-]?token|token|sig)=)[^&#\s"']+/gi,
     "$1[redacted]",
   ],
   // Authorization headers.
   [/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{4,}/gi, "$1 [redacted]"],
+  [/\b(Token)\s+[A-Za-z0-9]{20,}/gi, "$1 [redacted]"],
   // Header or JSON fields that carry a credential.
   [
-    /(\b(?:x-api-key|api[_-]?key|authorization|password|secret|token)["']?\s*[:=]\s*["']?)[^"'\s,&}]+/gi,
+    /(\b(?:x-api-key|api[_-]?key|api[_-]?token|authorization|password|secret|token)["']?\s*[:=]\s*["']?)[^"'\s,&}]+/gi,
     "$1[redacted]",
   ],
   // Credentials embedded in a URL.

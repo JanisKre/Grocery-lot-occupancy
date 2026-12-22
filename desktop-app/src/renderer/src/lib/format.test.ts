@@ -1,46 +1,51 @@
 import { afterEach, describe, expect, it } from "vitest";
-import i18n from "i18next";
-import { eur, eurCompact, num, pct } from "./format";
+import i18n from "@renderer/i18n";
+import {
+  captureDate,
+  isoDate,
+  MISSING,
+  num,
+  percent,
+  points,
+  signed,
+  signedPercent,
+} from "./format";
 
-const original = i18n.language;
-function setLanguage(language: string): void {
-  // The formatters only read `i18n.language`; no full init needed.
-  (i18n as { language: string }).language = language;
-}
-afterEach(() => setLanguage(original));
+const space = (text: string): string => text.replace(/[\u00a0\u202f]/g, " ");
 
-describe("format", () => {
-  it("uses German notation by default", () => {
-    setLanguage("");
-    expect(num(50_613)).toBe("50.613");
-    expect(eur(1_265_325_000).replace(/\s/gu, " ")).toBe("1.265.325.000 €");
-    expect(pct(0.15).replace(/\s/gu, " ")).toBe("15 %");
+afterEach(async () => {
+  await i18n.changeLanguage("en");
+});
+
+describe("numbers", () => {
+  it("shows a dash for a missing value, never a zero", () => {
+    for (const f of [num, percent, points, signed, signedPercent])
+      expect(f(null)).toBe(MISSING);
+    expect(points(0)).toBe("0.0\u00a0pp");
   });
 
-  it("follows the UI language", () => {
-    setLanguage("en");
-    expect(num(50_613)).toBe("50,613");
-    expect(eur(30_000)).toBe("€30,000");
-    expect(num(0.01, 2)).toBe("0.01");
-    setLanguage("fr");
-    expect(num(44_000).replace(/\s/gu, " ")).toBe("44 000");
-    setLanguage("de");
-    expect(num(0.01, 2)).toBe("0,01");
+  it("writes signs and units per language", async () => {
+    expect(points(2.34)).toBe("+2.3\u00a0pp");
+    expect(points(-2.34)).toBe("\u22122.3\u00a0pp");
+    expect(signedPercent(1.25, 2)).toBe("+1.25%");
+    expect(percent(54.4)).toBe("54%");
+    await i18n.changeLanguage("de");
+    expect(points(2.34)).toBe("+2,3\u00a0PP");
+    expect(space(percent(112))).toBe("112 %");
+  });
+});
+
+describe("dates", () => {
+  it("keeps a calendar day in every time zone", async () => {
+    expect(isoDate("2026-01-01")).toBe("Jan 1, 2026");
+    await i18n.changeLanguage("de");
+    expect(isoDate("2026-01-01")).toBe("01.01.2026");
   });
 
-  it("shortens large amounts for chart labels", () => {
-    setLanguage("de");
-    expect(eurCompact(337_950_000).replace(/\s/gu, " ")).toBe("338 Mio. €");
-    setLanguage("en");
-    expect(eurCompact(144_800_000)).toBe("€144.8M");
-    expect(eurCompact(337_950_000)).toBe("€338M");
-    expect(eurCompact(2_000_000)).toBe("€2M");
-  });
-
-  it("shows a dash for missing values", () => {
-    expect(eur(null)).toBe("–");
-    expect(eurCompact(undefined)).toBe("–");
-    expect(num(undefined)).toBe("–");
-    expect(pct(null)).toBe("–");
+  it("is only as exact as the capture date is known", () => {
+    expect(captureDate("2018-07-01", "month")).toBe("Jul 2018");
+    expect(captureDate("2018-01-01", "year")).toBe("2018");
+    expect(captureDate("2018-07-14")).toBe("Jul 14, 2018");
+    expect(captureDate(null)).toBe(MISSING);
   });
 });

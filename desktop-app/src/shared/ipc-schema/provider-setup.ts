@@ -1,6 +1,6 @@
 /**
  * Results of the app update check and of the connection tests in the
- * settings: NatCat connector, custom imagery source, AI provider, local
+ * settings: custom imagery source, price provider, AI provider, local
  * runtimes and the Hugging Face model search.
  */
 import { z } from "zod";
@@ -35,16 +35,15 @@ export const UpdateStatusSchema = z.object({
 });
 export type UpdateStatus = z.infer<typeof UpdateStatusSchema>;
 
-// --- NatCat connectors --------------------------------------------------------
+// --- Prices and imagery -------------------------------------------------------
 
-/** Outcome of a connector test: which perils the endpoint answered. */
-export const NatCatConnectorTestSchema = z.object({
+/** Outcome of "Test key" for the price provider; no price is loaded. */
+export const PriceKeyTestSchema = z.object({
   ok: z.boolean(),
-  perils: z.array(z.string()),
-  message: z.string().optional(),
-  latencyMs: z.number().nonnegative(),
+  code: z.enum(["ok", "not-configured", "rejected", "unreachable", "error"]),
+  detail: z.string().max(300).optional(),
 });
-export type NatCatConnectorTest = z.infer<typeof NatCatConnectorTestSchema>;
+export type PriceKeyTest = z.infer<typeof PriceKeyTestSchema>;
 
 /**
  * Outcome of "Test connection" for the custom tile source: one sample tile.
@@ -93,7 +92,7 @@ export const LlmConnectionTestSchema = z.object({
   ]),
   detail: z.string().optional(),
   latencyMs: z.number().nonnegative(),
-  /** What the model can serve (capability probe after a passed test). */
+  /** What the model can serve (context probe after a passed test). */
   capabilities: LlmCapabilitiesSchema.optional(),
 });
 export type LlmConnectionTest = z.infer<typeof LlmConnectionTestSchema>;

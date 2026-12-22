@@ -1,0 +1,119 @@
+/* Leaflet draws its own DOM, not React: markers, tooltips and controls take
+   the app's tokens here. Loaded with the first map, not at start-up. */
+@import "leaflet/dist/leaflet.css";
+@import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
+
+.leaflet-container {
+  background: var(--muted);
+  font-family: inherit;
+}
+
+/* A store: a round marker filled in its lot's colour (one hue, empty to
+   full), hollow while nothing is counted. */
+.store-marker {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  border: 2px solid var(--card);
+  background: var(--marker-color, var(--card));
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--foreground) 45%, transparent),
+    0 2px 6px rgb(0 0 0 / 0.35);
+  transition: transform 0.15s;
+}
+
+.store-marker[data-empty] {
+  background: var(--card);
+  border: 3px solid var(--muted-foreground);
+}
+
+.leaflet-marker-icon:hover .store-marker,
+.leaflet-marker-icon:focus-visible .store-marker {
+  transform: scale(1.12);
+}
+
+.leaflet-marker-icon:focus-visible {
+  outline: none;
+}
+
+.leaflet-marker-icon:focus-visible .store-marker,
+.store-marker[data-selected] {
+  box-shadow:
+    0 0 0 3px var(--ring),
+    0 2px 8px rgb(0 0 0 / 0.4);
+}
+
+/* Several stores close to each other: a badge with their number. */
+.store-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--card-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    0 0 0 3px var(--primary),
+    0 4px 12px rgb(0 0 0 / 0.25);
+}
+
+.leaflet-marker-icon:hover .store-cluster {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.leaflet-marker-icon:focus-visible .store-cluster {
+  box-shadow:
+    0 0 0 3px var(--primary),
+    0 0 0 6px color-mix(in oklab, var(--ring) 50%, transparent);
+}
+
+.leaflet-container .leaflet-tooltip {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 2px);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  font-size: 12px;
+  line-height: 1.4;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.15);
+}
+
+.leaflet-container .leaflet-tooltip-top::before {
+  border-top-color: var(--popover);
+}
+.leaflet-container .leaflet-tooltip-bottom::before {
+  border-bottom-color: var(--popover);
+}
+.leaflet-container .leaflet-tooltip-left::before {
+  border-left-color: var(--popover);
+}
+.leaflet-container .leaflet-tooltip-right::before {
+  border-right-color: var(--popover);
+}
+
+/* The attribution is a licence condition: one small line, in full when
+   pointed at or tabbed to. Links are underlined, not told apart by colour
+   alone (WCAG 1.4.1). */
+.leaflet-container .leaflet-control-attribution {
+  max-width: 28rem;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--card) 85%, transparent);
+  color: var(--card-foreground);
+  font-size: 10px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.leaflet-container .leaflet-control-attribution:hover,
+.leaflet-container .leaflet-control-attribution:focus-within {
+  white-space: normal;
+}
+.leaflet-container .leaflet-control-attribution a {
+  color: inherit;
+  text-decoration: underline;
+}

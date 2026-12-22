@@ -9,13 +9,17 @@ describe("buildDiagnosticsReport", () => {
     const report = buildDiagnosticsReport({
       generatedAt: new Date("2026-11-20T10:00:00.000Z"),
       app: {
-        name: "Dealership Risk Mapping",
+        name: "Grocery Lot Occupancy",
         version: "0.6.0",
         packaged: true,
       },
       runtime: {},
       os: { platform: "darwin", arch: "arm64", release: "27", locale: "de" },
-      settings: { language: "de", overpassUrl: "http://127.0.0.1/x" },
+      settings: {
+        language: "de",
+        imageryProvider: "esri",
+        overpassUrl: "http://127.0.0.1/x",
+      },
       data: {},
       detectionModelInstalled: true,
       log: "loading /Users/jane.doe/Library/App/models/a.onnx\nok\n",
@@ -29,7 +33,7 @@ describe("buildDiagnosticsReport", () => {
     const report = buildDiagnosticsReport({
       generatedAt: new Date("2026-11-13T10:00:00.000Z"),
       app: {
-        name: "Dealership Risk Mapping",
+        name: "Grocery Lot Occupancy",
         version: "0.5.0",
         packaged: true,
       },
@@ -42,6 +46,7 @@ describe("buildDiagnosticsReport", () => {
       },
       settings: {
         language: "de",
+        imageryProvider: "esri",
         llm: {
           provider: "custom",
           model: "m",
@@ -49,26 +54,26 @@ describe("buildDiagnosticsReport", () => {
           hasApiKey: true,
         },
       },
-      data: { sessions: 3, databaseBytes: 4096 },
+      data: { watchlists: 3, databaseBytes: 4096 },
       detectionModelInstalled: false,
       log: "2026-11-13 [warn] retry with key sk-abcdefghijkl\n\n2026-11-13 [info] done\n",
     });
 
-    expect(report.format).toBe("dealership-risk-mapping/diagnostics@1");
+    expect(report.format).toBe("grocery-lot-occupancy/diagnostics@1");
     expect(report.generatedAt).toBe("2026-11-13T10:00:00.000Z");
     expect(JSON.stringify(report.settings)).not.toContain("secret");
     expect(report.log).toEqual([
       "2026-11-13 [warn] retry with key [redacted-key]",
       "2026-11-13 [info] done",
     ]);
-    expect(report.data).toEqual({ sessions: 3, databaseBytes: 4096 });
+    expect(report.data).toEqual({ watchlists: 3, databaseBytes: 4096 });
   });
 });
 
 describe("diagnosticsFileName", () => {
   it("names the file after the local date and time", () => {
     expect(diagnosticsFileName(new Date(2026, 10, 3, 9, 5))).toBe(
-      "drm-diagnostics-20261103-0905.json",
+      "glo-diagnostics-20261103-0905.json",
     );
   });
 });

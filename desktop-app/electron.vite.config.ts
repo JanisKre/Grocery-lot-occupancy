@@ -1,7 +1,6 @@
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
-import { searchForWorkspaceRoot } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
@@ -11,13 +10,7 @@ const { version } = JSON.parse(
 
 export default defineConfig({
   main: {
-    // hyparquet is ESM-only; bundle it into the CJS worker instead of
-    // requiring it at runtime.
-    plugins: [
-      externalizeDepsPlugin({
-        exclude: ['hyparquet', 'hyparquet-compressors']
-      })
-    ],
+    plugins: [externalizeDepsPlugin()],
     build: {
       rollupOptions: {
         input: {
@@ -25,10 +18,6 @@ export default defineConfig({
           'onnx-inference.worker': resolve(
             __dirname,
             'src/main/workers/onnx-inference.worker.ts'
-          ),
-          'overture-dealers.worker': resolve(
-            __dirname,
-            'src/main/workers/overture-dealers.worker.ts'
           ),
           'xlsx-import.worker': resolve(
             __dirname,
@@ -78,18 +67,7 @@ export default defineConfig({
     resolve: {
       alias: {
         '@renderer': resolve('src/renderer/src'),
-        '@shared': resolve('src/shared'),
-        // The sample portfolios (lib/sampleDatasets.ts), outside desktop-app/.
-        '@datasets': resolve(__dirname, '../datasets/data')
-      }
-    },
-    // The dev server serves files outside the project only when allowed.
-    server: {
-      fs: {
-        allow: [
-          searchForWorkspaceRoot(process.cwd()),
-          resolve(__dirname, '../datasets/data')
-        ]
+        '@shared': resolve('src/shared')
       }
     },
     plugins: [react(), tailwindcss()]

@@ -9,7 +9,7 @@ import {
   session,
 } from "electron";
 import { externalUrl } from "./external-links";
-import { join } from "path";
+import { basename, join } from "path";
 import {
   APP_ENTRY_URL,
   APP_ORIGIN,
@@ -17,12 +17,10 @@ import {
   serveRenderer,
 } from "./app-protocol";
 import { registerIpcHandlers } from "./ipc";
-import { saveBeforeClose } from "./close-flush";
-import { startRadarHailBackgroundSync } from "./services/hail/hail-history/radar-hail.service";
-import { checkDealerDirectoryUpdate } from "./services/search/dealer-directory.service";
+import { push } from "./ipc/handle";
 import { warmUpDetector } from "./services/imagery/detection.service";
 import { pruneExpiredTiles } from "./services/imagery/tiles.service";
-import { configureCustomOverpass } from "./services/boundary/overpass-client";
+import { configureCustomOverpass } from "./services/lots/overpass-client";
 import { getSettings } from "./services/core/settings.service";
 import {
   BASEMAP_IMAGE_HOST_SUFFIXES,
@@ -30,19 +28,19 @@ import {
   customTemplateHost,
   isAllowedRendererImageUrl,
 } from "@shared/renderer-image-hosts";
-import { closeDb, getDb, reclaimDatabaseSpace } from "./db/database";
+import { closeDb, getDb } from "./db/database";
 import { closeCacheDb } from "./db/cache-database";
 import { restrictDataFiles } from "./db/file-mode";
 import { insertAiLogEntry } from "./db/ai-log.repo";
 import { configureAiLog } from "./services/ai/ai-log.service";
 import { effectiveAiLogRetention } from "@shared/ai-log";
-import {
-  setAgentControlWindow,
-  stopAgentGateway,
-  syncAgentGateway,
-} from "./services/ai/agent-gateway/gateway.service";
 import { configuredEgressHosts } from "@shared/egress-hosts";
-import { IPC } from "@shared/ipc-channels";
+import { IPC_PUSH } from "@shared/ipc-channels";
+import { WatchlistOpenedSchema } from "@shared/ipc-schema";
+import {
+  openWatchlistPath,
+  watchlistPaths,
+} from "./services/watchlists/open-file";
 import { applyPendingDataReset } from "./services/core/data-reset.service";
 import {
   electronNetTransport,
@@ -83,25 +81,38 @@ if (process.platform === "darwin" && !app.isPackaged) {
 }
 
 // End-to-end tests start the built app against a throw-away profile so they
-// never read or change the user's portfolios. Unpackaged runs only.
-const e2eUserData = process.env["DRM_E2E_USER_DATA"];
+// never read or change the user's watchlists. Unpackaged runs only.
+const e2eUserData = process.env["GLO_E2E_USER_DATA"];
 if (!app.isPackaged && e2eUserData) {
   app.setPath("userData", e2eUserData);
 }
 // They also run without a visible window by default, so a test run does not
 // take the screen and keyboard focus from whoever works on the machine
-// (DRM_E2E_SHOW=1 in the tests shows it). Unpackaged runs only.
-const e2eHidden = !app.isPackaged && process.env["DRM_E2E_HIDDEN"] === "1";
+// (GLO_E2E_SHOW=1 in the tests shows it). Unpackaged runs only.
+const e2eHidden = !app.isPackaged && process.env["GLO_E2E_HIDDEN"] === "1";
 
 // The renderer's own scheme must be known before the app is ready.
 registerAppScheme();
 
-// One instance per profile: two windows on the same database overwrote each
-// other's portfolio. A second start brings the running window to the front.
+// One instance per profile: two windows on the same database would overwrite each
+// other's changes. A second start brings the running window to the front.
 // Checked before anything touches the profile (the data reset below).
 if (!app.requestSingleInstanceLock()) {
   process.exit(0);
 }
+
+/**
+ * Watchlist files the file manager hands over: on the command line, from a
+ * second start, or as a macOS event, which may come before the app is ready.
+ * They wait until there is a window to show them.
+ */
+const filesToOpen = watchlistPaths(process.argv.slice(1), process.cwd());
+let openFiles = (): void => undefined;
+app.on("open-file", (event, path) => {
+  event.preventDefault();
+  filesToOpen.push(path);
+  openFiles();
+});
 
 // "Delete all data" from the previous session runs before any file is open.
 const userDataDir = app.getPath("userData");
@@ -110,7 +121,7 @@ const dataReset = applyPendingDataReset(userDataDir);
 // Main-process console output also goes to <userData>/logs/main.log.
 installFileLogging(join(userDataDir, "logs"));
 console.info(
-  `Dealership Risk Mapping ${app.getVersion()} starting (${process.platform} ${process.arch}, Electron ${process.versions.electron}, packaged: ${app.isPackaged})`,
+  `Grocery Lot Occupancy ${app.getVersion()} starting (${process.platform} ${process.arch}, Electron ${process.versions.electron}, packaged: ${app.isPackaged})`,
 );
 if (dataReset.applied) console.info("Local data deleted as requested.");
 if (dataReset.failed.length > 0) {
@@ -169,9 +180,8 @@ function isRendererUrl(
 }
 
 /**
- * A crashed or hung renderer used to leave an empty window behind. The
- * user is told and can reload the page; the portfolio comes back from the
- * last save (autosave and the analysis checkpoints).
+ * A crashed renderer would leave an empty window behind. The user is told
+ * and can reload the page: the main process holds the data.
  */
 function watchRenderer(window: BrowserWindow): void {
   let asking = false;
@@ -188,7 +198,7 @@ function watchRenderer(window: BrowserWindow): void {
         defaultId: 0,
         cancelId: 1,
         message,
-        detail: `${detail}\n\nChanges since the last automatic save may be missing. Log: ${join(app.getPath("userData"), "logs", "main.log")}`,
+        detail: `${detail}\n\nWatchlists and counts are saved. Log: ${join(app.getPath("userData"), "logs", "main.log")}`,
       });
       if (window.isDestroyed()) return;
       if (response === 0) window.webContents.reload();
@@ -208,9 +218,6 @@ function watchRenderer(window: BrowserWindow): void {
     console.warn("Renderer unresponsive");
   });
 }
-
-/** Set once a quit started, so a window held for saving resumes it. */
-let quitting = false;
 
 // Resolved once and reused for both the BrowserWindow icon (title bar on
 // Windows/Linux) and the macOS Dock icon set below — on macOS, Electron's
@@ -235,7 +242,7 @@ function createWindow(): BrowserWindow {
     minHeight: 640,
     show: false,
     autoHideMenuBar: true,
-    title: "Dealership Risk Mapping",
+    title: "Grocery Lot Occupancy",
     icon: appIcon,
     webPreferences: {
       preload: join(__dirname, "../preload/index.cjs"),
@@ -255,11 +262,6 @@ function createWindow(): BrowserWindow {
     if (!e2eHidden) mainWindow.show();
   });
   watchRenderer(mainWindow);
-  // Save pending changes before the window goes; a quit that was held for
-  // this is resumed afterwards (macOS keeps the app open otherwise).
-  saveBeforeClose(mainWindow, () => {
-    if (quitting) setImmediate(() => app.quit());
-  });
 
   // Renderer warnings and errors are part of the support log as well.
   mainWindow.webContents.on("console-message", (details) => {
@@ -337,7 +339,7 @@ function extraWindowHosts(): string[] {
   // Hosts the administrator allowed in the machine-wide policy.
   const hosts: string[] = [...policyWindowHosts()];
   try {
-    const custom = customTemplateHost(getSettings().wmsTileUrl);
+    const custom = customTemplateHost(getSettings().customTileUrl);
     if (custom) hosts.push(custom);
   } catch {
     // Unreadable settings: the fixed hosts only.
@@ -403,11 +405,11 @@ function restrictWindowRequests(): void {
  * (services/core/proxy-signin.service.ts), since its `net.fetch` never raises
  * `login`. Every other challenge keeps Electron's default (refused).
  *
- * A window in the background still asks: a background analysis must be
+ * A window in the background still asks: a job in the background must be
  * able to sign in. The window is not focused by force (keystrokes meant
  * for another app must not land in a password field); it is shown if it
  * was hidden and flashes (taskbar) or bounces (Dock) until the user turns
- * to it. A hidden test run (DRM_E2E_HIDDEN) gets the prompt without being
+ * to it. A hidden test run (GLO_E2E_HIDDEN) gets the prompt without being
  * shown, so a test can answer it.
  */
 function handleProxyLogins(): void {
@@ -423,7 +425,7 @@ function handleProxyLogins(): void {
         send: (push) => {
           const checked = ProxyAuthPushSchema.safeParse(push);
           if (!checked.success) return;
-          contents.send(IPC.proxyAuthRequest, checked.data);
+          contents.send(IPC_PUSH.proxyAuthRequest, checked.data);
           if (checked.data.type === "open") drawAttentionTo(window);
         },
       };
@@ -498,7 +500,7 @@ function signInForWindowImages(window: BrowserWindow): void {
         ...BASEMAP_IMAGE_HOST_SUFFIXES,
       ];
       try {
-        const custom = customTemplateHost(getSettings().wmsTileUrl);
+        const custom = customTemplateHost(getSettings().customTileUrl);
         if (custom) hosts.unshift(custom);
       } catch {
         // Unreadable settings: the fixed hosts only.
@@ -512,6 +514,40 @@ function signInForWindowImages(window: BrowserWindow): void {
 }
 
 let mainWindow: BrowserWindow | null = null;
+
+/** The app window in front, opened again if it was closed (macOS). */
+function showWindow(): BrowserWindow {
+  if (!mainWindow || mainWindow.isDestroyed())
+    return (mainWindow = createWindow());
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  if (!e2eHidden) mainWindow.focus();
+  return mainWindow;
+}
+
+/** Imports the waiting watchlist files and tells the window about each. */
+async function openWaitingFiles(): Promise<void> {
+  const paths = filesToOpen.splice(0);
+  if (paths.length === 0) return;
+  const { webContents } = showWindow();
+  if (webContents.isLoadingMainFrame())
+    await new Promise<void>((resolve) =>
+      webContents.once("did-finish-load", () => resolve()),
+    );
+  for (const path of paths) {
+    const answer = await openWatchlistPath(path).then(
+      (watchlist) => ({ watchlist, error: null }),
+      (error: unknown) => ({
+        watchlist: null,
+        error: error instanceof Error ? error.message : String(error),
+      }),
+    );
+    push(IPC_PUSH.watchlistOpened, WatchlistOpenedSchema, {
+      fileName: basename(path),
+      ...answer,
+    });
+  }
+}
+
 const STARTUP_CHECK_DELAY_MS = 15_000;
 /** After the window has loaded, so its prompt is listening. */
 const PROXY_SIGNIN_DELAY_MS = 1_000;
@@ -540,7 +576,7 @@ app.whenReady().then(() => {
   );
   // Public services ask clients to identify themselves (Nominatim policy).
   setUserAgent(
-    `GroceriesPredictor-Desktop/${app.getVersion()} (+https://github.com/JanisKre/Grocery-lot-occupancy)`,
+    `GroceryLotOccupancy/${app.getVersion()} (+https://github.com/JanisKre/Grocery-lot-occupancy)`,
   );
 
   session.defaultSession.setPermissionRequestHandler(
@@ -554,7 +590,7 @@ app.whenReady().then(() => {
   if (app.isPackaged) Menu.setApplicationMenu(releaseMenu());
 
   if (process.platform === "win32") {
-    app.setAppUserModelId("io.github.janiskre.dealership-risk-mapping");
+    app.setAppUserModelId("io.github.janiskre.grocery-lot-occupancy");
   }
   if (process.platform === "darwin" && !app.isPackaged) {
     // A hidden test run gets no Dock icon and never becomes the active app.
@@ -577,7 +613,7 @@ app.whenReady().then(() => {
   });
 
   try {
-    getDb(); // DB + Tabellen initialisieren
+    getDb();
   } catch (error) {
     // Without a database there is no window to show an error in: say what
     // happened instead of quitting silently (newer schema after a
@@ -585,7 +621,7 @@ app.whenReady().then(() => {
     console.error("Opening the local database failed:", error);
     dialog.showErrorBox(
       "Local database could not be opened",
-      `Dealership Risk Mapping cannot start because its database could not be opened.\n\n${error instanceof Error ? error.message : String(error)}\n\nData folder: ${userDataDir}\nLog: ${join(userDataDir, "logs", "main.log")}`,
+      `Grocery Lot Occupancy cannot start because its database could not be opened.\n\n${error instanceof Error ? error.message : String(error)}\n\nData folder: ${userDataDir}\nLog: ${join(userDataDir, "logs", "main.log")}`,
     );
     app.exit(1);
     return;
@@ -627,26 +663,21 @@ app.whenReady().then(() => {
   mainWindow = createWindow();
   signInForWindowImages(mainWindow);
   registerIpcHandlers(() => mainWindow);
-  setAgentControlWindow(() => mainWindow);
-  app.on("second-instance", () => {
-    if (!mainWindow || mainWindow.isDestroyed()) return;
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.focus();
+  app.on("second-instance", (_event, argv, workingDirectory) => {
+    filesToOpen.push(...watchlistPaths(argv.slice(1), workingDirectory));
+    showWindow();
+    openFiles();
   });
+  openFiles = () => void openWaitingFiles();
+  openFiles();
   // GitHub release check (packaged builds, unless switched off).
   startUpdateChecks((status) => {
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send(IPC.updateChanged, status);
+      mainWindow.webContents.send(IPC_PUSH.updateChanged, status);
     }
   });
-  // Once the app has settled: does Overture have a newer dealer release?
-  // Throttled to once a day and skipped until a directory was downloaded.
-  setTimeout(() => void checkDealerDirectoryUpdate(), STARTUP_CHECK_DELAY_MS);
   // Housekeeping: expired imagery tiles only take up room in the database.
-  setTimeout(() => {
-    pruneExpiredTiles();
-    reclaimDatabaseSpace();
-  }, STARTUP_CHECK_DELAY_MS * 2);
+  setTimeout(() => pruneExpiredTiles(), STARTUP_CHECK_DELAY_MS * 2);
   // Geocoding answers hold addresses: kept no longer than the retention.
   setTimeout(() => {
     try {
@@ -658,15 +689,11 @@ app.whenReady().then(() => {
     }
   }, STARTUP_CHECK_DELAY_MS);
   // Load the vehicle model while the user is still looking at the map, so
-  // the first analysis does not wait for the inference processes to start.
+  // the first scan does not wait for the inference processes to start.
   setTimeout(() => warmUpDetector(), DETECTOR_WARM_UP_DELAY_MS);
-  // DWD keeps radar hail cells for 48 h only: keep the archive filling.
-  startRadarHailBackgroundSync();
-  // Local agent gateway (MCP, A2A, AG-UI): only if the user enabled it.
-  void syncAgentGateway();
 
   app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) mainWindow = createWindow();
+    if (BrowserWindow.getAllWindows().length === 0) showWindow();
   });
 });
 
@@ -674,13 +701,8 @@ app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
 });
 
-app.on("before-quit", () => {
-  quitting = true;
-});
-
-// After every window has closed (and saved its portfolio), not before.
+// After every window has closed, not before.
 app.on("will-quit", () => {
-  void stopAgentGateway();
   closeDb();
   closeCacheDb();
 });

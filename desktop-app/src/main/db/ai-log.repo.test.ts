@@ -1,6 +1,6 @@
 import { tmpdir } from "node:os";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import Database from "better-sqlite3";
+import type Database from "better-sqlite3";
 
 vi.mock("electron", () => ({ app: { getPath: () => tmpdir() } }));
 
@@ -10,7 +10,7 @@ vi.mock("./database", async (importOriginal) => ({
   getDb: () => state.db,
 }));
 
-import { migrateDatabase } from "./database";
+import { openDatabase } from "./database";
 import {
   allAiLogEntries,
   clearAiLog,
@@ -23,9 +23,8 @@ import {
 
 function entry(at: string, patch: Partial<NewAiLogEntry> = {}): NewAiLogEntry {
   return {
-    kind: "model",
     at,
-    feature: "llm:reviewPlan",
+    feature: "llm:stream",
     provider: "openai",
     model: "gpt-x",
     endpointHost: "api.openai.com",
@@ -34,7 +33,6 @@ function entry(at: string, patch: Partial<NewAiLogEntry> = {}): NewAiLogEntry {
     durationMs: 1200,
     requestChars: 10,
     responseChars: 5,
-    imageCount: 0,
     request: "[user]\nhi",
     response: "hello",
     ...patch,
@@ -43,45 +41,20 @@ function entry(at: string, patch: Partial<NewAiLogEntry> = {}): NewAiLogEntry {
 
 const NO_LIMIT = { maxEntries: 100_000, maxDays: null };
 
-describe("AI record book migration (schema 8)", () => {
-  it("keeps the entries of schema 4 and reads them as model requests", () => {
-    const db = new Database(":memory:");
-    migrateDatabase(db, 0, { toVersion: 7 });
-    db.prepare(
-      `INSERT INTO ai_log (at, feature, provider, model, endpoint_host, local,
-         status, duration_ms, request_chars, response_chars, image_count,
-         error, request, response)
-       VALUES ('2026-11-01T10:00:00.000Z', 'llm:stream:chat', 'claude',
-         'claude-x', 'api.anthropic.com', 0, 'ok', 900, 4, 2, 0, NULL,
-         'q', 'a')`,
-    ).run();
-    migrateDatabase(db, 7, { toVersion: 8 });
-    state.db = db;
-
-    const [old] = listAiLog().entries;
-    expect(old).toMatchObject({ kind: "model", feature: "llm:stream:chat" });
-    expect(old).not.toHaveProperty("inputTokens");
-    expect(old).not.toHaveProperty("siteId");
-    expect(Number(db.pragma("user_version", { simple: true }))).toBe(8);
-  });
-});
-
 describe("AI record book persistence", () => {
   beforeEach(() => {
-    state.db = new Database(":memory:");
-    migrateDatabase(state.db, 0, { toVersion: 8 });
+    state.db = openDatabase(":memory:");
   });
 
-  it("stores tokens, the reported model, prompt and location", () => {
+  it("stores tokens, the reported model, and prompt", () => {
     insertAiLogEntry(
       entry("2026-12-01T10:00:00.000Z", {
         resolvedModel: "gpt-x-2026-10-01",
         inputTokens: 1200,
         outputTokens: 80,
         cachedInputTokens: 1024,
-        promptId: "evidenceMemo@1",
+        promptId: "watchlistChat@1",
         promptHash: "0123456789abcdef",
-        siteId: "site-7",
       }),
       NO_LIMIT,
     );
@@ -91,27 +64,14 @@ describe("AI record book persistence", () => {
       inputTokens: 1200,
       outputTokens: 80,
       cachedInputTokens: 1024,
-      promptId: "evidenceMemo@1",
+      promptId: "watchlistChat@1",
       promptHash: "0123456789abcdef",
-      siteId: "site-7",
     });
     expect(getAiLogEntry(stored.id)).toMatchObject({
-      siteId: "site-7",
       request: "[user]\nhi",
     });
     // The export carries the new fields too.
     expect(allAiLogEntries()[0]).toMatchObject({ inputTokens: 1200 });
-  });
-
-  it("files a gateway tool call as kind tool", () => {
-    insertAiLogEntry(
-      entry("2026-12-01T10:00:00.000Z", {
-        kind: "tool",
-        feature: "gateway:mcp:get_location",
-      }),
-      NO_LIMIT,
-    );
-    expect(listAiLog().entries[0].kind).toBe("tool");
   });
 
   it("keeps the newest entries up to the limit", () => {

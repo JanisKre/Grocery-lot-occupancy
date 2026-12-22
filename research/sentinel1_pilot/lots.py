@@ -31,7 +31,7 @@ OVERPASS_MIRRORS = [
     "https://overpass.openstreetmap.fr/api/interpreter",
     "https://overpass-api.de/api/interpreter",
 ]
-USER_AGENT = "groceries-predictor-research/0.1 (parking outlines)"
+USER_AGENT = "grocery-lot-occupancy-research/0.1 (parking outlines)"
 CHAIN = "costco"
 FETCH_M = 450  # anything with a part this near the store point is fetched
 LOT_CENTROID_M = 300.0

@@ -1,7 +1,7 @@
 import type { BoundaryGeometry, Polygon } from "./types";
 // Named import: in the main-process CJS bundle the default import compiles to
 // `require("@turf/area")` — the module object, not the function — so every
-// area computation threw "area is not a function" (see geo-math.ts).
+// area computation threw "area is not a function".
 import { area } from "@turf/area";
 
 export type LonLat = [number, number];
@@ -40,12 +40,6 @@ export function geometryBbox(
     }
   }
   return [west, south, east, north];
-}
-
-/** Backward-compatible main component for algorithms that require one ring. */
-export function primaryOuterRing(geometry: BoundaryGeometry): Ring {
-  const rings = outerRings(geometry);
-  return rings[0] ?? [];
 }
 
 export function geometryAreaSqm(geometry: BoundaryGeometry): number {

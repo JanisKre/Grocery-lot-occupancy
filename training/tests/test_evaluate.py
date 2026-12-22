@@ -1,15 +1,13 @@
-"""Checks of the count and match metrics in evaluate.py and of select_sites.py --extend.
+"""Checks of the count and match metrics in evaluate.py.
 
     cd training && .venv/bin/python -m unittest discover -s tests
 """
 
 from __future__ import annotations
 
-import csv
 import sys
 import unittest
 from pathlib import Path
-from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_studio  # noqa: E402,F401  (sets the one sandbox env before any training module loads)
@@ -18,8 +16,6 @@ try:
     import evaluate  # noqa: E402
 except ModuleNotFoundError as e:  # CI installs no torch/ultralytics
     raise unittest.SkipTest(f"evaluate.py needs {e.name}") from None
-import select_sites  # noqa: E402
-from common import DATA  # noqa: E402
 
 
 class CountMetrics(unittest.TestCase):
@@ -68,54 +64,6 @@ class VehicleClasses(unittest.TestCase):
     def test_unknown_name_stops(self):
         with self.assertRaises(SystemExit):
             evaluate.vehicle_ids(self.names, "car", dota=False)
-
-
-DEALERS = [
-    # id, name, state, lat, lon
-    ("1", "Autohaus Nord", "Bayern", 48.103, 11.50),  # 330 m from the existing site
-    ("2", "Autohaus Nah", "Bayern", 48.1001, 11.5001),  # 15 m from it
-    ("3", "Autohaus Süd", "Bayern", 47.90, 11.30),
-    ("4", "Autohaus Hessen", "Hessen", 50.10, 8.60),
-]
-
-
-class ExtendSites(unittest.TestCase):
-    def setUp(self):
-        DATA.mkdir(parents=True, exist_ok=True)
-        self.sites = DATA / "sites.csv"
-        self.sites.write_text("id,lat,lon,state,name,city\nosm900,48.10,11.50,BY,Bestand,München\n")
-        self.dealers = DATA / "dealers-test.csv"
-        with self.dealers.open("w", newline="") as f:
-            w = csv.writer(f)
-            w.writerow(["ID", "Dealership Name", "Federal State", "Latitude", "Longitude", "OSM ID", "City", "Brand"])
-            for i, name, state, lat, lon in DEALERS:
-                w.writerow([i, name, state, lat, lon, f"10{i}", "Ort", ""])
-
-    def tearDown(self):
-        for p in [self.sites, self.dealers, *DATA.glob("sites-added-*.txt")]:
-            p.unlink(missing_ok=True)
-
-    def test_extend_keeps_existing_rows_and_skips_close_sites(self):
-        with mock.patch.object(sys, "argv", ["select_sites.py", str(self.dealers), "--extend", "--count", "5"]):
-            select_sites.main()
-        with self.sites.open() as f:
-            ids = [r["id"] for r in csv.DictReader(f)]
-        self.assertEqual(ids[0], "osm900")  # unchanged and first
-        self.assertCountEqual(ids[1:], ["osm103", "osm104"])  # 1 and 2 lie within 400 m of osm900
-        added = next(DATA.glob("sites-added-*.txt")).read_text().split()
-        self.assertCountEqual(added, ["BY-osm103", "HE-osm104"])
-
-
-class PickTest(unittest.TestCase):
-    sites = [f"{st}-osm{i}" for st, n in (("BY", 6), ("HE", 3), ("MV", 1)) for i in range(n)]
-
-    def test_share_per_state_with_at_least_one(self):
-        picked = select_sites.pick_test(self.sites, 0.5, 7)
-        per_state = {st: sum(p.startswith(st) for p in picked) for st in ("BY", "HE", "MV")}
-        self.assertEqual(per_state, {"BY": 3, "HE": 2, "MV": 1})
-
-    def test_reproducible(self):
-        self.assertEqual(select_sites.pick_test(self.sites, 0.5, 7), select_sites.pick_test(list(reversed(self.sites)), 0.5, 7))
 
 
 if __name__ == "__main__":

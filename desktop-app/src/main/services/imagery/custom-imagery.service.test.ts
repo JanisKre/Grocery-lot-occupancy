@@ -61,12 +61,12 @@ function answer(body: Buffer | string, contentType: string): Response {
 describe("testCustomImagery", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.getSettings.mockReturnValue({ wmsTileUrl: TEMPLATE });
+    mocks.getSettings.mockReturnValue({ customTileUrl: TEMPLATE });
   });
 
   it("does not fetch without a saved, valid template", async () => {
     mocks.getSettings.mockReturnValue({
-      wmsTileUrl: "http://insecure.example.test/{z}/{x}/{y}",
+      customTileUrl: "http://insecure.example.test/{z}/{x}/{y}",
     });
     const result = await testCustomImagery();
     expect(result).toMatchObject({ ok: false, code: "not-configured" });
@@ -77,17 +77,17 @@ describe("testCustomImagery", () => {
     mocks.fetchWithResilience.mockResolvedValue(
       answer(await tile(false), "image/png"),
     );
-    // Dresden city centre is in z18 tile x 141075, y 87701.
-    const result = await testCustomImagery({ lat: 51.0504, lon: 13.7373 });
+    // Columbus, Ohio is in z18 tile x 70634, y 99279.
+    const result = await testCustomImagery({ lat: 39.9612, lon: -82.9988 });
     expect(mocks.fetchWithResilience).toHaveBeenCalledTimes(1);
     expect(mocks.fetchWithResilience.mock.calls[0][0]).toBe(
-      "https://tiles.example.test/18/141075/87701.jpg",
+      "https://tiles.example.test/18/70634/99279.jpg",
     );
     expect(result).toMatchObject({
       ok: true,
       code: "ok",
-      lat: 51.0504,
-      lon: 13.7373,
+      lat: 39.9612,
+      lon: -82.9988,
       zoom: TEST_ZOOM,
     });
     expect(result.preview).toMatch(/^data:image\/png;base64,/);
@@ -169,16 +169,16 @@ describe("customImageryCoverage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.ttl.clear();
-    mocks.getSettings.mockReturnValue({ wmsTileUrl: TEMPLATE });
+    mocks.getSettings.mockReturnValue({ customTileUrl: TEMPLATE });
   });
 
-  it("asks for the zoom-18 tile of a site and trusts an image for a day", async () => {
+  it("asks for the zoom-18 tile of a store and trusts an image for a day", async () => {
     mocks.fetchWithResilience.mockResolvedValue(
       answer(await tile(false), "image/png"),
     );
-    expect(await customImageryCoverage(51.0504, 13.7373)).toBe("ok");
+    expect(await customImageryCoverage(39.9612, -82.9988)).toBe("ok");
     expect(mocks.fetchWithResilience.mock.calls[0][0]).toBe(
-      "https://tiles.example.test/18/141075/87701.jpg",
+      "https://tiles.example.test/18/70634/99279.jpg",
     );
     expect([...mocks.ttl.values()]).toEqual([24 * HOUR]);
   });
@@ -187,11 +187,11 @@ describe("customImageryCoverage", () => {
     mocks.fetchWithResilience.mockImplementation(async () =>
       answer(await tile(false), "image/png"),
     );
-    await customImageryCoverage(51.0504, 13.7373, 6);
-    await customImageryCoverage(51.0504, 13.7373, 21);
+    await customImageryCoverage(39.9612, -82.9988, 6);
+    await customImageryCoverage(39.9612, -82.9988, 21);
     expect(mocks.fetchWithResilience.mock.calls.map((c) => c[0])).toEqual([
-      "https://tiles.example.test/6/34/21.jpg",
-      "https://tiles.example.test/18/141075/87701.jpg",
+      "https://tiles.example.test/6/17/24.jpg",
+      "https://tiles.example.test/18/70634/99279.jpg",
     ]);
   });
 
@@ -199,23 +199,23 @@ describe("customImageryCoverage", () => {
     mocks.fetchWithResilience.mockResolvedValue(
       answer(await tile(true), "image/png"),
     );
-    expect(await customImageryCoverage(51.0504, 13.7373)).toBe("blank");
+    expect(await customImageryCoverage(39.9612, -82.9988)).toBe("blank");
     expect([...mocks.ttl.values()]).toEqual([24 * HOUR]);
   });
 
   it("asks again soon after an error instead of trusting it for a day", async () => {
     mocks.fetchWithResilience.mockRejectedValue(new Error("offline"));
-    expect(await customImageryCoverage(51.0504, 13.7373)).toBe("unreachable");
+    expect(await customImageryCoverage(39.9612, -82.9988)).toBe("unreachable");
     mocks.fetchWithResilience.mockResolvedValue(
       new Response("no", { status: 401 }),
     );
-    expect(await customImageryCoverage(48.137, 11.575)).toBe("http-error");
+    expect(await customImageryCoverage(41.8781, -87.6298)).toBe("http-error");
     expect([...mocks.ttl.values()]).toEqual([5 * 60 * 1000, 5 * 60 * 1000]);
   });
 
   it("does not fetch without a usable template", async () => {
     mocks.getSettings.mockReturnValue({});
-    expect(await customImageryCoverage(51.0504, 13.7373)).toBe("unreachable");
+    expect(await customImageryCoverage(39.9612, -82.9988)).toBe("unreachable");
     expect(mocks.fetchWithResilience).not.toHaveBeenCalled();
   });
 });

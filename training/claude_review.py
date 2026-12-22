@@ -16,10 +16,9 @@ Sheets: data/claude/sheets/<batch>_NNN.png, 20 crops each (11.2 m around the
 box, the box drawn in magenta), index in <batch>.json. Answers:
 data/claude/answers/<batch>_NNN.txt, one line per crop: `<n> car|large|no|unsure`.
 
-The images leave this machine when Claude reads them (open state orthophotos
-of OSM dealership sites). Answers are hints in review.py; with `apply --auto`
-they also decide the questions where Claude was reliable on your validation
-sites (see training/README.md, "Claude as second reviewer").
+The images leave this machine when Claude reads them (aerial images of stores).
+Answers are hints in the studio; with `apply --auto` they also decide the questions
+where Claude was reliable (see auto_decision).
 """
 
 from __future__ import annotations
@@ -136,11 +135,12 @@ def cmd_apply(args) -> None:
 def auto_decision(box: dict) -> str | None:
     """Which Claude answers may decide a question without you.
 
-    Measured on 200 random questions of the 11 validation sites (2026-11-13,
-    training/README.md): Claude's "no" on a weak candidate matched your labels
+    Measured on 200 random questions from 11 validation sites of vehicle lots in
+    Germany (0.1 to 0.2 m per pixel, 2026-11-13), not yet on US store lots (`score
+    --eval`): Claude's "no" on a weak candidate matched the labels
     59 of 61 times. Its "no" on a check box (16 of 21) and its "vehicle"
     answers (17 of 46; partly vehicles missing from the labels) are not
-    reliable enough to skip you, so they stay hints in review.py.
+    reliable enough to skip you, so they stay hints in the studio.
     """
     if box.get("claude") == "no" and box["bucket"] == "candidate":
         return "no"

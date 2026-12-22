@@ -19,7 +19,6 @@ export function aiLogFileName(
  */
 export const AI_LOG_CSV_COLUMNS = [
   "id",
-  "kind",
   "at",
   "feature",
   "provider",
@@ -31,13 +30,11 @@ export const AI_LOG_CSV_COLUMNS = [
   "durationMs",
   "requestChars",
   "responseChars",
-  "imageCount",
   "inputTokens",
   "outputTokens",
   "cachedInputTokens",
   "promptId",
   "promptHash",
-  "siteId",
   "error",
   "request",
   "response",
@@ -79,10 +76,10 @@ export function aiLogJson(
 ): string {
   return JSON.stringify(
     {
-      kind: "dealership-risk-mapping/ai-record-book",
+      kind: "grocery-lot-occupancy/ai-record-book",
       exportedAt: now.toISOString(),
       appVersion,
-      note: "Requests this installation sent to AI providers. Texts longer than the stored limit are cut and marked; images are counted, not stored.",
+      note: "Requests this installation sent to AI providers. Texts longer than the stored limit are cut and marked.",
       entries,
     },
     null,
@@ -93,7 +90,7 @@ export function aiLogJson(
 /**
  * Asks for a target file and writes the AI record book there, as JSON or
  * as CSV. The file holds the stored requests and answers, so it can contain
- * portfolio data: it is written only where the user chooses and never sent
+ * watchlist data: it is written only where the user chooses and never sent
  * anywhere.
  */
 export async function exportAiLog(

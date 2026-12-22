@@ -1,28 +1,18 @@
-import { join } from "path";
 import { app, BrowserWindow, dialog, session } from "electron";
 import { IPC } from "@shared/ipc-channels";
-import { rendererFlushed } from "../../close-flush";
 import { closeDb } from "../../db/database";
 import {
   createBackup,
   requestRestore,
 } from "../../services/core/backup.service";
+import { answerProxyAuth } from "../../services/core/proxy-auth.service";
 import { scheduleDataReset } from "../../services/core/data-reset.service";
-import {
-  checkDealerDirectoryUpdate,
-  dealerDirectoryStatus,
-} from "../../services/search/dealer-directory.service";
-import {
-  isModelAvailable,
-  modelsDir,
-} from "../../services/imagery/detection.service";
+import { installedModel } from "../../services/imagery/detection.service";
+import { modelsDir } from "../../services/imagery/detection/model-files";
 import { exportDiagnostics } from "../../services/core/diagnostics.service";
 import { rememberExport } from "../../services/io/exported-files";
 import { clearGeocodingCache } from "../../services/search/geocoding.service";
-import {
-  MODEL_DOWNLOAD_URL,
-  MODEL_INSTALL_FILENAME,
-} from "../../services/imagery/model.service";
+import { MODEL_RELEASE } from "@shared/model-release";
 import { getPolicyStatus } from "../../services/core/policy.service";
 import { getSettings } from "../../services/core/settings.service";
 import {
@@ -34,25 +24,23 @@ import {
 import { handle, mainWindow } from "../handle";
 
 /**
- * The app itself: detection model status, dealer directory, updates, the
- * close flush, diagnostics, data reset, policy, backup and caches.
+ * The app itself: detection model status, updates, diagnostics, data reset,
+ * policy, backup and caches.
  */
 export function registerAppHandlers(): void {
-  handle(IPC.modelStatus, () => ({
-    available: isModelAvailable(),
-    installDir: join(modelsDir(), MODEL_INSTALL_FILENAME),
-    downloadConfigured: MODEL_DOWNLOAD_URL.length > 0,
-  }));
-
-  handle(IPC.dealerDirectoryStatus, () => dealerDirectoryStatus());
-  handle(IPC.dealerDirectoryUpdate, () => checkDealerDirectoryUpdate());
+  handle(IPC.modelStatus, () => {
+    const model = installedModel();
+    return {
+      available: model != null,
+      name: model?.name ?? null,
+      isReleaseModel: model?.isReleaseModel ?? false,
+      installDir: modelsDir(),
+      downloadConfigured: MODEL_RELEASE.url.length > 0,
+    };
+  });
 
   handle(IPC.updateStatus, () => getUpdateStatus());
   handle(IPC.updateCheck, () => checkForUpdates());
-  handle(IPC.appFlushDone, () => {
-    rendererFlushed();
-    return { ok: true };
-  });
   handle(IPC.updateDownload, () => downloadUpdate());
   handle(IPC.updateInstall, () => ({ ok: installUpdate() }));
 
@@ -84,25 +72,29 @@ export function registerAppHandlers(): void {
   // The main process asks once more in a native dialog (backup.service.ts).
   handle(IPC.backupRestore, () => requestRestore(mainWindow()));
   handle(IPC.geocodingCacheClear, () => ({ removed: clearGeocodingCache() }));
+  // An unknown or late id answers nothing (proxy-auth.service.ts).
+  handle(IPC.proxyAuthAnswer, ({ id, answer }) => ({
+    ok: answerProxyAuth(id, answer),
+  }));
 }
 
 const DATA_RESET_TEXT = {
   de: {
     message: "Alle lokalen Daten löschen?",
     detail:
-      "Portfolios, Chats, Dashboards, Einstellungen, gespeicherte API-Schlüssel, Caches und Protokolle werden gelöscht, die App startet neu. Das lässt sich nicht rückgängig machen.",
+      "Watchlists, gezählte Bilder, Kursreihen, Gespräche, Einstellungen, gespeicherte API-Schlüssel, Caches und Protokolle werden gelöscht, die App startet neu. Auch das Studienprotokoll geht verloren: Danach weiß niemand mehr, welcher Prüfzeitraum schon geöffnet war. Das lässt sich nicht rückgängig machen.",
     buttons: ["Abbrechen", "Alles löschen"],
   },
   en: {
     message: "Delete all local data?",
     detail:
-      "Portfolios, chats, dashboards, settings, saved API keys, caches and logs are deleted and the app restarts. This cannot be undone.",
+      "Watchlists, counted images, price series, conversations, settings, saved API keys, caches and logs are deleted and the app restarts. The study record goes too: nothing will show afterwards which held-out periods were already opened. This cannot be undone.",
     buttons: ["Cancel", "Delete everything"],
   },
   fr: {
     message: "Supprimer toutes les données locales ?",
     detail:
-      "Les portefeuilles, conversations, tableaux de bord, paramètres, clés API enregistrées, caches et journaux sont supprimés et l’application redémarre. Action irréversible.",
+      "Les listes de suivi, images comptées, séries de cours, conversations, paramètres, clés API enregistrées, caches et journaux sont supprimés et l’application redémarre. Le journal de l’étude disparaît aussi : plus rien n’indiquera quelles périodes réservées ont déjà été ouvertes. Action irréversible.",
     buttons: ["Annuler", "Tout supprimer"],
   },
 } as const;

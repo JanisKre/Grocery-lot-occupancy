@@ -34,7 +34,7 @@ export function validateLlmBaseUrl(
     return { ok: false, problem: "credentials" };
   if (provider === "local" && !LOOPBACK_HOSTS.has(url.hostname))
     return { ok: false, problem: "not-local" };
-  // The key and the portfolio data travel encrypted, except on this computer.
+  // The key and the watchlist data travel encrypted, except on this computer.
   if (url.protocol === "http:" && !LOOPBACK_HOSTS.has(url.hostname))
     return { ok: false, problem: "insecure" };
   return { ok: true, url: trimmed };

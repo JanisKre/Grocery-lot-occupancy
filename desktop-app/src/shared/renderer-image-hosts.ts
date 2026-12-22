@@ -1,6 +1,3 @@
-import { STATE_CADASTRE_SERVICES } from "./cadastre-sources";
-import { STATE_DOP_SERVICES } from "./imagery-sources";
-import { STATE_DOP_ARCHIVES } from "./state-dop-archive";
 import { WAYBACK_HOST } from "./imagery-wayback";
 import { isUsableTileTemplate } from "./tile-template";
 
@@ -10,15 +7,13 @@ import { isUsableTileTemplate } from "./tile-template";
  * own tile server; on its own that would let injected markup send data
  * anywhere as an image URL. The main process therefore lets a window
  * request through only to these hosts (`session.webRequest` in index.ts):
- * the basemaps, the state orthophoto services and archives, the cadastre
- * services, the Esri Wayback archive and the user's own tile template.
+ * the basemaps, the Esri Wayback archive and the user's own tile template.
  */
 
-/** Basemap tile servers (renderer `basemapTiles.ts`), matched exactly. */
+/** Basemap tile servers (renderer `components/map/baseLayers.ts`), matched exactly. */
 export const BASEMAP_IMAGE_HOSTS = [
   "server.arcgisonline.com",
   "services.arcgisonline.com",
-  "sgx.geodatenzentrum.de",
   WAYBACK_HOST,
 ] as const;
 
@@ -28,19 +23,6 @@ export const BASEMAP_IMAGE_HOST_SUFFIXES = [
   "tile.opentopomap.org",
 ] as const;
 
-/** Every string under a `url` key, however deeply nested (service variants). */
-function urlsIn(value: unknown, out: string[] = []): string[] {
-  if (Array.isArray(value)) {
-    for (const item of value) urlsIn(item, out);
-  } else if (value && typeof value === "object") {
-    for (const [key, entry] of Object.entries(value)) {
-      if (key === "url" && typeof entry === "string") out.push(entry);
-      else urlsIn(entry, out);
-    }
-  }
-  return out;
-}
-
 function hostOf(rawUrl: string): string | null {
   try {
     return new URL(rawUrl).hostname.toLowerCase();
@@ -49,15 +31,7 @@ function hostOf(rawUrl: string): string | null {
   }
 }
 
-/** The fixed part of the list; computed once. */
-const STATIC_HOSTS: ReadonlySet<string> = new Set(
-  [
-    ...BASEMAP_IMAGE_HOSTS,
-    ...urlsIn(STATE_DOP_SERVICES).map(hostOf),
-    ...urlsIn(STATE_DOP_ARCHIVES).map(hostOf),
-    ...urlsIn(STATE_CADASTRE_SERVICES).map(hostOf),
-  ].filter((host): host is string => host != null),
-);
+const STATIC_HOSTS: ReadonlySet<string> = new Set(BASEMAP_IMAGE_HOSTS);
 
 /** The host of the user's own tile template, if it is a usable one. */
 export function customTemplateHost(template: unknown): string | null {

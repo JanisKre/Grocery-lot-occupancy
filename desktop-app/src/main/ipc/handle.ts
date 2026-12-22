@@ -1,5 +1,6 @@
 import { app, BrowserWindow, ipcMain } from "electron";
 import { z } from "zod";
+import { appError } from "@shared/errors";
 import {
   ipcRequest,
   ipcResponse,
@@ -38,6 +39,16 @@ export function setMainWindowProvider(provider: MainWindowProvider): void {
 /** The app's main window, if it is open. */
 export function mainWindow(): BrowserWindow | null {
   return mainWindowProvider();
+}
+
+/** Sends the window a message of its own, checked against its schema. */
+export function push<T>(channel: string, schema: z.ZodType<T>, data: T): void {
+  const window = mainWindow();
+  if (!window || window.isDestroyed() || window.webContents.isDestroyed())
+    return;
+  const checked = schema.safeParse(data);
+  if (checked.success) window.webContents.send(channel, checked.data);
+  else console.error(`Message on ${channel} does not match its schema`);
 }
 
 /**
@@ -95,11 +106,20 @@ export function checkIpcResponse(
 /**
  * Response checks run in development builds and in tests, not in a
  * packaged build: they would parse every response a second time (whole
- * portfolios, detection boxes) for a check that only logs, and the types
+ * watchlists, detection boxes) for a check that only logs, and the types
  * already hold the shape. Tests and daily development surface a drift.
  */
 function shouldCheckResponses(): boolean {
   return !app.isPackaged;
+}
+
+/** One readable line; Zod's own message is the JSON of every issue. */
+function invalidRequest({ issues: [issue] }: z.ZodError): Error {
+  const where = issue.path.map(String).join(".");
+  return appError(
+    "REQUEST_INVALID",
+    `${where ? `${where}: ` : ""}${issue.message}`,
+  );
 }
 
 export function handle<K extends InvokeChannel>(
@@ -109,7 +129,9 @@ export function handle<K extends InvokeChannel>(
   const schema = requestSchemas[channel];
   ipcMain.handle(channel, async (event, rawInput) => {
     if (!isTrustedSender(event)) throw new Error("Rejected IPC sender");
-    const parsed = schema.parse(rawInput);
+    const checked = schema.safeParse(rawInput);
+    if (!checked.success) throw invalidRequest(checked.error);
+    const parsed = checked.data;
     // AI requests made while handling this call are filed under the channel.
     const result = await withAiFeature(channel, () => fn(parsed));
     if (shouldCheckResponses()) checkIpcResponse(channel, result);

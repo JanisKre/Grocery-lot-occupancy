@@ -1,8 +1,9 @@
 name: Publish model to Hugging Face
 
 # Mirrors a model release that already exists on GitHub (tag model-*) to the
-# Hugging Face Hub. The GitHub release stays the source the app downloads from;
-# the Hub copy is for people who want the weights, the card and the evaluation.
+# Hugging Face Hub, with its card and evaluation. The app downloads the
+# address pinned in desktop-app/src/shared/model-release.json, which may be
+# either of the two.
 #
 # Runs only by hand, only from main, and only for a release whose
 # hub-bundle.tar.gz passes training/hub_publish.py verify (checksums, gates,
@@ -19,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "GitHub release tag to mirror (model-dealer-vehicles-...)"
+        description: "GitHub release tag to mirror (model-lot-vehicles-...)"
         required: true
         type: string
 
@@ -61,7 +62,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/release"
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release" \
-            --pattern hub-bundle.tar.gz --pattern dealer_vehicles.onnx --pattern dealer_vehicles.json
+            --pattern hub-bundle.tar.gz --pattern lot_vehicles.onnx --pattern lot_vehicles.json
 
       # The Python the lock was compiled for: the runner image's own Python
       # changes with the image.
@@ -85,7 +86,7 @@ jobs:
           "$py" training/hub_publish.py verify "$RUNNER_TEMP/hub"
           "$py" training/hub_publish.py smoke "$RUNNER_TEMP/hub"
           # The Hub copy must be byte-identical to what the app downloads.
-          for f in dealer_vehicles.onnx dealer_vehicles.json; do
+          for f in lot_vehicles.onnx lot_vehicles.json; do
             cmp "$RUNNER_TEMP/release/$f" "$RUNNER_TEMP/hub/$f" || { echo "::error::$f differs between the release and the hub bundle"; exit 1; }
           done
 

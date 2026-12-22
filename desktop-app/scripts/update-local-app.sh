@@ -134,7 +134,7 @@ rm -f "$build_log"
 restore_kept
 
 start_app() {
-  local log="${TMPDIR:-/tmp}/dealership-risk-local-app.log"
+  local log="${TMPDIR:-/tmp}/grocery-lot-occupancy-local-app.log"
   # ELECTRON_RUN_AS_NODE is set when this runs inside another Electron app
   # (for example a coding agent); the app would then start as plain Node.
   # Same as `electron-vite preview --skipBuild`, without a wrapper process.

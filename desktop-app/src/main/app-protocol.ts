@@ -37,7 +37,10 @@ export function isAppRendererUrl(
   }
 }
 
-/** Same policy as the meta tag in index.html, which still covers dev runs. */
+/**
+ * Same policy as the meta tag in index.html, which still covers dev runs. The
+ * browser takes `frame-ancestors` from a header only.
+ */
 export const RENDERER_CSP = [
   "default-src 'self'",
   "base-uri 'self'",

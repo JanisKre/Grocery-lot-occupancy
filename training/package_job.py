@@ -6,9 +6,9 @@
     python package_job.py import results-2026-12.tar.gz             # runs/cand-2026-12-s* with passports
 
 What leaves the machine: the train and validation tiles and labels of the current
-dataset (open state orthophotos of OSM dealership sites; tile names carry state and
-OSM id), the start weights and the training code. Never the test sites, never
-data/raw, sites.csv, the app database, app-harvested sites or any key. The package
+dataset (tile names carry state and OSM id) with their rows of tile_meta.csv, the
+start weights and the training code. Never the test sites, data/raw, sites.csv, the
+app database or any key. The package
 lists every file in MANIFEST.txt; `pack` prints its size first. Delete the copy on
 the rented machine afterwards.
 
@@ -20,6 +20,7 @@ what only this machine knows: the label snapshot, the code commit and the split 
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import shutil
 import tarfile
@@ -28,11 +29,11 @@ from pathlib import Path
 
 import passport
 import snapshot
-from common import DATA, EXPORT, ROOT, RUNS, VAL_SITES, find_base_weights, sha256_file, write_json_atomic
+from common import DATA, EXPORT, META_COLUMNS, ROOT, RUNS, VAL_SITES, find_base_weights, sha256_file, site_imagery, site_of, write_json_atomic
 
 CODE = [
     "common.py", "train.py", "train_candidates.py", "evaluate.py", "stats.py", "test_ledger.py",
-    "passport.py", "snapshot.py", "licences.py", "fetch_tiles.py", "requirements.txt",
+    "passport.py", "snapshot.py", "licences.py", "requirements.txt",
 ]
 RUN_SH = """#!/usr/bin/env bash
 # Training job for a rented GPU. Creates a venv, trains the seeds, packs the runs.
@@ -72,6 +73,11 @@ def cmd_pack(args) -> None:
                 src = dataset / kind / split
                 if src.exists():
                     shutil.copytree(src, root / "data" / "dataset" / kind / split, ignore=shutil.ignore_patterns("*.npy", "*.cache"))
+        sites = {site_of(p) for p in (root / "data" / "dataset" / "images").rglob("*.jpg")}
+        with (root / "data" / "tile_meta.csv").open("w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=META_COLUMNS)  # native resolution and data source of the packed sites
+            w.writeheader()
+            w.writerows(row for site, row in sorted(site_imagery().items()) if site in sites)
         shutil.copy2(weights, root / "data" / weights.name)
         extra = f" --epochs {args.epochs}" if args.epochs else ""
         script = RUN_SH.format(tag=args.tag, seeds=" ".join(map(str, args.seeds)), weights=weights.name, imgsz=args.imgsz, extra=extra)

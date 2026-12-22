@@ -19,14 +19,13 @@ import { fmt } from "@studio/numbers";
 /** Biggest file the studio accepts (studio.py MAX_BODY, with room for JSON escaping). */
 const MAX_BYTES = 1_800_000;
 const COUNT = { min: 5, max: 2000 } as const;
-/** The columns select_sites.py reads (studio.py DEALER_COLUMNS). */
-const COLUMNS =
-  "ID, OSM ID, Latitude, Longitude, Federal State, Dealership Name, City";
+/** The columns select_sites.py reads (its first layout, that of datasets/data/). */
+const COLUMNS = "ticker, banner, name, kind, state, lat, lon, osm_type, osm_id";
 
 /**
- * A fresh clone's first step: upload a dealer CSV (for example from
- * datasets/data/ in this repository); select_sites.py then writes data/sites.csv
- * as a job. Only the file's content is sent, never a path.
+ * A fresh clone's first step: select_sites.py picks stores from the list in
+ * datasets/data/ (or from an uploaded one) and writes data/sites.csv as a job.
+ * Of an upload only the file's content is sent, never a path.
  */
 export function SitesDialog({
   open,
@@ -50,12 +49,11 @@ export function SitesDialog({
   const tooBig = Boolean(file && file.size > MAX_BYTES);
 
   const start = async (): Promise<void> => {
-    if (!file) return;
     setBusy(true);
     try {
-      const { rows } = await api.uploadDealers(await file.text());
-      await api.run("sites", { count: n });
-      toast.success(t("sites.started", { count: rows }));
+      if (file) await api.uploadStores(await file.text());
+      await api.run("sites", { count: n, uploaded: file !== null });
+      toast.success(t("sites.started"));
       onOpenChange(false);
       onStarted();
     } catch (e) {
@@ -114,8 +112,7 @@ export function SitesDialog({
             {t("common.cancel")}
           </Button>
           <Button
-            disabled={busy || !file || !countOk || tooBig}
-            title={!file ? t("sites.chooseFile") : undefined}
+            disabled={busy || !countOk || tooBig}
             onClick={() => void start()}
           >
             {t("sites.submit")}

@@ -1,6 +1,11 @@
 import type { ReactElement } from "react";
 import { I18nextProvider } from "react-i18next";
-import { cleanup, render, type RenderResult } from "@testing-library/react";
+import {
+  cleanup,
+  configure,
+  render,
+  type RenderResult,
+} from "@testing-library/react";
 import { afterEach, vi } from "vitest";
 import i18n from "@renderer/i18n";
 import { TooltipProvider } from "@renderer/components/ui/tooltip";
@@ -8,12 +13,12 @@ import { TooltipProvider } from "@renderer/components/ui/tooltip";
 /**
  * Shared helper for component tests (jsdom, opt in per file with
  * `// @vitest-environment jsdom`). Renders a component with the app's
- * German i18n and the tooltip provider, and installs a fake preload.
+ * English i18n and the tooltip provider, and installs a fake preload.
  */
 
 /** The preload API as the renderer sees it (declared in preload/index.d.ts). */
-type DrmApi = Window["api"];
-type FakeApi = Record<keyof DrmApi, ReturnType<typeof vi.fn>>;
+type PreloadApi = Window["api"];
+type FakeApi = Record<keyof PreloadApi, ReturnType<typeof vi.fn>>;
 
 /**
  * A fake `window.api`: every preload method exists as a `vi.fn()` that
@@ -21,7 +26,7 @@ type FakeApi = Record<keyof DrmApi, ReturnType<typeof vi.fn>>;
  * Using a method nobody faked does not throw, so a component under test
  * never fails on an unrelated startup call.
  */
-export function installFakeApi(overrides: Partial<DrmApi> = {}): FakeApi {
+export function installFakeApi(overrides: Partial<PreloadApi> = {}): FakeApi {
   const methods = new Map<PropertyKey, ReturnType<typeof vi.fn>>();
   for (const [key, value] of Object.entries(overrides) as [string, unknown][]) {
     methods.set(
@@ -91,18 +96,18 @@ function installBrowserPolyfills(): void {
 }
 installBrowserPolyfills();
 
-// Vitest runs without globals, so Testing Library cannot clean up by itself.
-afterEach(() => cleanup());
+// The analysis is computed for real; a busy machine needs more than a second.
+configure({ asyncUtilTimeout: 4_000 });
 
 // Vitest runs without globals, so Testing Library cannot clean up by itself.
 afterEach(() => cleanup());
 
 export function renderWithProviders(
   ui: ReactElement,
-  options: { api?: Partial<DrmApi> } = {},
+  options: { api?: Partial<PreloadApi> } = {},
 ): RenderResult & { api: FakeApi } {
   const api = installFakeApi(options.api);
-  void i18n.changeLanguage("de");
+  void i18n.changeLanguage("en");
   const result = render(
     <I18nextProvider i18n={i18n}>
       <TooltipProvider>{ui}</TooltipProvider>

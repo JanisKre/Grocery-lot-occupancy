@@ -7,7 +7,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("electron", () => ({ app: {} }));
+
 import {
   applyPendingDataReset,
   dataResetTargets,
@@ -18,20 +21,20 @@ import {
 
 const dirs: string[] = [];
 function userData(): string {
-  const dir = mkdtempSync(join(tmpdir(), "drm-reset-"));
+  const dir = mkdtempSync(join(tmpdir(), "glo-reset-"));
   dirs.push(dir);
   for (const file of [
-    "dealership-risk.db",
-    "dealership-risk.db-wal",
-    "dealership-risk.db-shm",
-    "dealership-risk.db.backup-2026-11-01T10-00-00-000Z",
-    "dealership-risk-cache.db",
-    "dealership-risk-cache.db-wal",
+    "lot-occupancy.db",
+    "lot-occupancy.db-wal",
+    "lot-occupancy.db-shm",
+    "lot-occupancy.db.backup-2026-11-01T10-00-00-000Z",
+    "lot-occupancy-cache.db",
+    "lot-occupancy-cache.db-wal",
     "Preferences",
   ]) {
     writeFileSync(join(dir, file), "x");
   }
-  for (const folder of ["hail-zones", "logs", "models", "Local Storage"]) {
+  for (const folder of ["logs", "models", "Local Storage"]) {
     mkdirSync(join(dir, folder));
     writeFileSync(join(dir, folder, "file"), "x");
   }
@@ -47,7 +50,7 @@ describe("data reset", () => {
   it("does nothing unless a reset was scheduled", () => {
     const dir = userData();
     expect(applyPendingDataReset(dir)).toEqual({ applied: false, failed: [] });
-    expect(existsSync(join(dir, "dealership-risk.db"))).toBe(true);
+    expect(existsSync(join(dir, "lot-occupancy.db"))).toBe(true);
   });
 
   it("removes the database, its backups, caches and logs but keeps the model", () => {
@@ -58,13 +61,12 @@ describe("data reset", () => {
     expect(applyPendingDataReset(dir)).toEqual({ applied: true, failed: [] });
 
     for (const gone of [
-      "dealership-risk.db",
-      "dealership-risk.db-wal",
-      "dealership-risk.db-shm",
-      "dealership-risk.db.backup-2026-11-01T10-00-00-000Z",
-      "dealership-risk-cache.db",
-      "dealership-risk-cache.db-wal",
-      "hail-zones",
+      "lot-occupancy.db",
+      "lot-occupancy.db-wal",
+      "lot-occupancy.db-shm",
+      "lot-occupancy.db.backup-2026-11-01T10-00-00-000Z",
+      "lot-occupancy-cache.db",
+      "lot-occupancy-cache.db-wal",
       "logs",
       RESET_MARKER_FILE,
     ]) {
@@ -81,14 +83,13 @@ describe("data reset", () => {
       path.slice(dir.length + 1),
     );
     expect(names.sort()).toEqual([
-      "dealership-risk-cache.db",
-      "dealership-risk-cache.db-wal",
-      "dealership-risk.db",
-      "dealership-risk.db-shm",
-      "dealership-risk.db-wal",
-      "dealership-risk.db.backup-2026-11-01T10-00-00-000Z",
-      "hail-zones",
       "logs",
+      "lot-occupancy-cache.db",
+      "lot-occupancy-cache.db-wal",
+      "lot-occupancy.db",
+      "lot-occupancy.db-shm",
+      "lot-occupancy.db-wal",
+      "lot-occupancy.db.backup-2026-11-01T10-00-00-000Z",
     ]);
   });
 });

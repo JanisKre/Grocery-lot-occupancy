@@ -5,8 +5,7 @@ import {
   buildWaybackTilemapUrl,
   buildWaybackTileUrl,
   byCaptureDate,
-  countedWaybackVersion,
-  mergeSiteTimelines,
+  mergeZoomTimelines,
   ImageryTimelineSchema,
   isSameImage,
   parseWaybackConfig,
@@ -184,9 +183,9 @@ describe("waybackMetadataLayerForZoom", () => {
             attributes: {
               SRC_DATE: "20200701",
               SRC_RES: "0.2",
-              SRC_DESC: "Land Sachsen",
-              NICE_NAME: "Dresden2020",
-              NICE_DESC: "GeoSN",
+              SRC_DESC: "City of Dayton",
+              NICE_NAME: "Dayton2020",
+              NICE_DESC: "OGRIP",
               MinMapLevel: "20",
               MaxMapLevel: "20",
               ReleaseName: "Maps 2022.R03",
@@ -200,8 +199,8 @@ describe("waybackMetadataLayerForZoom", () => {
     expect(meta).toMatchObject({
       available: true,
       capturedAt: "2020-07-01",
-      collection: "Dresden2020",
-      source: "GeoSN",
+      collection: "Dayton2020",
+      source: "OGRIP",
       resolutionM: 0.2,
     });
   });
@@ -214,6 +213,7 @@ function candidate(release: number, publishedAt: string): ImageryCandidate {
     label: `Esri Wayback ${publishedAt}`,
     capturedAt: "2024-01-01",
     dateSource: "esri-wayback-metadata",
+    publishedAt,
     resolutionM: 0.3,
     zoom: 19,
     attribution: "",
@@ -276,46 +276,6 @@ describe("isSameImage", () => {
     // An undated image matches nothing, not even itself.
     expect(isSameImage(shot(1, null), shot(1, null))).toBe(false);
   });
-
-  it("tells state orthophotos apart by flight year", () => {
-    const dop: ImageryCandidate = {
-      id: "dop:NW",
-      kind: "state-dop",
-      label: "DOP NRW",
-      capturedAt: "2024-05-01",
-      dateSource: "state-flight-index",
-      resolutionM: 0.1,
-      zoom: 20,
-      attribution: "",
-      state: "NW",
-    };
-    expect(isSameImage(dop, { ...dop })).toBe(true);
-    expect(
-      isSameImage(dop, { ...dop, vintage: 2021, capturedAt: "2021-05-01" }),
-    ).toBe(false);
-    expect(isSameImage(dop, live)).toBe(false);
-  });
-});
-
-describe("countedWaybackVersion", () => {
-  it("keeps only a version the user chose", () => {
-    const chosen = shot(22869, "2025-03-27");
-    const selection = {
-      mode: "auto" as const,
-      chosen,
-      candidates: [chosen],
-      toleranceDays: 183,
-      resolvedAt: "2026-11-22T00:00:00Z",
-    };
-    // With the zoom it was counted at, so a recount stays on that image.
-    expect(
-      countedWaybackVersion({ ...selection, reason: "pinned-version" }),
-    ).toEqual({ ...chosen.wayback, zoom: 19 });
-    expect(
-      countedWaybackVersion({ ...selection, reason: "newest" }),
-    ).toBeUndefined();
-    expect(countedWaybackVersion(undefined)).toBeUndefined();
-  });
 });
 
 describe("imagery:timeline IPC", () => {
@@ -344,7 +304,7 @@ describe("imagery:timeline IPC", () => {
   });
 });
 
-/** An archived image as Dresden showed it (November 2026). */
+/** An archived image as one US city showed it (November 2026). */
 function scene(
   release: number,
   publishedAt: string,
@@ -378,7 +338,7 @@ describe("byCaptureDate", () => {
   });
 });
 
-describe("mergeSiteTimelines", () => {
+describe("mergeZoomTimelines", () => {
   // z20 still holds the 2020 city aerial; the satellite scenes end at z19.
   const fine = {
     zoom: 20,
@@ -401,7 +361,7 @@ describe("mergeSiteTimelines", () => {
   };
 
   it("adds the scenes only the coarser zoom has and keeps each image once, at the finer zoom", () => {
-    const merged = mergeSiteTimelines(fine, coarse);
+    const merged = mergeZoomTimelines(fine, coarse);
     expect(merged.candidates.map((c) => [c.capturedAt, c.zoom])).toEqual([
       ["2026-03-18", 19],
       ["2025-02-04", 19],

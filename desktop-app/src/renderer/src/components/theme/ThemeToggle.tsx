@@ -9,25 +9,21 @@ import {
 } from "@renderer/components/ui/dropdown-menu";
 import { useTheme, type Theme } from "./ThemeProvider";
 
-/** Theme-Umschalter (light / dark / system) als Icon-Dropdown. */
+/** Light, dark or system, as an icon menu in the header. */
 export function ThemeToggle(): React.JSX.Element {
   const { t } = useTranslation();
   const { theme, resolvedTheme, setTheme } = useTheme();
 
   const options: Array<{ value: Theme; label: string; icon: typeof Sun }> = [
-    { value: "light", label: t("settings.appearance.light"), icon: Sun },
-    { value: "dark", label: t("settings.appearance.dark"), icon: Moon },
-    { value: "system", label: t("settings.appearance.system"), icon: Monitor },
+    { value: "light", label: t("theme.light"), icon: Sun },
+    { value: "dark", label: t("theme.dark"), icon: Moon },
+    { value: "system", label: t("theme.system"), icon: Monitor },
   ];
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t("settings.appearance.title")}
-        >
+        <Button variant="ghost" size="icon" aria-label={t("theme.title")}>
           {resolvedTheme === "dark" ? <Moon /> : <Sun />}
         </Button>
       </DropdownMenuTrigger>

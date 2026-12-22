@@ -2,9 +2,8 @@ import { useTranslation } from "react-i18next";
 import { Copy, Loader2, RotateCcw } from "lucide-react";
 import { notify } from "@renderer/lib/notify";
 import type { ChatMessage } from "@shared/types";
-import { stripLocationLinks } from "@renderer/lib/chatAssist";
 import { cn } from "@renderer/lib/utils";
-import { Markdown } from "@renderer/components/ai/Markdown";
+import { Markdown } from "@renderer/components/chat/Markdown";
 import { HintButton } from "@renderer/components/ui/hint-button";
 
 /**
@@ -17,15 +16,15 @@ export function MessageBubble({
   role,
   content,
   pending,
-  pendingLabel,
+  model,
   latest,
   onRegenerate,
 }: Readonly<{
   role: ChatMessage["role"];
   content: string;
   pending?: boolean;
-  /** Shown next to the spinner while an app action runs. */
-  pendingLabel?: string;
+  /** The model that wrote the answer. */
+  model?: string;
   /** Latest answer: its actions stay visible instead of hover-only. */
   latest?: boolean;
   onRegenerate?: () => void;
@@ -34,8 +33,7 @@ export function MessageBubble({
   const isUser = role === "user";
 
   async function copy(): Promise<void> {
-    // The displayed answer carries in-app location links; copy plain text.
-    await notify.copy(stripLocationLinks(content), t("chat.copied"));
+    await notify.copy(content, t("chat.copied"));
   }
 
   if (isUser) {
@@ -59,9 +57,7 @@ export function MessageBubble({
           className="flex items-center gap-2 text-muted-foreground"
         >
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-          {pendingLabel ?? (
-            <span className="sr-only">{t("common.loading")}</span>
-          )}
+          <span className="sr-only">{t("common.loading")}</span>
         </span>
       ) : (
         <Markdown text={content} />
@@ -97,6 +93,11 @@ export function MessageBubble({
             >
               <RotateCcw />
             </HintButton>
+          )}
+          {model && (
+            <span className="ml-1 truncate text-xs text-muted-foreground">
+              {model}
+            </span>
           )}
         </div>
       )}

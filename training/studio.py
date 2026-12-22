@@ -17,8 +17,10 @@ Local only: the server binds to 127.0.0.1, refuses other Host and Origin
 headers (DNS rebinding, cross-site requests) and needs a per-start token for
 every write. Commands are built from a fixed list; the browser sends a step
 name and options that are validated here, never a path or a command line.
-Nothing leaves the machine, except the one explicit "Startgewichte laden" step
-(Ultralytics' DOTA weights from GitHub) and Claude sheets you hand to Claude.
+Two steps go online: "Kacheln laden" (aerial images by coordinate from the USGS or
+your own tile source) and "Startgewichte laden" (Ultralytics' DOTA weights from
+GitHub). Labels, models and the store list never leave the machine; Claude sheets
+only when you hand them to Claude.
 
 Refusals are JSON {"error": <German text>, "code": <stable code>, "params": {...}};
 the codes are listed in MESSAGES, so the page can show them in its own language.
@@ -68,6 +70,7 @@ from common import (
     find_base_weights,
 )
 from review import Store, TileError, validate_boxes
+from select_sites import LAYOUTS, STORES_CSV, layout_of
 
 DIST = ROOT / "studio-dist"
 STUDIO = DATA / "studio"
@@ -78,18 +81,17 @@ EXPORTS_FILE = STUDIO / "exports.json"
 ROUNDS_FILE = STUDIO / "rounds.json"
 DESKTOP_APP = ROOT.parent / "desktop-app"
 RELEASE_PIN = ROOT.parent / "desktop-app" / "src" / "shared" / "model-release.json"
+REPOSITORY = "JanisKre/Grocery-lot-occupancy"  # where a pinned model release is uploaded
 AUTOLABEL = DATA / "autolabel"
 AUTOLABEL_AUDIT = DATA / "autolabel-audit"
 RAW = DATA / "raw"
-DEALERS_CSV = DATA / "dealers.csv"  # a dealer list uploaded in the studio; select_sites.py reads it
-MODEL_NAME = "dealer_vehicles"
+OWN_STORES_CSV = DATA / "stores.csv"  # a store list uploaded in the studio, instead of the one in datasets/data/
+MODEL_NAME = "lot_vehicles"
 MAX_BODY = 2_000_000
 # make_dataset.py refuses fewer finished sites; a round is refused before it starts.
 MIN_ROUND_SITES = 5
 # The start weights the studio can download for a fresh clone (Ultralytics release asset).
 DEFAULT_BASE = "yolo11s-obb.pt"
-# Columns select_sites.py reads from a dealer CSV (layout of datasets/data/ in this repository).
-DEALER_COLUMNS = ("ID", "OSM ID", "Latitude", "Longitude", "Federal State", "Dealership Name", "City")
 ASSET = re.compile(r"^/assets/[A-Za-z0-9._-]+\.(js|css|svg|woff2?)$")
 CONTENT_TYPES = {"js": "text/javascript", "css": "text/css", "svg": "image/svg+xml", "woff": "font/woff", "woff2": "font/woff2"}
 RUN_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
@@ -135,10 +137,10 @@ MESSAGES = {
     "base_unknown": "Unbekannte Startgewichte „{model}“.",
     "base_present": "Die Startgewichte {model} sind schon da.",
     "no_model": "Noch kein Modell: erst die Startgewichte laden oder ein Modell trainieren.",
-    "sites_csv_missing": "Es gibt noch keine Standortliste ({file}). Zuerst eine Händler-CSV hochladen.",
-    "dealers_csv_missing": "Zuerst eine Händler-CSV hochladen.",
-    "dealers_csv_invalid": "Das ist keine Händler-CSV: es fehlen die Spalten {missing}.",
-    "dealers_csv_empty": "Die Händler-CSV enthält keine Zeilen.",
+    "sites_csv_missing": "Es gibt noch keine Standortliste. Leg sie zuerst an.",
+    "stores_csv_missing": "Die Filialliste {file} fehlt.",
+    "stores_csv_invalid": "Das ist keine Filialliste: Es fehlen die Spalten {missing}.",
+    "stores_csv_empty": "Die Filialliste enthält keine Zeilen.",
     "file_too_large": "Die Datei ist zu groß (höchstens 2 MB).",
     "too_few_sites": "Eine Runde braucht mindestens {min} fertige Standorte, bisher sind es {finished}. Erst ganze Standorte fertig labeln.",
     "sandbox_harvest": "Im Sandbox-Modus aus: das würde die echte App-Datenbank lesen. Mit TRAINING_APP_MODELS_DIR geht es mit einer Kopie.",
@@ -166,7 +168,7 @@ STAGES = {
     "suggest": "Vorschläge berechnen",
     "claude_sheets": "Bögen erzeugen",
     "claude_apply": "Antworten übernehmen",
-    "harvest": "App-Korrekturen lesen",
+    "harvest": "Verzählte Filialen übernehmen",
     "dataset": "Datensatz bauen",
     "train": "Training",
     "evaluate": "Auswerten",
@@ -182,13 +184,13 @@ STAGES = {
 TITLES = {
     "unknown": "{step}",
     "sites": "Standortliste anlegen ({count} Standorte)",
-    "fetch": "Kacheln laden ({file})",
+    "fetch": "Kacheln laden",
     "base_weights": "Startgewichte laden ({model})",
     "autolabel": "Vorschläge mit {model}",
     "autolabel_audit": "Audit-Fragen mit {model}",
     "claude_sheets": "Claude-Bögen erzeugen",
     "claude_apply": "Claude-Antworten übernehmen",
-    "harvest": "Korrekturen aus der App lesen",
+    "harvest": "Verzählte Filialen aus der App übernehmen",
     "dataset": "Datensatz bauen",
     "dataset_pseudo": "Datensatz bauen mit Pseudo-Labels",
     "train": "Training {run} ({model}, {epochs} Epochen)",
@@ -330,10 +332,6 @@ def site_of(stem: str) -> str:
     return stem.split("__", 1)[0]
 
 
-def is_negative(site: str) -> bool:
-    return "neg" in site
-
-
 def open_questions(tile: dict) -> int:
     """Same rule as autolabel.open_questions (kept here so the studio starts without torch)."""
     return sum(
@@ -372,7 +370,6 @@ def sites_status() -> dict:
         "tiles": sum(len(v) for v in tiles.values()),
         "checkedTiles": checked,
         "perState": dict(sorted(per_state.items())),
-        "negatives": sum(1 for s in tiles if is_negative(s)),
     }
 
 
@@ -432,9 +429,8 @@ def dataset_status() -> dict:
         "trainSites": len(train_sites),
         "valSites": len({site_of(s) for s in val}),
         "degraded": sum(1 for s in train if s.endswith("__lr")),
-        "public": sum(1 for s in train if s.startswith("DLR-")),
         # Train sites you have not finished can only come from make_dataset.py --pseudo.
-        "pseudoSites": len({s for s in train_sites if not s.startswith("DLR-")} - finished_sites()),
+        "pseudoSites": len(train_sites - finished_sites()),
         "built": built,
     }
 
@@ -526,7 +522,7 @@ def model_files(folder: Path) -> dict | None:
 
 def models_status() -> dict:
     pin = read_json(RELEASE_PIN)
-    pin_files = {f["name"]: f["sha256"] for f in pin.get("files", [])} if isinstance(pin, dict) else {}
+    pinned = pin.get("manifest", {}) if isinstance(pin, dict) else {}
     installed = model_files(APP_MODELS_DIR)
     export = model_files(EXPORT)
     exports = read_json(EXPORTS_FILE, []) or []
@@ -543,11 +539,9 @@ def models_status() -> dict:
         "export": export,
         "backups": backups,
         "release": {
-            "tag": pin.get("tag") if isinstance(pin, dict) else None,
-            "onnxSha256": pin_files.get(f"{MODEL_NAME}.onnx"),
-            "manifestSha256": pin_files.get(f"{MODEL_NAME}.json"),
+            "version": pinned.get("version"),
+            "onnxSha256": pinned.get("sha256"),
             "file": str(RELEASE_PIN.relative_to(ROOT.parent)),
-            "repository": pin.get("repository") if isinstance(pin, dict) else None,
             # Why pinning is refused right now (None: allowed).
             "blocked": "sandbox_release" if SANDBOX else None,
         },
@@ -576,12 +570,11 @@ def status() -> dict:
             "answers": len(list((DATA / "claude" / "answers").glob("*.txt"))),
         },
         "appDb": APP_DB.exists(),
-        # Why "Korrekturen aus der App übernehmen" is refused right now (None: allowed).
+        # Why "Verzählte Filialen aus der App übernehmen" is refused right now (None: allowed).
         "harvestBlocked": harvest_blocked(),
         "sandbox": {"data": str(DATA), "appModels": str(APP_MODELS_DIR) if APP_MODELS_OVERRIDDEN else None} if SANDBOX else None,
         "minRoundSites": MIN_ROUND_SITES,
         "finishedSites": len(finished_sites()),
-        "dealersCsv": DEALERS_CSV.exists(),
         "defaultBase": DEFAULT_BASE,
     }
 
@@ -683,27 +676,27 @@ def build_job(step: str, opts: dict) -> dict:
     run = None
     title = job_title("unknown", step=step)
     if step == "sites":
-        if not DEALERS_CSV.exists():
-            raise ApiError("dealers_csv_missing")
+        stores = OWN_STORES_CSV if opt_bool(opts, "uploaded") else STORES_CSV
+        if not stores.exists():
+            raise ApiError("stores_csv_missing", file=stores.name)
         count = opt_int(opts, "count", 5, 2000, 80)
         # An existing list is extended, never replaced: replacing it would forget the sites
         # whose tiles and labels exist, and new sites could land on train, val or test sites.
         extend = ["--extend"] if (DATA / "sites.csv").exists() else []
-        stages = [stage("select_sites", py("select_sites.py", str(DEALERS_CSV), "--count", str(count), *extend))]
+        stages = [stage("select_sites", py("select_sites.py", str(stores), "--count", str(count), *extend))]
         title = job_title("sites", count=count)
     elif step == "fetch":
-        csv_name = "negatives.csv" if opt_bool(opts, "negatives") else "sites.csv"
-        if not (DATA / csv_name).exists():
-            raise ApiError("sites_csv_missing", file=csv_name)
-        stages = [stage("fetch", py("fetch_tiles.py", str(DATA / csv_name)))]
-        title = job_title("fetch", file=csv_name)
+        if not (DATA / "sites.csv").exists():
+            raise ApiError("sites_csv_missing")
+        stages = [stage("fetch", awake(py("fetch_tiles.py", str(DATA / "sites.csv"))))]
+        title = job_title("fetch")
     elif step == "base-weights":
         model = opts.get("model", DEFAULT_BASE)
         if model != DEFAULT_BASE:
             raise ApiError("base_unknown", model=str(model))
         if find_base_weights(model):
             raise ApiError("base_present", model=model)
-        # The only step that goes online (Ultralytics' GitHub release); YOLO_OFFLINE off for it.
+        # Goes online (Ultralytics' GitHub release), so YOLO_OFFLINE is off for it.
         stages = [stage("base_weights", [sys.executable, "-u", "-c", FETCH_WEIGHTS, str(WORK / model)], env={"YOLO_OFFLINE": "0"}, cwd=WORK)]
         title = job_title("base_weights", model=model)
     elif step == "autolabel":
@@ -734,7 +727,7 @@ def build_job(step: str, opts: dict) -> dict:
     elif step == "harvest":
         if (blocked := harvest_blocked()) is not None:
             raise ApiError(blocked, file=str(APP_DB))
-        stages = [stage("harvest", py("harvest_app.py", "sites"))]
+        stages = [stage("harvest", py("harvest_app.py"))]
         title = job_title("harvest")
     elif step == "dataset":
         args = []
@@ -814,24 +807,25 @@ def job_title(key: str, **params) -> dict:
     return {"title": TITLES[key].format(**params), "titleKey": key, "titleParams": params}
 
 
-# --- dealer list upload (a fresh clone's first step) ------------------------------------
+# --- a store list of your own, instead of the one in datasets/data/ ----------------------
 
 
-def save_dealers_csv(text: object) -> dict:
-    """Stores an uploaded dealer CSV as data/dealers.csv after checking it has the
+def save_stores_csv(text: object) -> dict:
+    """Stores an uploaded store list as data/stores.csv after checking it has the
     columns select_sites.py reads. Only the content is sent, never a path."""
     if not isinstance(text, str):
         raise ApiError("body_invalid")
-    rows = list(csv.DictReader(text.lstrip("﻿").splitlines()))
-    columns = set(rows[0].keys()) if rows else set(next(csv.reader(text.lstrip("﻿").splitlines()), []))
-    missing = [c for c in DEALER_COLUMNS if c not in columns]
-    if missing:
-        raise ApiError("dealers_csv_invalid", missing=", ".join(missing))
+    reader = csv.DictReader(text.lstrip("\ufeff").splitlines())
+    columns = reader.fieldnames or []
+    if layout_of(columns) is None:
+        missing = min(([c for c in layout if c not in columns] for layout in LAYOUTS), key=len)
+        raise ApiError("stores_csv_invalid", missing=", ".join(missing))
+    rows = sum(1 for _ in reader)
     if not rows:
-        raise ApiError("dealers_csv_empty")
+        raise ApiError("stores_csv_empty")
     DATA.mkdir(parents=True, exist_ok=True)
-    DEALERS_CSV.write_text(text, encoding="utf-8")
-    return {"rows": len(rows)}
+    OWN_STORES_CSV.write_text(text, encoding="utf-8")
+    return {"rows": rows}
 
 
 # --- rounds: label a batch, then retrain from the last round ---------------------------
@@ -1160,7 +1154,7 @@ def label_queue(mode: str) -> dict:
         site["tiles"].append({"stem": t["stem"], "done": t["done"], "questions": t["questions"]})
         site["done"] += t["done"]
         site["questions"] += t["questions"] if not t["done"] else 0
-    return {"mode": mode, "sites": list(sites.values()), "skipped": summary["skipped"], "classes": summary["classes"], "locked": labels_locked()}
+    return {"mode": mode, "sites": list(sites.values()), "classes": summary["classes"], "locked": labels_locked()}
 
 
 # --- release pin ----------------------------------------------------------------------
@@ -1186,13 +1180,12 @@ def pin_release(source: str) -> dict:
     tag = f"model-{MODEL_NAME.replace('_', '-')}-{files['version']}"
     if not TAG.fullmatch(tag):
         raise ApiError("release_tag_invalid", tag=tag)
-    pin["tag"] = tag
-    pin["files"] = [
-        {"name": f"{MODEL_NAME}.json", "sha256": files["manifestSha256"]},
-        {"name": f"{MODEL_NAME}.onnx", "sha256": files["sha256"]},
-    ]
+    pin = {
+        "url": f"https://github.com/{REPOSITORY}/releases/download/{tag}/{MODEL_NAME}.onnx",
+        "manifest": read_json(folder / f"{MODEL_NAME}.json"),
+    }
     RELEASE_PIN.write_text(json.dumps(pin, indent=2) + "\n")
-    return release_commands(folder, tag, pin.get("repository", ""))
+    return release_commands(folder, tag, REPOSITORY)
 
 
 def release_commands(folder: Path, tag: str, repository: str) -> dict:
@@ -1345,7 +1338,7 @@ def make_handler(port: int, token: str):
                 stop_job()
                 self.json({"ok": True})
             elif path == "/api/sites/upload":
-                self.json(save_dealers_csv(body.get("csv")))
+                self.json(save_stores_csv(body.get("csv")))
             elif path.startswith("/api/label/tile/"):
                 store = STORES[self.mode()]
                 stem = store.lookup(path.removeprefix("/api/label/tile/"))

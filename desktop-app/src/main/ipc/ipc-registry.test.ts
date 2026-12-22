@@ -32,8 +32,8 @@ vi.mock("electron", () => {
       get isPackaged() {
         return electron.packaged.value;
       },
-      getPath: () => "/tmp/dealership-risk-ipc-test",
-      getAppPath: () => "/tmp/dealership-risk-ipc-test",
+      getPath: () => "/tmp/glo-ipc-test",
+      getAppPath: () => "/tmp/glo-ipc-test",
       getVersion: () => "0.0.0-test",
       getLocale: () => "de",
       on: noop,
@@ -87,9 +87,12 @@ vi.mock("electron", () => {
 });
 
 const geocode = vi.hoisted(() => vi.fn());
-vi.mock("../services/search/geocoding.service", () => ({ geocode }));
+vi.mock("../services/search/geocoding.service", () => ({
+  geocode,
+  clearGeocodingCache: vi.fn(),
+}));
 
-import { IPC } from "@shared/ipc-channels";
+import { IPC, IPC_PUSH, IPC_STREAM } from "@shared/ipc-channels";
 import { ipcRequest, ipcResponse } from "@shared/ipc-schema";
 import { APP_ENTRY_URL } from "../app-protocol";
 import { checkIpcResponse, registerIpcHandlers } from "./index";
@@ -99,24 +102,11 @@ import { checkIpcResponse, registerIpcHandlers } from "./index";
  * on `<channel>:<streamId>`), their cancels, and pushes from main to the
  * renderer. Each is checked for its own direction below.
  */
-const RENDERER_TO_MAIN = [
-  IPC.llmStream,
-  `${IPC.llmStream}:cancel`,
-  IPC.modelDownload,
-  `${IPC.modelDownload}:cancel`,
-  IPC.ollamaPull,
-  IPC.ollamaPullCancel,
-  IPC.dealerDirectoryRefresh,
-  IPC.dealerDirectoryRefreshCancel,
-];
-const MAIN_TO_RENDERER = [
-  IPC.stockSeriesProgress,
-  IPC.analysisJobEvent,
-  IPC.updateChanged,
-  IPC.appFlushRequest,
-  IPC.agentCommand,
-  IPC.proxyAuthRequest,
-];
+const RENDERER_TO_MAIN = Object.values(IPC_STREAM).flatMap((channel) => [
+  channel,
+  `${channel}:cancel`,
+]);
+const MAIN_TO_RENDERER = Object.values(IPC_PUSH);
 
 const invokeChannels = Object.keys(ipcRequest).sort();
 
@@ -167,19 +157,8 @@ describe("IPC registry", () => {
     expect(Object.keys(ipcResponse).sort()).toEqual(invokeChannels);
   });
 
-  it("gives every IPC constant a schema or a known stream/push direction", () => {
-    const known = new Set([
-      ...invokeChannels,
-      ...RENDERER_TO_MAIN,
-      ...MAIN_TO_RENDERER,
-    ]);
-    const unknown = Object.values(IPC).filter(
-      (channel: string) => !known.has(channel),
-    );
-    expect(unknown).toEqual([]);
-    // And every schema has its constant.
-    const constants = new Set<string>(Object.values(IPC));
-    expect(invokeChannels.filter((c) => !constants.has(c))).toEqual([]);
+  it("has a constant for every invoke channel, and nothing else", () => {
+    expect(Object.values(IPC).sort()).toEqual(invokeChannels);
   });
 
   it("registers a main handler for every invoke channel, and nothing else", () => {
@@ -225,7 +204,7 @@ describe("IPC handler wrapper", () => {
     await expect(
       call(
         IPC.geocode,
-        { query: "Berlin" },
+        { query: "Mason, OH" },
         {
           sender: { window: electron.mainWindow, mainFrame: frame },
           senderFrame: frame,
@@ -235,7 +214,7 @@ describe("IPC handler wrapper", () => {
     await expect(
       call(
         IPC.geocode,
-        { query: "Berlin" },
+        { query: "Mason, OH" },
         {
           sender: { window: { id: 2 }, mainFrame: event.senderFrame },
           senderFrame: event.senderFrame,
@@ -251,19 +230,21 @@ describe("IPC handler wrapper", () => {
   });
 
   it("passes the parsed request on and returns a valid response unchanged", async () => {
-    const hits = [{ label: "Berlin", lat: 52.5, lon: 13.4 }];
+    const hits = [{ label: "Mason, OH", state: "OH", lat: 39.36, lon: -84.31 }];
     geocode.mockResolvedValueOnce(hits);
     const error = vi.spyOn(console, "error");
-    await expect(call(IPC.geocode, { query: "Berlin" })).resolves.toBe(hits);
-    expect(geocode).toHaveBeenCalledWith("Berlin", undefined);
+    await expect(call(IPC.geocode, { query: "Mason, OH" })).resolves.toBe(hits);
+    expect(geocode).toHaveBeenCalledWith("Mason, OH");
     expect(error).not.toHaveBeenCalled();
   });
 
   it("logs a response that does not match its schema, without failing the call", async () => {
-    const wrong = [{ label: "Berlin", lat: 952, lon: 13.4 }];
+    const wrong = [{ label: "Mason, OH", state: "OH", lat: 952, lon: -84.31 }];
     geocode.mockResolvedValueOnce(wrong);
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    await expect(call(IPC.geocode, { query: "Berlin" })).resolves.toBe(wrong);
+    await expect(call(IPC.geocode, { query: "Mason, OH" })).resolves.toBe(
+      wrong,
+    );
     expect(error).toHaveBeenCalledWith(
       "IPC response does not match its schema",
       expect.objectContaining({
@@ -276,15 +257,15 @@ describe("IPC handler wrapper", () => {
 
   it("does not check responses in a packaged build", async () => {
     electron.packaged.value = true;
-    geocode.mockResolvedValueOnce([{ label: "Berlin", lat: 952, lon: 0 }]);
+    geocode.mockResolvedValueOnce([{ label: "Mason, OH", lat: 952, lon: 0 }]);
     const error = vi.spyOn(console, "error");
-    await call(IPC.geocode, { query: "Berlin" });
+    await call(IPC.geocode, { query: "Mason, OH" });
     expect(error).not.toHaveBeenCalled();
   });
 
   it("checks a response against the schema of its channel", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(checkIpcResponse(IPC.decisionsSetKey, { ok: true })).toBe(true);
-    expect(checkIpcResponse(IPC.decisionsSetKey, { ok: "yes" })).toBe(false);
+    expect(checkIpcResponse(IPC.setLlmApiKey, { ok: true })).toBe(true);
+    expect(checkIpcResponse(IPC.setLlmApiKey, { ok: "yes" })).toBe(false);
   });
 });

@@ -14,21 +14,25 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("electron", () => ({ safeStorage: mocks.safeStorage }));
-vi.mock("../../db/database", () => ({ getDb: () => mocks.db }));
+vi.mock("electron", () => ({
+  app: { getLocale: () => "de-DE" },
+  safeStorage: mocks.safeStorage,
+}));
+vi.mock("../../db/database", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../db/database")>()),
+  getDb: () => mocks.db,
+}));
 
 import { setPolicyForTests } from "./policy.service";
 import { getSettings } from "./settings.service";
 import {
   KEYCHAIN_WEAK,
-  ensureGatewayToken,
-  getDecisionApiKey,
-  getLlmApiKey,
-  getNatCatApiKey,
   deleteLlmApiKey,
+  deletePriceApiKey,
+  getLlmApiKey,
+  getPriceApiKey,
   setLlmApiKey,
-  setMcpServerToken,
-  setNatCatApiKey,
+  setPriceApiKey,
   setSettings,
 } from "./settings.service";
 
@@ -80,58 +84,60 @@ describe("settings persistence", () => {
       "app.settings": JSON.stringify({
         language: "en",
         llm: { provider: "openai", model: "test-model" },
-        natCat: { provider: "screening" },
       }),
       "llm.apikey.openai": "enc",
-      "natcat.apikey.swissre-catnet": "enc",
+      "llm.apikey.openai.origin": "https://api.openai.com",
+      "prices.apikey.eodhd": "enc",
     });
 
     const settings = getSettings();
 
     expect(settings.llm?.hasApiKey).toBe(true);
-    expect(settings.natCat?.catnetHasApiKey).toBe(true);
+    expect(settings.hasPriceApiKey).toBe(true);
     expect(mocks.safeStorage.decryptString).not.toHaveBeenCalled();
   });
 
-  it("falls back to defaults when the settings JSON is damaged", () => {
+  it("takes the system's language when nothing or damaged settings are stored", () => {
     mocks.statement.get.mockReturnValueOnce({ value: "not-json" });
-
-    expect(getSettings()).toEqual({
+    expect(getSettings()).toMatchObject({
       language: "de",
-      boundaryEngine: "cascade",
+      imageryProvider: "esri",
     });
     expect(mocks.safeStorage.decryptString).not.toHaveBeenCalled();
   });
 
-  it("merges and persists validated settings", () => {
-    mocks.statement.get.mockReturnValueOnce({
-      value: JSON.stringify({ language: "en" }),
+  it("keeps what an update does not name, and null removes a value", () => {
+    const store = useStore({
+      "app.settings": settingsJson({
+        language: "fr",
+        setupCompleted: true,
+        overpassUrl: "https://osm.example/api/interpreter",
+      }),
     });
-
-    expect(setSettings({ language: "de" })).toEqual({
-      language: "de",
-      boundaryEngine: "cascade",
+    expect(setSettings({ overpassUrl: null })).toMatchObject({
+      language: "fr",
+      setupCompleted: true,
     });
-    expect(mocks.statement.run).toHaveBeenCalledWith(
-      "app.settings",
-      JSON.stringify({ language: "de", boundaryEngine: "cascade" }),
-    );
+    const stored = JSON.parse(store.get("app.settings")!) as object;
+    expect(stored).not.toHaveProperty("overpassUrl");
+    // Whether a key exists is computed, never stored.
+    expect(stored).not.toHaveProperty("hasPriceApiKey");
   });
 
   it("validates and normalizes a custom tile template before saving", () => {
     mocks.statement.get.mockReturnValue({ value: JSON.stringify({}) });
 
     expect(() =>
-      setSettings({ wmsTileUrl: "http://insecure.example.com/{z}/{x}/{y}" }),
+      setSettings({ customTileUrl: "http://insecure.example.com/{z}/{x}/{y}" }),
     ).toThrow(/not-https/);
     expect(() =>
-      setSettings({ wmsTileUrl: "https://{s}.example.com/{z}/{x}/{y}" }),
+      setSettings({ customTileUrl: "https://{s}.example.com/{z}/{x}/{y}" }),
     ).toThrow(/unknown-placeholder/);
     expect(mocks.statement.run).not.toHaveBeenCalled();
 
     expect(
-      setSettings({ wmsTileUrl: " https://t.example.com/{z}/{x}/{y}.png " })
-        .wmsTileUrl,
+      setSettings({ customTileUrl: " https://t.example.com/{z}/{x}/{y}.png " })
+        .customTileUrl,
     ).toBe("https://t.example.com/{z}/{x}/{y}.png");
     mocks.statement.get.mockReset();
   });
@@ -139,17 +145,17 @@ describe("settings persistence", () => {
   it("disconnects the custom tile source with an empty template", () => {
     mocks.statement.get.mockReturnValue({
       value: JSON.stringify({
-        satelliteProvider: "auto",
-        wmsTileUrl: "https://t.example.com/{z}/{x}/{y}.png",
+        imageryProvider: "custom",
+        customTileUrl: "https://t.example.com/{z}/{x}/{y}.png",
         customImagery: { name: "Own", resolutionM: 0.2 },
       }),
     });
 
-    const next = setSettings({ wmsTileUrl: "" });
-    expect(next.wmsTileUrl).toBeUndefined();
+    const next = setSettings({ customTileUrl: "" });
+    expect(next.customTileUrl).toBeUndefined();
     expect(next.customImagery).toBeUndefined();
     const saved = JSON.parse(mocks.statement.run.mock.calls[0][1] as string);
-    expect(saved).not.toHaveProperty("wmsTileUrl");
+    expect(saved).not.toHaveProperty("customTileUrl");
     expect(saved).not.toHaveProperty("customImagery");
     mocks.statement.get.mockReset();
   });
@@ -162,22 +168,11 @@ describe("settings persistence", () => {
       setSettings({ customImagery: { name: "x".repeat(81) } }),
     ).toThrow();
     expect(
-      setSettings({ customImagery: { name: " DOP ", resolutionM: 0.2 } })
+      setSettings({ customImagery: { name: " Ortho ", resolutionM: 0.2 } })
         .customImagery,
-    ).toEqual({ name: "DOP", resolutionM: 0.2 });
+    ).toEqual({ name: "Ortho", resolutionM: 0.2 });
     mocks.statement.get.mockReset();
   });
-
-  it.each(["legacy", "fused"])(
-    "migrates a stored %s boundary engine to the source cascade",
-    (engine) => {
-      mocks.statement.get.mockReturnValueOnce({
-        value: JSON.stringify({ language: "de", boundaryEngine: engine }),
-      });
-
-      expect(getSettings().boundaryEngine).toBe("cascade");
-    },
-  );
 
   it("reports key presence for the newly selected provider", () => {
     for (const name of [
@@ -187,89 +182,18 @@ describe("settings persistence", () => {
       "ANTHROPIC_AUTH_TOKEN",
     ])
       vi.stubEnv(name, "");
-    mocks.statement.get
-      .mockReturnValueOnce({
-        value: JSON.stringify({
-          language: "en",
-          llm: { provider: "openai", model: "gpt-4.1-mini" },
-        }),
-      })
-      // getSettings: an OpenAI key is stored
-      .mockReturnValueOnce({ present: 1 })
-      // setSettings: no Claude key is stored
-      .mockReturnValueOnce(undefined);
-
+    useStore({
+      "app.settings": settingsJson({
+        llm: { provider: "openai", model: "gpt-4.1-mini" },
+      }),
+      "llm.apikey.openai": "enc",
+      "llm.apikey.openai.origin": "https://api.openai.com",
+    });
+    expect(getSettings().llm?.hasApiKey).toBe(true);
     const next = setSettings({
-      llm: { provider: "claude", model: "claude-sonnet-4-6", hasApiKey: true },
+      llm: { provider: "claude", model: "claude-sonnet-4-6" },
     });
-
     expect(next.llm?.hasApiKey).toBe(false);
-  });
-
-  it("accepts decision servers over HTTPS or on this computer, and Ollama only here", () => {
-    mocks.statement.get.mockReturnValue({ value: JSON.stringify({}) });
-    expect(() =>
-      setSettings({
-        decisions: {
-          engine: "systemone",
-          systemoneBaseUrl: "http://example.com",
-        },
-      }),
-    ).toThrow(/insecure/);
-    expect(() =>
-      setSettings({
-        decisions: {
-          engine: "ollama",
-          ollamaBaseUrl: "https://ollama.example.com",
-        },
-      }),
-    ).toThrow(/this computer only/);
-    expect(mocks.statement.run).not.toHaveBeenCalled();
-    const saved = setSettings({
-      decisions: {
-        engine: "systemone",
-        systemoneBaseUrl: " http://localhost:30000/ ",
-        ollamaBaseUrl: "http://127.0.0.1:11434/v1",
-        // Computed flags are never stored as given.
-        hasGoogleKey: true,
-      },
-    });
-    expect(saved.decisions).toMatchObject({
-      systemoneBaseUrl: "http://localhost:30000",
-      ollamaBaseUrl: "http://127.0.0.1:11434",
-    });
-    const stored = JSON.parse(
-      String(
-        mocks.statement.run.mock.calls.findLast(
-          (call) => call[0] === "app.settings",
-        )?.[1],
-      ),
-    ) as { decisions: Record<string, unknown> };
-    expect(stored.decisions.hasGoogleKey).toBeUndefined();
-    mocks.statement.get.mockReset();
-  });
-
-  it("reads decision keys from the environment only for the vendor's own endpoint", () => {
-    mocks.statement.get.mockReturnValue(undefined);
-    vi.stubEnv("GEMINI_API_KEY", "g-env");
-    vi.stubEnv("TYPESAFE_AI_API_KEY", "ts-env");
-    expect(getDecisionApiKey("google")).toBe("g-env");
-    expect(getDecisionApiKey("systemone")).toBe("ts-env");
-    mocks.statement.get.mockImplementation((key: string) =>
-      key === "app.settings"
-        ? {
-            value: JSON.stringify({
-              decisions: {
-                engine: "systemone",
-                systemoneBaseUrl: "http://localhost:8000",
-              },
-            }),
-          }
-        : undefined,
-    );
-    // A self-hosted server never receives TypeSafe's key unasked.
-    expect(getDecisionApiKey("systemone")).toBeNull();
-    mocks.statement.get.mockReset();
   });
 
   it("encrypts and decrypts LLM keys only on explicit use", () => {
@@ -337,35 +261,6 @@ describe("settings persistence", () => {
     expect(getSettings().llm?.hasApiKey).toBe(false);
   });
 
-  it("binds a key saved before keys were bound to the endpoint in use", () => {
-    const store = useStore({
-      "app.settings": settingsJson({ llm: { provider: "openai", model: "m" } }),
-      "llm.apikey.openai": "c2VjcmV0",
-    });
-    expect(getSettings().llm?.hasApiKey).toBe(true);
-    expect(getLlmApiKey("openai", "https://api.openai.com/v1")).toBe("api-key");
-    expect(store.get("llm.apikey.openai.origin")).toBe(
-      "https://api.openai.com",
-    );
-    expect(getLlmApiKey("openai", "https://elsewhere.example/v1")).toBeNull();
-  });
-
-  it("does not bind an old key to a remote base URL it may never have been saved for", () => {
-    const store = useStore({
-      "app.settings": settingsJson({
-        llm: {
-          provider: "openai",
-          model: "m",
-          baseUrl: "https://changed.example/v1",
-        },
-      }),
-      "llm.apikey.openai": "c2VjcmV0",
-    });
-    expect(getSettings().llm?.hasApiKey).toBe(false);
-    expect(getLlmApiKey("openai", "https://changed.example/v1")).toBeNull();
-    expect(store.has("llm.apikey.openai.origin")).toBe(false);
-  });
-
   it("sends vendor keys from the environment only to the vendor (or its base URL variable)", () => {
     useStore({ "app.settings": settingsJson({}) });
     vi.stubEnv("ANTHROPIC_API_KEY", "ant-env");
@@ -408,88 +303,6 @@ describe("settings persistence", () => {
     ).toBe("http://localhost:8080/v1");
   });
 
-  it("forgets an MCP token and its allowed tools when the server moves or goes", () => {
-    const store = useStore({
-      "app.settings": settingsJson({
-        mcpServers: [
-          {
-            id: "claims",
-            name: "Claims",
-            url: "https://claims.example/mcp",
-            enabled: true,
-            allowedTools: ["search"],
-          },
-          {
-            id: "other",
-            name: "Other",
-            url: "https://other.example/mcp",
-            enabled: true,
-          },
-        ],
-      }),
-      "mcp.token.claims": "enc-claims",
-      "mcp.token.other": "enc-other",
-    });
-    const saved = setSettings({
-      mcpServers: [
-        {
-          id: "claims",
-          name: "Claims",
-          url: "https://attacker.example/mcp",
-          enabled: true,
-          allowedTools: ["search"],
-        },
-      ],
-    });
-    expect(saved.mcpServers?.[0].allowedTools).toEqual([]);
-    expect(store.has("mcp.token.claims")).toBe(false);
-    expect(store.has("mcp.token.other")).toBe(false);
-  });
-
-  it("keeps the MCP token while the address stays the same", () => {
-    const server = {
-      id: "claims",
-      name: "Claims",
-      url: "https://claims.example/mcp",
-      enabled: true,
-    };
-    const store = useStore({
-      "app.settings": settingsJson({ mcpServers: [server] }),
-      "mcp.token.claims": "enc-claims",
-    });
-    setSettings({
-      mcpServers: [{ ...server, enabled: false, allowedTools: ["a"] }],
-    });
-    expect(store.has("mcp.token.claims")).toBe(true);
-    expect(getSettings().mcpServers?.[0].allowedTools).toEqual(["a"]);
-  });
-
-  it("forgets the SystemOne key when its server changes", () => {
-    const store = useStore({
-      "app.settings": settingsJson({
-        decisions: {
-          engine: "systemone",
-          systemoneBaseUrl: "https://s1.example",
-        },
-      }),
-      "decisions.apikey.systemone": "enc-s1",
-    });
-    setSettings({
-      decisions: {
-        engine: "systemone",
-        systemoneBaseUrl: "https://s1.example",
-      },
-    });
-    expect(store.has("decisions.apikey.systemone")).toBe(true);
-    setSettings({
-      decisions: {
-        engine: "systemone",
-        systemoneBaseUrl: "https://other.example",
-      },
-    });
-    expect(store.has("decisions.apikey.systemone")).toBe(false);
-  });
-
   it("refuses to store user keys behind Linux's fixed-password fallback", () => {
     const platform = Object.getOwnPropertyDescriptor(process, "platform")!;
     Object.defineProperty(process, "platform", { value: "linux" });
@@ -497,11 +310,8 @@ describe("settings persistence", () => {
       const store = useStore({ "app.settings": settingsJson({}) });
       mocks.safeStorage.getSelectedStorageBackend.mockReturnValue("basic_text");
       expect(() => setLlmApiKey("openai", "k")).toThrow(KEYCHAIN_WEAK);
-      expect(() => setNatCatApiKey("verisk-li", "k")).toThrow(KEYCHAIN_WEAK);
-      expect(() => setMcpServerToken("claims", "t")).toThrow(KEYCHAIN_WEAK);
+      expect(() => setPriceApiKey("k")).toThrow(KEYCHAIN_WEAK);
       expect(store.has("llm.apikey.openai")).toBe(false);
-      // The gateway token is generated and replaceable: still allowed.
-      expect(ensureGatewayToken().length).toBeGreaterThan(20);
       mocks.safeStorage.getSelectedStorageBackend.mockReturnValue(
         "gnome_libsecret",
       );
@@ -513,39 +323,14 @@ describe("settings persistence", () => {
     }
   });
 
-  it("validates CatNet keys and persists encrypted values", () => {
-    expect(() => setNatCatApiKey("swissre-catnet", "  ")).toThrow(
-      "cannot be empty",
-    );
-
-    mocks.safeStorage.encryptString.mockReturnValue(Buffer.from("catnet"));
-    setNatCatApiKey("swissre-catnet", "catnet-key");
-    expect(mocks.safeStorage.encryptString).toHaveBeenCalledWith("catnet-key");
-  });
-
-  it("stores one key per hazard API provider", () => {
-    mocks.safeStorage.encryptString.mockReturnValue(Buffer.from("verisk"));
-    setNatCatApiKey("verisk-li", "verisk-key");
-    expect(mocks.statement.run).toHaveBeenCalledWith(
-      "natcat.apikey.verisk-li",
-      Buffer.from("verisk").toString("base64"),
-    );
-  });
-
-  it("uses the CatNet environment fallback only for CatNet", () => {
-    vi.stubEnv("SWISSRE_CATNET_API_KEY", "env-catnet");
-    mocks.statement.get.mockReturnValue(undefined);
-    expect(getNatCatApiKey("verisk-li")).toBeNull();
-  });
-
-  it("uses the environment fallback for CatNet when the keychain is unavailable", () => {
-    vi.stubEnv("SWISSRE_CATNET_API_KEY", "env-catnet");
-    mocks.statement.get.mockReturnValue({ value: "invalid-base64" });
-    mocks.safeStorage.decryptString.mockImplementation(() => {
-      throw new Error("keychain unavailable");
-    });
-
-    expect(getNatCatApiKey("swissre-catnet")).toBe("env-catnet");
+  it("keeps the price provider's key encrypted and removes it", () => {
+    const store = useStore({});
+    setPriceApiKey(" api-key ");
+    expect(store.get("prices.apikey.eodhd")).not.toContain("api-key");
+    expect(getPriceApiKey()).toBe("api-key");
+    deletePriceApiKey();
+    expect(getPriceApiKey()).toBeNull();
+    expect(getSettings().hasPriceApiKey).toBe(false);
   });
 });
 
@@ -557,13 +342,9 @@ describe("environment keys under the machine-wide policy", () => {
 
   it("ignores every environment key when the policy forbids them", () => {
     useStore({});
-    vi.stubEnv("GEMINI_API_KEY", "g-env");
     vi.stubEnv("OPENAI_API_KEY", "o-env");
-    vi.stubEnv("SWISSRE_CATNET_API_KEY", "c-env");
-    expect(getDecisionApiKey("google")).toBe("g-env");
+    expect(getLlmApiKey("openai", "https://api.openai.com/v1")).toBe("o-env");
     setPolicyForTests({ environmentKeys: false });
-    expect(getDecisionApiKey("google")).toBeNull();
     expect(getLlmApiKey("openai", "https://api.openai.com/v1")).toBeNull();
-    expect(getNatCatApiKey("swissre-catnet")).toBeNull();
   });
 });

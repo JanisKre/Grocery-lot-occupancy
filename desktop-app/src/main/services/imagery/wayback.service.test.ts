@@ -15,7 +15,7 @@ vi.mock("../core/cache.service", () => ({
 }));
 
 import {
-  waybackSiteHistory,
+  waybackLotHistory,
   waybackTimeline,
   waybackVersionImage,
 } from "./wayback.service";
@@ -59,7 +59,7 @@ const HOLDER: Record<string, number> = {
 const SCENES: Record<string, { date: string; res: string; name: string }> = {
   "2026_r09": { date: "20260319", res: "0.31", name: "Vivid Advanced" },
   "2025_r03": { date: "20240611", res: "0.31", name: "Vivid Advanced" },
-  "2022_r03": { date: "20200701", res: "0.2", name: "Dresden2020" },
+  "2022_r03": { date: "20200701", res: "0.2", name: "Franklin County 2020" },
 };
 
 function json(body: unknown): unknown {
@@ -131,7 +131,7 @@ describe("waybackTimeline", () => {
   it("lists only versions whose image changed, dated via their metadata", async () => {
     mocks.fetchWithResilience.mockImplementation(route());
 
-    const timeline = await waybackTimeline(51.0504, 13.7373, 19);
+    const timeline = await waybackTimeline(39.9612, -82.9988, 19);
 
     expect(timeline.zoom).toBe(19);
     expect(timeline.truncated).toBe(false);
@@ -147,7 +147,7 @@ describe("waybackTimeline", () => {
       kind: "esri-wayback",
       dateSource: "esri-wayback-metadata",
       resolutionM: 0.2,
-      label: "Esri Wayback 2022-03-16 (Dresden2020)",
+      label: "Esri Wayback 2022-03-16 (Franklin County 2020)",
       wayback: { release: 10321, publishedAt: "2022-03-16" },
     });
     // One tilemap step per change, not one per release: after each holder
@@ -167,7 +167,7 @@ describe("waybackTimeline", () => {
   it("drops one zoom level where the newest version has no imagery", async () => {
     mocks.fetchWithResilience.mockImplementation(route({ emptyZooms: [20] }));
 
-    const timeline = await waybackTimeline(51.0504, 13.7373, 20);
+    const timeline = await waybackTimeline(39.9612, -82.9988, 20);
 
     expect(timeline.zoom).toBe(19);
     expect(timeline.candidates).toHaveLength(3);
@@ -178,7 +178,7 @@ describe("waybackTimeline", () => {
     // 63116 has z20; 26334 and older were published before z20.
     mocks.fetchWithResilience.mockImplementation(route({ noZ20From: 26334 }));
 
-    const timeline = await waybackTimeline(51.0504, 13.7373, 20);
+    const timeline = await waybackTimeline(39.9612, -82.9988, 20);
 
     expect(timeline.zoom).toBe(20);
     expect(timeline.candidates[0].id).toBe("wayback:63116:z20");
@@ -192,7 +192,7 @@ describe("waybackTimeline", () => {
       route({ emptyZooms: [19, 20] }),
     );
 
-    await expect(waybackTimeline(51.0504, 13.7373, 20)).resolves.toEqual({
+    await expect(waybackTimeline(39.9612, -82.9988, 20)).resolves.toEqual({
       candidates: [],
       zoom: 19,
       truncated: false,
@@ -202,7 +202,7 @@ describe("waybackTimeline", () => {
   it("stops at the limit and reports older versions as truncated", async () => {
     mocks.fetchWithResilience.mockImplementation(route());
 
-    const timeline = await waybackTimeline(51.0504, 13.7373, 19, 2);
+    const timeline = await waybackTimeline(39.9612, -82.9988, 19, 2);
 
     expect(timeline.candidates.map((c) => c.wayback?.release)).toEqual([
       63116, 22869,
@@ -215,7 +215,7 @@ describe("waybackTimeline", () => {
       route({ failingMeta: ["2025_r03"] }),
     );
 
-    const timeline = await waybackTimeline(51.0504, 13.7373, 19);
+    const timeline = await waybackTimeline(39.9612, -82.9988, 19);
 
     expect(timeline.candidates[1]).toMatchObject({
       capturedAt: null,
@@ -235,7 +235,7 @@ describe("waybackTimeline", () => {
       return answer(input);
     });
 
-    const quick = await waybackTimeline(51.0504, 13.7373, 19, undefined, 10);
+    const quick = await waybackTimeline(39.9612, -82.9988, 19, undefined, 10);
 
     // All three versions are listed; the slow one without its date for now.
     expect(quick.candidates.map((c) => c.capturedAt)).toEqual([
@@ -245,7 +245,7 @@ describe("waybackTimeline", () => {
     ]);
     expect(quick.pendingIds).toEqual([quick.candidates[1].id]);
 
-    const full = waybackTimeline(51.0504, 13.7373, 19);
+    const full = waybackTimeline(39.9612, -82.9988, 19);
     // Once the full lookup waits for the metadata as well (the cache of
     // these tests keeps nothing, so a finished lookup would be sent again).
     await new Promise((resolve) => setTimeout(resolve, 10));
@@ -268,8 +268,8 @@ describe("waybackTimeline", () => {
     mocks.fetchWithResilience.mockImplementation(route());
 
     const timeline = await waybackTimeline(
-      51.0504,
-      13.7373,
+      39.9612,
+      -82.9988,
       19,
       undefined,
       1_000,
@@ -293,16 +293,18 @@ describe("waybackTimeline", () => {
       }),
     );
 
-    const timeline = await waybackTimeline(51.0504, 13.7373, 19);
+    const timeline = await waybackTimeline(39.9612, -82.9988, 19);
 
     expect(timeline.candidates.map((c) => c.wayback?.release)).toEqual([
       63116, 10321,
     ]);
+    // Listed as the newest version, public since the oldest that shows it.
+    expect(timeline.candidates[0].publishedAt).toBe("2025-03-27");
   });
 
   it("propagates a config outage so the renderer can show no timeline", async () => {
     mocks.fetchWithResilience.mockResolvedValue({ ok: false, status: 503 });
-    await expect(waybackTimeline(51, 13, 19)).rejects.toThrow(/503/);
+    await expect(waybackTimeline(40, -83, 19)).rejects.toThrow(/503/);
   });
 });
 
@@ -317,8 +319,8 @@ describe("waybackVersionImage", () => {
     // 26334 re-publishes the image 22869 brought.
     const image = await waybackVersionImage(
       { release: 26334, publishedAt: "2026-08-05" },
-      51.0504,
-      13.7373,
+      39.9612,
+      -82.9988,
       19,
     );
 
@@ -329,6 +331,8 @@ describe("waybackVersionImage", () => {
       zoom: 19,
       // The pinned version itself, so the map's choice finds it again.
       wayback: { release: 26334, publishedAt: "2026-08-05" },
+      // Public since the version that first held it.
+      publishedAt: "2025-03-27",
     });
     const identify = mocks.fetchWithResilience.mock.calls
       .map((c) => String(c[0]))
@@ -342,23 +346,23 @@ describe("waybackVersionImage", () => {
     await expect(
       waybackVersionImage(
         { release: 99999, publishedAt: "2030-01-01" },
-        51.0504,
-        13.7373,
+        39.9612,
+        -82.9988,
         19,
       ),
     ).resolves.toBeNull();
     await expect(
       waybackVersionImage(
         { release: 63116, publishedAt: "2026-09-24" },
-        51.0504,
-        13.7373,
+        39.9612,
+        -82.9988,
         20,
       ),
     ).resolves.toBeNull();
   });
 });
 
-describe("waybackSiteHistory", () => {
+describe("waybackLotHistory", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -366,7 +370,7 @@ describe("waybackSiteHistory", () => {
   it("merges the detection zoom and the one below, each image once", async () => {
     mocks.fetchWithResilience.mockImplementation(route());
 
-    const history = await waybackSiteHistory(51.0504, 13.7373);
+    const history = await waybackLotHistory(39.9612, -82.9988);
 
     expect(history.zoom).toBe(20);
     expect(history.candidates.map((c) => [c.capturedAt, c.zoom])).toEqual([

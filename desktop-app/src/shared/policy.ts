@@ -1,10 +1,9 @@
 import { z } from "zod";
 import { isLoopbackUrl } from "./llm-config";
 import { validateOverpassUrl } from "./overpass-url";
-import { ScreeningBudgetPolicySchema } from "./screening-budget";
 
 /**
- * Machine-wide policy set by an administrator (docs/admin-guide.md).
+ * Machine-wide policy set by an administrator.
  *
  * The app reads one JSON file at start-up from a location only
  * administrators can write to; it is never written by the app. Every key is
@@ -19,7 +18,7 @@ import { ScreeningBudgetPolicySchema } from "./screening-budget";
 
 export const POLICY_FILE_NAME = "policy.json";
 /** Folder name under the OS's machine-wide locations (the product name). */
-export const POLICY_APP_FOLDER = "Dealership Risk Mapping";
+export const POLICY_APP_FOLDER = "Grocery Lot Occupancy";
 
 /** A host name as it appears in a URL (no scheme, port or path). */
 const HostNameSchema = z
@@ -53,13 +52,6 @@ const ChromiumAllowlistSchema = z
 export const AI_POLICY_MODES = ["off", "local-only", "allowed-hosts"] as const;
 export type AiPolicyMode = (typeof AI_POLICY_MODES)[number];
 
-export const OPEN_METEO_POLICY_MODES = [
-  "off",
-  "commercial-only",
-  "allowed",
-] as const;
-export type OpenMeteoPolicyMode = (typeof OPEN_METEO_POLICY_MODES)[number];
-
 export const ManagedPolicySchema = z
   .object({
     /** Schema version of the file; only 1 exists. */
@@ -70,8 +62,7 @@ export const ManagedPolicySchema = z
      */
     updateChecks: z.boolean().optional(),
     /**
-     * Which AI endpoints the app may contact (chat, memos, site questions,
-     * every optional AI feature). "off": none. "local-only": only runtimes
+     * Which AI endpoints the app may contact (the chat). "off": none. "local-only": only runtimes
      * on this computer (loopback). "allowed-hosts": this computer and the
      * hosts listed in `allowedHosts`.
      */
@@ -82,11 +73,14 @@ export const ManagedPolicySchema = z
       })
       .strict()
       .optional(),
-    /** false: the local agent gateway (MCP, A2A, AG-UI) cannot be started. */
-    agentGateway: z.boolean().optional(),
+    /**
+     * false: the app never asks the share-price provider; prices come from
+     * imported files only.
+     */
+    priceProvider: z.boolean().optional(),
     /**
      * false: API keys in environment variables (OPENAI_API_KEY,
-     * ANTHROPIC_API_KEY, LLM_API_KEY, GEMINI_API_KEY, …) are ignored; only
+     * ANTHROPIC_API_KEY, LLM_API_KEY) are ignored; only
      * keys stored through the settings (OS keychain) are used.
      */
     environmentKeys: z.boolean().optional(),
@@ -102,13 +96,6 @@ export const ManagedPolicySchema = z
       })
       .strict()
       .optional(),
-    /**
-     * Open-Meteo, the weather service behind the hail proxy for sites
-     * without a postcode zone. "off": never contacted. "commercial-only":
-     * only through the customer API with a key stored in the settings.
-     * "allowed": the user decides (free API or customer API).
-     */
-    openMeteo: z.enum(OPEN_METEO_POLICY_MODES).optional(),
     /**
      * Extra hosts the app window may load map images from (an in-house
      * tile server). Added to the window's existing image-host allowlist.
@@ -133,11 +120,6 @@ export const ManagedPolicySchema = z
       })
       .strict()
       .optional(),
-    /**
-     * Upper limits for the screening run's AI step. Each key lowers the
-     * user's own budget (shared/screening-budget.ts); it never raises it.
-     */
-    screeningRun: ScreeningBudgetPolicySchema.optional(),
   })
   .strict();
 export type ManagedPolicy = z.infer<typeof ManagedPolicySchema>;

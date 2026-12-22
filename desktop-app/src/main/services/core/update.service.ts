@@ -85,10 +85,7 @@ export async function checkForUpdates(): Promise<UpdateStatus> {
     const response = await fetchWithResilience(
       LATEST_RELEASE_API,
       {
-        headers: {
-          Accept: "application/vnd.github+json",
-          "User-Agent": `DealershipRiskMapping/${app.getVersion()}`,
-        },
+        headers: { Accept: "application/vnd.github+json" },
       },
       { timeoutMs: 10_000 },
     );

@@ -1,4 +1,5 @@
-import { readXlsxMatrix } from "../services/io/csv.service";
+import { storeHeaderScore } from "../services/io/store-import";
+import { readWorkbook } from "../services/io/table-text";
 
 /**
  * Reads an imported workbook in an Electron utilityProcess. A spreadsheet
@@ -8,14 +9,14 @@ import { readXlsxMatrix } from "../services/io/csv.service";
  * it after the answer or a timeout.
  *
  *   → { type: 'read', data: Uint8Array }
- *   ← { type: 'result', matrix: string[][] | null } | { type: 'error', error }
+ *   ← { type: 'result', matrix: string[][] } | { type: 'error', error }
  */
 const port = process.parentPort;
 
 port.on("message", (event: { data: unknown }) => {
   const data = event.data as { type?: unknown; data?: unknown } | null;
   if (data?.type !== "read" || !(data.data instanceof Uint8Array)) return;
-  readXlsxMatrix(Buffer.from(data.data))
+  readWorkbook(Buffer.from(data.data), storeHeaderScore)
     .then((matrix) => port.postMessage({ type: "result", matrix }))
     .catch((err: unknown) =>
       port.postMessage({

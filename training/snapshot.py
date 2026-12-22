@@ -23,7 +23,6 @@ import argparse
 import shutil
 import subprocess
 import sys
-from pathlib import Path
 
 from common import DATA, RAW, sha256_file
 
@@ -40,7 +39,7 @@ TRACKED = [
     "val_sites.txt",
     "test_sites.txt",
     "sites.csv",
-    "app_sites.csv",
+    "app_sites.txt",
     "tiles.sha256",
     "tile_meta.csv",
     "studio/rounds.json",

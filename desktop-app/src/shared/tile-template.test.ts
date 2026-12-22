@@ -48,18 +48,26 @@ describe("validateTileTemplate", () => {
 describe("buildTileUrl with a custom template", () => {
   it("fills a valid template", () => {
     expect(
-      buildTileUrl("wms", 5, 10, 17, {
-        wmsTemplate: "https://t.example.com/{z}/{x}/{y}.png?t={time}",
-        time: "2020-01-01",
-      }),
-    ).toBe("https://t.example.com/5/17/10.png?t=2020-01-01");
+      buildTileUrl(
+        "https://t.example.com/{z}/{x}/{y}.png?t={bbox-epsg-3857}",
+        0,
+        0,
+        0,
+      ),
+    ).toEqual(
+      expect.stringMatching(
+        /^https:\/\/t\.example\.com\/0\/0\/0\.png\?t=-20037508/,
+      ),
+    );
+  });
+
+  it("shows Esri's image without an own source", () => {
+    expect(buildTileUrl(undefined, 5, 10, 17)).toContain("/tile/5/10/17");
   });
 
   it("falls back to Esri for an invalid template", () => {
     expect(
-      buildTileUrl("wms", 5, 10, 17, {
-        wmsTemplate: "http://insecure.example.com/{z}/{x}/{y}.png",
-      }),
+      buildTileUrl("http://insecure.example.com/{z}/{x}/{y}.png", 5, 10, 17),
     ).toContain("server.arcgisonline.com");
   });
 });

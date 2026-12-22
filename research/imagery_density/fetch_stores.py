@@ -26,7 +26,7 @@ OVERPASS_MIRRORS = [
     "https://overpass-api.de/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
 ]
-USER_AGENT = "groceries-predictor-research/0.1 (imagery density measurement)"
+USER_AGENT = "grocery-lot-occupancy-research/0.1 (imagery density measurement)"
 
 # brand tag as mapped in OSM (name-suggestion-index), the shop values the
 # chain's stores carry, and the ticker the chain trades under.

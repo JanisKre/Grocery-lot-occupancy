@@ -77,13 +77,13 @@ const sections = entries.map(({ name, version, license, files }) => {
   return `${rule}\n${name}@${version}\nLicence: ${license}\n${rule}\n\n${body}\n`;
 });
 
-const header = `Dealership Risk Mapping — third-party notices
+const header = `Grocery Lot Occupancy — third-party notices
 
 This application includes the following open-source packages. Each is
 distributed under the licence named in its section; the full licence texts
 supplied by the packages follow. The application itself is licensed under
 the GNU Affero General Public License, version 3 (see LICENSE); its source is
-at https://github.com/JanisKre/DealerShipRiskMappingApp. Electron and Chromium
+at https://github.com/JanisKre/Grocery-lot-occupancy. Electron and Chromium
 notices ship separately as LICENSE.electron.txt and LICENSES.chromium.html.
 
 Packages: ${entries.length}

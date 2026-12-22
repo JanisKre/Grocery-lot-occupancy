@@ -164,7 +164,7 @@ describe("cache database file", () => {
     const { tmpdir } = await import("node:os");
     const { join } = await import("node:path");
     const { default: Database } = await import("better-sqlite3");
-    const dir = mkdtempSync(join(tmpdir(), "drm-cache-"));
+    const dir = mkdtempSync(join(tmpdir(), "glo-cache-"));
     try {
       const path = join(dir, "cache.db");
       const foreign = new Database(path);

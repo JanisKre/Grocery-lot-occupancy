@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * AI record book ("KI-Protokollbuch"): one entry per request the app sent to
+ * AI record book: one entry per request the app sent to
  * an AI provider, kept locally so the user can show what was asked, what
  * came back and which model answered. Written by the main process only;
  * nothing here is sent anywhere, and the diagnostics report leaves it out.
@@ -51,21 +51,13 @@ export const AI_LOG_PAGE_SIZE = 50;
 export const AiLogStatusSchema = z.enum(["ok", "error", "aborted"]);
 export type AiLogStatus = z.infer<typeof AiLogStatusSchema>;
 
-/**
- * What an entry records: a request to an AI model, or a tool call another
- * agent made through the local agent gateway (MCP).
- */
-export const AiLogKindSchema = z.enum(["model", "tool"]);
-export type AiLogKind = z.infer<typeof AiLogKindSchema>;
-
 const TokenCount = z.number().int().nonnegative();
 
 export const AiLogEntrySchema = z.object({
   id: z.number().int().nonnegative(),
-  kind: AiLogKindSchema,
   /** ISO timestamp of the request. */
   at: z.string(),
-  /** What asked: the IPC channel or gateway route, e.g. `llm:reviewPlan`. */
+  /** What asked: the IPC channel, e.g. `llm:stream`. */
   feature: z.string().max(80),
   provider: z.string().max(40),
   model: z.string().max(200),
@@ -78,13 +70,10 @@ export const AiLogEntrySchema = z.object({
   /** Full sizes; the stored texts may be cut at AI_LOG_TEXT_MAX_CHARS. */
   requestChars: z.number().int().nonnegative(),
   responseChars: z.number().int().nonnegative(),
-  /** Images attached to the request (aerial imagery for the site check). */
-  imageCount: z.number().int().nonnegative(),
   error: z.string().max(500).optional(),
   /**
    * The model id the provider reports in its answer (e.g. a dated snapshot
-   * behind an alias); absent when the provider reports none. For a gateway
-   * tool call: the calling client as it names itself.
+   * behind an alias); absent when the provider reports none.
    */
   resolvedModel: z.string().max(200).optional(),
   /** Tokens as the provider reports them; absent when it reports none. */
@@ -92,12 +81,10 @@ export const AiLogEntrySchema = z.object({
   outputTokens: TokenCount.optional(),
   /** Input tokens the provider read from its prompt cache. */
   cachedInputTokens: TokenCount.optional(),
-  /** Prompt template and its version, e.g. `reviewPlan@1`. */
+  /** Prompt template and its version, e.g. `watchlistChat@1`. */
   promptId: z.string().max(120).optional(),
   /** SHA-256 (first 16 hex digits) of the system prompt as sent. */
   promptHash: z.string().max(64).optional(),
-  /** The location the request concerns, when it concerns one. */
-  siteId: z.string().max(200).optional(),
 });
 export type AiLogEntry = z.infer<typeof AiLogEntrySchema>;
 
@@ -123,18 +110,11 @@ export function clipForLog(
   return `${text.slice(0, max)}\n… [${text.length - max} more characters not stored]`;
 }
 
-/**
- * The request as stored text: role-prefixed messages. Images are never
- * stored, only counted.
- */
+/** The request as stored text: role-prefixed messages. */
 export function requestForLog(
   messages: ReadonlyArray<{ role: string; content: string }>,
-  imageCount = 0,
 ): string {
-  const text = messages
-    .map((m) => `[${m.role}]\n${m.content}`)
-    .join("\n\n")
-    .concat(imageCount > 0 ? `\n\n[${imageCount} image(s) attached]` : "");
+  const text = messages.map((m) => `[${m.role}]\n${m.content}`).join("\n\n");
   return clipForLog(text);
 }
 

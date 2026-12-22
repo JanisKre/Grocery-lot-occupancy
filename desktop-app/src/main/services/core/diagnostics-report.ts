@@ -3,8 +3,8 @@ import { redactSecrets } from "./log.service";
 
 /**
  * Contents of a diagnostics report for support. Deliberately without the
- * portfolios: only versions, the environment, the (secret-free) settings,
- * record counts and the recent log, which can name analysed locations.
+ * watchlists: only versions, the environment, the (secret-free) settings,
+ * record counts and the recent log, which can name stores.
  */
 export interface DiagnosticsInput {
   generatedAt: Date;
@@ -23,7 +23,7 @@ export interface DiagnosticsInput {
 }
 
 export interface DiagnosticsReport {
-  format: "dealership-risk-mapping/diagnostics@1";
+  format: "grocery-lot-occupancy/diagnostics@1";
   generatedAt: string;
   app: DiagnosticsInput["app"];
   runtime: DiagnosticsInput["runtime"];
@@ -62,7 +62,7 @@ export function buildDiagnosticsReport(
   input: DiagnosticsInput,
 ): DiagnosticsReport {
   return {
-    format: "dealership-risk-mapping/diagnostics@1",
+    format: "grocery-lot-occupancy/diagnostics@1",
     generatedAt: input.generatedAt.toISOString(),
     app: input.app,
     runtime: input.runtime,
@@ -78,10 +78,10 @@ export function buildDiagnosticsReport(
   };
 }
 
-/** `drm-diagnostics-20261113-1430.json` */
+/** `glo-diagnostics-20261113-1430.json` */
 export function diagnosticsFileName(date: Date): string {
   const pad = (n: number): string => String(n).padStart(2, "0");
-  return `drm-diagnostics-${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(
+  return `glo-diagnostics-${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(
     date.getDate(),
   )}-${pad(date.getHours())}${pad(date.getMinutes())}.json`;
 }

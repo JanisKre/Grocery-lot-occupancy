@@ -1,7 +1,7 @@
 """Pre-label tiles with your own model, eight times per tile, and sort every box by how sure it is.
 
     python autolabel.py                          # unfinished sites in data/raw
-    python autolabel.py --sites BY-osm296363718  # only these sites
+    python autolabel.py --sites OH-osmw132910065  # only these sites
     python autolabel.py --eval                   # validation sites, for measure_autolabel.py
     python autolabel.py --audit                  # finished sites: boxes without a label of yours
     python autolabel.py --weights yolo11s-obb.pt --dota   # first suggestions, before any training
@@ -12,15 +12,15 @@ score is almost certainly real; one found in 3 of 8 is a question for you.
 Every merged box lands in one bucket:
 
 * `sure`      - accepted without asking; you still see it on the tile check
-* `check`     - you answer yes/no in review.py
+* `check`     - you answer yes/no in the studio
 * `candidate` - weak hit, possibly a vehicle the model nearly missed; yes/no too
 
 Writes `data/autolabel/<tile>.json` (`data/autolabel-eval/` with --eval).
 With --audit, finished sites are checked against your labels: model boxes no
 label covers (a vehicle you may have missed) and labels no model box supports
 at all (a box on empty ground) become questions in `data/autolabel-audit/`
-for `review.py --audit`.
-Decisions you make in review.py are stored in the same file. Re-running keeps
+for the studio's Audit tab.
+Decisions you make there are stored in the same file. Re-running keeps
 those decisions for boxes that are still found, unless --reset.
 
 Independent second proposer (`--second`): eight passes of one model agree with
@@ -60,7 +60,7 @@ from ultralytics.utils.ops import xyxyxyxy2xywhr  # noqa: E402
 
 from common import CLASS_NAMES, DATA, RAW, RUNS, TILE_PX, blind_folder, corrected_labels, reviewed_sites, site_of, test_sites, write_json_atomic  # noqa: E402
 
-from tiles import (  # noqa: E402,F401 — re-exported for claude_review.py, harvest_app.py, measure_autolabel.py, analyze_errors.py
+from tiles import (  # noqa: E402,F401 — re-exported for claude_review.py, measure_autolabel.py, analyze_errors.py
     AUTOLABEL,
     AUTOLABEL_AUDIT,
     AUTOLABEL_EVAL,
@@ -72,9 +72,9 @@ from tiles import (  # noqa: E402,F401 — re-exported for claude_review.py, har
     val_sites,
 )
 
-DEFAULT_WEIGHTS = RUNS / "dealer-obb" / "weights" / "best.pt"
+DEFAULT_WEIGHTS = RUNS / "lot-obb" / "weights" / "best.pt"
 
-# DOTA-v1 class ids in Ultralytics' *-obb.pt start weights (same map as prelabel.py)
+# DOTA-v1 class ids in Ultralytics' *-obb.pt start weights
 DOTA_TO_OURS = {10: 0, 9: 1}  # small vehicle → car, large vehicle → large_vehicle
 
 PASSES = 8

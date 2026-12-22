@@ -6,19 +6,20 @@ Conventions used by every script:
   app, which resamples imagery to the model's `gsdM` before inference.
 * Tile filenames start with the site id (`<site>__<row>_<col>.jpg`) so splits
   can be made per site, never per tile (neighbouring tiles share vehicles).
-* Labels use the Ultralytics YOLO-OBB text format:
-  `class x1 y1 x2 y2 x3 y3 x4 y4` with corners normalised to [0, 1], stored
-  in `<image dir>/../labels/` (see label_path). For dealership tiles these
-  are machine suggestions; your corrections live in X-AnyLabeling's JSON next
-  to each tile (data/raw/*.json) and are converted back by make_dataset.py.
+* Your labels live in a JSON file next to each tile (data/raw/<tile>.json, the
+  X-AnyLabeling format: rotated boxes plus a `checked` flag). make_dataset.py
+  converts them to the Ultralytics YOLO-OBB text format:
+  `class x1 y1 x2 y2 x3 y3 x4 y4` with corners normalised to [0, 1].
+* data/tile_meta.csv says for every tile where its pixels come from
+  (fetch_tiles.py writes it).
 """
 
 from __future__ import annotations
 
+import csv
 import json
-import os
 import math
-import subprocess
+import os
 from collections import defaultdict
 from pathlib import Path
 
@@ -39,11 +40,11 @@ DATA = Path(os.environ["TRAINING_DATA_DIR"]).resolve() if os.environ.get("TRAINI
 APP_MODELS_DIR = (
     Path(os.environ["TRAINING_APP_MODELS_DIR"]).resolve()
     if os.environ.get("TRAINING_APP_MODELS_DIR")
-    else Path.home() / "Library" / "Application Support" / "Groceries Predictor" / "models"
+    else Path.home() / "Library" / "Application Support" / "Grocery Lot Occupancy" / "models"
 )
 APP_MODELS_OVERRIDDEN = bool(os.environ.get("TRAINING_APP_MODELS_DIR"))
 # The app's database (read by harvest_app.py); it lives next to the models folder.
-APP_DB = APP_MODELS_DIR.parent / "dealership-risk.db"
+APP_DB = APP_MODELS_DIR.parent / "lot-occupancy.db"
 
 # Sandbox: with TRAINING_DATA_DIR set, everything a script writes stays in that
 # folder: runs/, export/ and dataset.yaml go inside it instead of training/.
@@ -60,8 +61,9 @@ TEST_SITES = DATA / "test_sites.txt"
 # Validation sites: the canonical list, also outside data/dataset, so a dataset build
 # that fails half-way can never make the next build draw a fresh split.
 VAL_SITES = DATA / "val_sites.txt"
-# Older datasets kept the list inside the dataset folder; read as a fallback only.
-LEGACY_VAL_SITES = DATA / "dataset" / "val_sites.txt"
+# Sites harvested from the app because the model miscounted them (harvest_app.py): they
+# go into training only, since in validation they would bias the scores.
+APP_SITES = DATA / "app_sites.txt"
 # A data folder holding this file is a blind labelling folder (gold.py): no model
 # suggestions may be written into it.
 BLIND_MARKER = DATA / "BLIND"
@@ -72,11 +74,11 @@ def test_sites() -> set[str]:
 
 
 def val_sites() -> set[str]:
-    """The validation sites: data/val_sites.txt, else the list an older dataset build left."""
-    for path in (VAL_SITES, LEGACY_VAL_SITES):
-        if path.exists():
-            return set(path.read_text().split())
-    return set()
+    return set(VAL_SITES.read_text().split()) if VAL_SITES.exists() else set()
+
+
+def train_only_sites() -> set[str]:
+    return set(APP_SITES.read_text().split()) if APP_SITES.exists() else set()
 
 
 def write_text_atomic(path: Path, text: str) -> None:
@@ -126,28 +128,11 @@ def find_base_weights(name: str) -> Path | None:
     return next((d / name for d in base_weight_dirs() if (d / name).is_file()), None)
 
 
-def label_path(image: Path) -> Path:
-    """YOLO label of a tile: `<image dir>/../labels/<stem>.txt` — the layout
-    X-AnyLabeling exports to by default (data/raw → data/labels), and the one
-    Ultralytics expects (images/ ↔ labels/)."""
-    return image.parent.parent / "labels" / f"{image.stem}.txt"
-
-
-def write_classes_file(folder: Path) -> Path:
-    """classes.txt (one name per line, in id order) — X-AnyLabeling asks for it on import/export."""
-    path = folder / "classes.txt"
-    path.write_text("\n".join(CLASS_NAMES[i] for i in sorted(CLASS_NAMES)) + "\n")
-    return path
-
-
 RAW = DATA / "raw"
-SUGGESTIONS = DATA / "labels"
-CLASSES_FILE = SUGGESTIONS / "classes.txt"
-XANYLABELING = ROOT / ".venv-label" / "bin" / "xanylabeling"
 
 
 def tile_checked(image: Path) -> bool:
-    """Whether the tile was ticked as done in X-AnyLabeling (`"checked": true` in its JSON)."""
+    """Whether the tile is finished (`"checked": true` in its JSON)."""
     try:
         return json.loads(image.with_suffix(".json").read_text()).get("checked") is True
     except (FileNotFoundError, ValueError):
@@ -162,40 +147,25 @@ def tiles_by_site() -> dict[str, list[Path]]:
 
 
 def reviewed_sites() -> set[str]:
-    """Sites whose tiles are all ticked as done. Only these enter the dataset, and
-    pre-labelling never touches them."""
+    """Sites whose tiles are all finished. Only these enter the dataset, and new
+    suggestions never touch them."""
     return {site for site, tiles in tiles_by_site().items() if all(tile_checked(t) for t in tiles)}
 
 
 def corrected_labels(image: Path) -> list[tuple[int, list[tuple[float, float]]]]:
-    """Your corrections for a tile, read from X-AnyLabeling's JSON: (class id, 4 pixel corners).
-
-    Replaces the tool's `xlabel2yolo` converter, which silently drops every box whose
-    corners reach outside the tile (vehicles cut off at the tile edge). Out-of-bounds
-    corners are kept here; write_obb_labels clips them to the tile.
-    """
+    """Your labels for a tile: (class id, 4 pixel corners). Corners outside the tile
+    (vehicles cut off at its edge) are kept; write_obb_labels clips them."""
     shapes = json.loads(image.with_suffix(".json").read_text()).get("shapes", [])
     ids = {name: i for i, name in CLASS_NAMES.items()}
     rows = []
     for shape in shapes:
         points = shape.get("points", [])
         if shape.get("shape_type") != "rotation" or len(points) != 4:
-            raise SystemExit(f"{image.name}: a '{shape.get('label')}' shape is not a rotated box — draw boxes with O (rotation)")
+            raise SystemExit(f"{image.name}: a '{shape.get('label')}' shape is not a rotated box")
         if shape.get("label") not in ids:
             raise SystemExit(f"{image.name}: unknown class '{shape.get('label')}' (expected {', '.join(ids)})")
         rows.append((ids[shape["label"]], [(float(x), float(y)) for x, y in points]))
     return rows
-
-
-def xanylabeling_convert(task: str, labels: Path, output: Path) -> None:
-    """Runs X-AnyLabeling's own converter over data/raw. Only `yolo2xlabel` (suggestions → tool JSON)
-    is used; the way back is corrected_labels, because `xlabel2yolo` drops edge-cut boxes."""
-    if not XANYLABELING.exists():
-        raise SystemExit(f"X-AnyLabeling missing — see README setup ({XANYLABELING})")
-    output.mkdir(parents=True, exist_ok=True)
-    cmd = [str(XANYLABELING), "convert", "--task", task, "--mode", "obb", "--images", str(RAW),
-           "--labels", str(labels), "--output", str(output), "--classes", str(CLASSES_FILE)]
-    subprocess.run(cmd, check=True, capture_output=True)
 
 
 def site_of(path: Path) -> str:
@@ -203,38 +173,35 @@ def site_of(path: Path) -> str:
     return path.stem.split("__", 1)[0]
 
 
-# DLR 3K Munich tiles (convert_public.py) are ~0.13 m/px aerial images.
-DLR_GSD_M = 0.13
-NEGATIVE_PREFIX = "neg"
+# --- where a tile's pixels come from (written by fetch_tiles.py) --------------------------
+
+TILE_META = DATA / "tile_meta.csv"
+NAIP_SOURCE = "USGS The National Map, NAIP"  # `source` of the default imagery
+META_COLUMNS = [
+    "tile", "state", "source", "image", "native_gsd_m", "captured",
+    "licence", "licence_url", "attribution", "publishable", "fetched",
+]  # fmt: skip
+_meta_cache: tuple[int, dict[str, dict]] | None = None
+
+
+def site_imagery() -> dict[str, dict]:
+    """tile_meta.csv by site: one row per site, since all tiles of a site are cut from one image."""
+    global _meta_cache
+    try:
+        stamp = TILE_META.stat().st_mtime_ns
+    except FileNotFoundError:
+        return {}
+    if _meta_cache is None or _meta_cache[0] != stamp:
+        with TILE_META.open(newline="", encoding="utf-8") as f:
+            _meta_cache = (stamp, {site_of(Path(r["tile"])): r for r in csv.DictReader(f)})
+    return _meta_cache[1]
 
 
 def native_gsd(site: str) -> float | None:
-    """Native ground resolution of a site's imagery, before rendering at TARGET_GSD_M.
-
-    Dealership sites are `<state>-<id>` (fetch_tiles.py), negatives `<state>-neg…`,
-    public tiles `DLR-…`. None when the source is unknown.
-    """
-    from fetch_tiles import SERVICES  # lazy: fetch_tiles imports this module
-
-    prefix = site.split("-", 1)[0]
-    if prefix == "DLR":
-        return DLR_GSD_M
-    return SERVICES[prefix][3] if prefix in SERVICES else None
-
-
-def is_negative_site(site: str) -> bool:
-    """Hard-negative sites (select_negatives.py): tiles of rooftop solar and similar
-    vehicle look-alikes, labelled so the model learns not to count them."""
-    return site.split("-", 1)[-1].startswith(NEGATIVE_PREFIX)
-
-
-def obb_corners(cx: float, cy: float, w: float, h: float, angle_rad: float):
-    """Corners of a rotated rectangle, in the same units as the inputs."""
-    cos, sin = math.cos(angle_rad), math.sin(angle_rad)
-    out = []
-    for dx, dy in ((-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)):
-        out.append((cx + dx * cos - dy * sin, cy + dx * sin + dy * cos))
-    return out
+    """Native ground resolution of a site's imagery in metres per pixel, before it was
+    rendered at TARGET_GSD_M; None when tile_meta.csv does not know the site."""
+    row = site_imagery().get(site)
+    return float(row["native_gsd_m"]) if row else None
 
 
 def write_obb_labels(path: Path, rows: list[tuple[int, list[tuple[float, float]]]], size: int = TILE_PX) -> None:

@@ -1,9 +1,6 @@
 import { toast, type ExternalToast } from "sonner";
 import i18n from "@renderer/i18n";
-import { EGRESS_BLOCKED } from "@shared/egress-hosts";
-import { LLM_NOT_CONFIGURED } from "@shared/llm-config";
-import { AI_BLOCKED_BY_POLICY } from "@shared/policy";
-import { PROXY_AUTH_MISSING } from "@shared/proxy-auth";
+import { errorCode } from "@shared/errors";
 
 /**
  * The one way the app answers an action with a transient message.
@@ -21,7 +18,7 @@ import { PROXY_AUTH_MISSING } from "@shared/proxy-auth";
  * - Work that takes a while starts with `progress` and ends by passing its
  *   id to `success`/`error`, so one toast follows the whole step.
  *
- * Lasting states (a running analysis, data that needs a check) are not
+ * Lasting states (a running job, data that needs a check) are not
  * toasts: they are inline notices (`Alert` in components/ui/alert.tsx).
  */
 
@@ -68,17 +65,10 @@ export function errorReason(error: unknown): string {
   const reason = message
     .replace(/^Error invoking remote method '[^']+': (\w*Error: )?/, "")
     .trim();
-  // Internal codes ("LLM_NOT_CONFIGURED: no API key …") are for the logs;
-  // the user reads what to do.
-  if (reason.startsWith(LLM_NOT_CONFIGURED))
-    return i18n.t("common.aiNotConfigured");
-  if (reason.startsWith(AI_BLOCKED_BY_POLICY))
-    return i18n.t("common.aiBlockedByPolicy");
-  // Also inside a service's own message ("Geocoding failed: PROXY_AUTH_…").
-  if (reason.includes(PROXY_AUTH_MISSING))
-    return i18n.t("common.proxyAuthMissing");
-  if (reason.includes(EGRESS_BLOCKED)) return i18n.t("common.egressBlocked");
-  return reason;
+  const code = errorCode(error);
+  // "CODE: English detail" is for the logs; the reader gets the reason in
+  // the interface language.
+  return code ? i18n.t(`errors.${code}`) : reason;
 }
 
 /** sonner's options for a toast of `kind`; exported for the tests. */
@@ -152,7 +142,7 @@ export const notify = {
    */
   copy: async (text: string, done: string): Promise<void> => {
     try {
-      await window.api.writeClipboardText(text);
+      await window.api.writeClipboardText({ text });
       show("success", done);
     } catch (error) {
       show("error", i18n.t("common.copyFailed"), { cause: error });
@@ -166,9 +156,9 @@ export const notify = {
   exported: (key: string, path: string): void =>
     show("success", i18n.t(key, { name: fileNameOf(path) }), {
       action: {
-        label: i18n.t("ui.showInFolder"),
+        label: i18n.t("common.showInFolder"),
         onClick: () => {
-          void window.api.showExportedFile(path).catch(() => undefined);
+          void window.api.showExportedFile({ path }).catch(() => undefined);
         },
       },
     }),

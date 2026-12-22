@@ -11,15 +11,15 @@ import { getSettings } from "../core/settings.service";
  * The user's own tile source: one sample tile tells whether it has an image
  * at a place. "Test connection" in the settings shows that tile; the imagery
  * selection asks the same question before it uses the source, and falls back
- * to the automatic choice where the answer is no. Only the saved template is
+ * to Esri where the answer is no. Only the saved template is
  * fetched (it passed `validateTileTemplate` when it was saved), never a URL
  * from a request.
  */
 
 /** Zoom of the sample tile: close enough to see buildings and cars. */
 export const TEST_ZOOM = 18;
-/** Sample point without a portfolio: Berlin, Pariser Platz. */
-export const TEST_POINT = { lat: 52.5163, lon: 13.3777 };
+/** Sample point without a store: Cincinnati, Fountain Square. */
+export const TEST_POINT = { lat: 39.1014, lon: -84.5124 };
 /** A tile is a few hundred kB at most; anything larger is not one. */
 const MAX_TILE_BYTES = CUSTOM_TILE_MAX_BYTES;
 /** Channel spread (0–255) below which a tile counts as one flat colour. */
@@ -48,13 +48,10 @@ async function probeTile(
   timeoutMs: number,
 ): Promise<TileProbe> {
   const url = buildTileUrl(
-    "wms",
+    template,
     zoom,
     lat2tile(lat, zoom),
     lon2tile(lon, zoom),
-    {
-      wmsTemplate: template,
-    },
   );
   let bytes: Buffer;
   let contentType: string;
@@ -94,7 +91,7 @@ export async function testCustomImagery(
 ): Promise<ImagerySourceTest> {
   const started = Date.now();
   const at = { lat: point.lat, lon: point.lon, zoom: TEST_ZOOM };
-  const template = getSettings().wmsTileUrl;
+  const template = getSettings().customTileUrl;
   if (!isUsableTileTemplate(template)) {
     return { ok: false, code: "not-configured", ...at, latencyMs: 0 };
   }
@@ -134,13 +131,13 @@ const COVERAGE_TTL_MS = 24 * 60 * 60 * 1000;
  * but a moving map must not ask an unreachable server on every pan.
  */
 const COVERAGE_ERROR_TTL_MS = 5 * 60 * 1000;
-/** Shorter than the connection test: an analysis waits for this answer. */
+/** Shorter than the connection test: the map waits for this answer. */
 const COVERAGE_TIMEOUT_MS = 8_000;
 
 /**
  * Whether the own source has an image at a point: "ok", or why not. Asked
  * for the tile that contains the point at `zoom` (at most `TEST_ZOOM`), so
- * an overview asks for the area in view and a site for its surroundings.
+ * an overview asks for the area in view and a store for its surroundings.
  * Without a usable template the answer is "unreachable".
  */
 export async function customImageryCoverage(
@@ -148,7 +145,7 @@ export async function customImageryCoverage(
   lon: number,
   zoom: number = TEST_ZOOM,
 ): Promise<ProbeCode> {
-  const template = getSettings().wmsTileUrl;
+  const template = getSettings().customTileUrl;
   if (!isUsableTileTemplate(template)) return "unreachable";
   const z = Math.max(0, Math.min(Math.round(zoom), TEST_ZOOM));
   const key = `custom-coverage:${cacheKeyFragment(template)}:${z}/${lat2tile(lat, z)}/${lon2tile(lon, z)}`;

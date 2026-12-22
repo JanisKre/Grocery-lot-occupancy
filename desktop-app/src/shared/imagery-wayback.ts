@@ -2,7 +2,6 @@ import { z } from "zod";
 import {
   ImageryCandidateSchema,
   type ImageryCandidate,
-  type ImagerySelection,
 } from "./imagery-sources";
 
 /**
@@ -205,21 +204,10 @@ export const PinnedWaybackSchema = z.object({
 export type PinnedWayback = z.infer<typeof PinnedWaybackSchema>;
 
 /**
- * An archived version to count vehicles on, with the zoom it is seen at.
- * One version can show different images per zoom: where Esri's z20 still
- * holds an older aerial image, a newer satellite scene exists only up to
- * z19. The count is made at the sharpest zoom that shows the image seen.
- */
-export const WaybackImageSchema = PinnedWaybackSchema.extend({
-  zoom: z.number().int().min(0).max(23).optional(),
-});
-export type WaybackImage = z.infer<typeof WaybackImageSchema>;
-
-/**
  * Whether two candidates show the same image. Esri's live mosaic and its
  * archived versions are told apart by capture date and resolution (several
  * versions repeat one image; an undated one matches nothing); other sources
- * by id, flight year and date.
+ * by id and date.
  */
 export function isSameImage(a: ImageryCandidate, b: ImageryCandidate): boolean {
   const esri = (c: ImageryCandidate): boolean =>
@@ -233,24 +221,7 @@ export function isSameImage(a: ImageryCandidate, b: ImageryCandidate): boolean {
       a.resolutionM === b.resolutionM
     );
   }
-  return (
-    a.kind === b.kind &&
-    a.id === b.id &&
-    a.vintage === b.vintage &&
-    a.capturedAt === b.capturedAt
-  );
-}
-
-/**
- * The archived version a count was made on when the user chose it, so a
- * recount (after a boundary edit) stays on that image instead of going back
- * to the automatic choice.
- */
-export function countedWaybackVersion(
-  imagery: ImagerySelection | undefined,
-): WaybackImage | undefined {
-  const chosen = imagery?.reason === "pinned-version" ? imagery.chosen : null;
-  return chosen?.wayback ? { ...chosen.wayback, zoom: chosen.zoom } : undefined;
+  return a.kind === b.kind && a.id === b.id && a.capturedAt === b.capturedAt;
 }
 
 /**
@@ -276,8 +247,8 @@ function captureKey(c: ImageryCandidate): string {
 
 /**
  * Images newest capture first. Esri lists versions by publication, and a
- * later version can re-publish an older orthophoto (in Dresden a 2017
- * aerial came out after a 2019 satellite scene). An undated image sorts by
+ * later version can re-publish an older orthophoto after a newer satellite
+ * scene. An undated image sorts by
  * its version date, the latest it can have been taken.
  */
 export function byCaptureDate(
@@ -293,14 +264,13 @@ export function byCaptureDate(
 }
 
 /**
- * Every image of a site from two timelines: at the detection zoom and one
- * below. Where Esri serves an orthophoto at z20, its satellite scenes end at
- * z19 (Dresden: the 2020 city aerial at z20, the 2023–2026 scenes only at
- * z19), so the finer timeline alone misses the newest images. The same image
+ * Every image of a lot from two timelines: at the detection zoom and one
+ * below. Where Esri serves an orthophoto at z20, its satellite scenes often
+ * end at z19, so the finer timeline alone misses the newest images. The same image
  * found at both zooms is kept once, at the finer zoom; the result is ordered
  * by capture date.
  */
-export function mergeSiteTimelines(
+export function mergeZoomTimelines(
   fine: ImageryTimeline,
   coarse: ImageryTimeline,
 ): ImageryTimeline {

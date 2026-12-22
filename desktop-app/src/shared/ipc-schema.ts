@@ -1,172 +1,178 @@
 import { z } from "zod";
-import { A2UI_MAX_TOWNS, A2uiSurfaceSchema } from "./a2ui";
-import {
-  ADDRESS_REPAIR_MAX_ROWS,
-  AddressRepairRowSchema,
-} from "./address-repair";
-import { AgentCommandResultSchema } from "./agent-control";
-import { ProxyAuthAnswerSchema } from "./proxy-auth";
-import {
-  AgentGatewayStatusSchema,
-  GATEWAY_SETUP_MAX_CHARS,
-  GATEWAY_TOKEN_PLACEHOLDER,
-} from "./agent-gateway";
 import { AiLogDetailSchema, AiLogPageSchema } from "./ai-log";
-import {
-  ANALYSIS_JOB_MAX_SITES,
-  AnalysisJobAckSchema,
-  AnalysisJobIdSchema,
-  AnalysisJobParametersSchema,
-  AnalysisJobStartSchema,
-  AnalysisJobStateRequestSchema,
-  AnalysisJobStateSchema,
-  AnalysisJobSummarySchema,
-} from "./analysis-job";
-import {
-  AsIfHistorySchema,
-  AsIfRequestSchema,
-  CandidateDaysRequestSchema,
-  CandidateDaysSchema,
-} from "./as-if-history";
 import {
   BuildingOverlayRequestSchema,
   BuildingOverlaySchema,
 } from "./building-overlay";
-import { CHAT_TOOL_MAX_LOCATIONS, ChatToolCallSchema } from "./chat-tools";
-import { QUESTION_IDS } from "./dealer-questionnaire";
-import { EvidenceMemoSchema } from "./evidence-memo";
 import {
-  HailEventCellSchema,
-  HailEventDetailSchema,
-  HailEventListSchema,
-  MAX_EVENT_CELLS,
-  HailEventSummarySchema,
-  MAX_FOOTPRINT_BYTES,
-} from "./hail-events";
+  ImageSeriesSchema,
+  ScanProgressSchema,
+  SceneBoxesSchema,
+  SceneKeySchema,
+  SceneReviewSchema,
+} from "./image-series";
 import {
   ImageryCandidateSchema,
   ImagerySelectionSchema,
   ImageryViewRequestSchema,
 } from "./imagery-sources";
 import { ImageryTimelineSchema, PinnedWaybackSchema } from "./imagery-wayback";
+import { ColumnOverridesSchema } from "./import-fields";
+import { ValidationSampleSchema } from "./count-validation";
+import type { IpcChannel } from "./ipc-channels";
+import { LotCandidatesSchema } from "./ipc-schema/lots";
+import { PlaceSuggestionSchema } from "./ipc-schema/places";
 import {
-  ColumnOverridesSchema,
-  ImportColumnSchema,
-  MAPPING_MAX_COLUMNS,
-} from "./import-fields";
-import { HF_REPO_ID_PATTERN } from "./llm-config";
-import { McpServerToolsSchema } from "./mcp-client";
-import { AddressParcelsSchema, ParcelsAroundSchema } from "./parcel-picker";
-import { PolicyStatusSchema } from "./policy";
-import {
-  PortfolioQueryContextSchema,
-  PortfolioQuerySchema,
-} from "./portfolio-query";
-import {
-  QuestionnaireAnswerSchema,
-  REPLY_MAX_CHARS,
-} from "./questionnaire-answers";
-import { RadarHailResultSchema } from "./radar-hail";
-import { RiskBoundarySchema, SiteRiskInputsSchema } from "./recompute-site";
-import {
-  REVIEW_PLAN_MAX_ITEMS,
-  ReviewPlanItemSchema,
-  ReviewPlanSchema,
-} from "./review-plan";
-import { ScenarioDraftSchema } from "./scenario-draft";
-import { BoundaryOpinionSchema, SiteCheckResultSchema } from "./site-check";
-import { DecisionEngineSchema, DecisionRunSchema } from "./site-questions";
-import {
-  StockSceneBoxesSchema,
-  StockScanProgressSchema,
-  StockSeriesSchema,
-  UsedAreaSchema,
-} from "./stock-series";
-import {
-  AnalyzedDealershipSchema,
-  BoundaryResultSchema,
-  ConversationSchema,
-  DashboardSchema,
-  DealershipInputSchema,
-  DetectionResultSchema,
-  VehicleSweepSchema,
-  VehicleTimelineSchema,
-  HailHistorySchema,
-  HailZoneSchema,
-  ImportResultSchema,
-  LlmProviderSchema,
-  NatCatApiProviderSchema,
-  NatCatAssessmentSchema,
-  HailZoneOverlaySchema,
-  OsmDetailsSchema,
-  RiskParametersSchema,
-  RiskAssessmentSchema,
-  SessionSchema,
-  SettingsSchema,
-} from "./types";
-import {
-  UpdateStatusSchema,
-  NatCatConnectorTestSchema,
+  HfModelFilesSchema,
+  HfModelSortSchema,
+  HfModelSummarySchema,
   ImagerySourceTestSchema,
   LlmConnectionTestSchema,
   LocalRuntimeStatusSchema,
-  HfModelSortSchema,
-  HfModelSummarySchema,
-  HfModelFilesSchema,
+  PriceKeyTestSchema,
+  UpdateStatusSchema,
 } from "./ipc-schema/provider-setup";
 import {
-  DealerDirectoryStatusSchema,
-  DealerDirectoryUpdateSchema,
-  PlaceSuggestionSchema,
-} from "./ipc-schema/places";
-import {
-  McpServerIdSchema,
-  HailEventIdSchema,
-  DetectVehiclesRequestSchema,
-  StockSiteIdSchema,
-  StockSiteRequestSchema,
-  StockSeriesRequestSchema,
-  StockScanRequestSchema,
-  StockSceneBoxesRequestSchema,
-  StockUsedAreaRequestSchema,
-  StockSceneReviewRequestSchema,
-  StockRangeRequestSchema,
+  ApiKeySchema,
   CLIPBOARD_TEXT_MAX_CHARS,
-  ExportLocaleSchema,
-  ExportSessionIdSchema,
-  ExportSiteIdsSchema,
-  SettingsUpdateSchema,
-  API_KEY_MAX_CHARS,
-  LatitudeSchema,
-  LongitudeSchema,
-  IMPORT_TEXT_MAX_CHARS,
   IMPORT_BASE64_MAX_CHARS,
-  LlmRequestIdSchema,
+  IMPORT_TEXT_MAX_CHARS,
+  OkSchema,
+  PointSchema,
+  SavedPathSchema,
+  StoreRefSchema,
 } from "./ipc-schema/request-parts";
+import { HF_REPO_ID_PATTERN } from "./llm-config";
+import { PolicyStatusSchema } from "./policy";
+import { ProxyAuthAnswerSchema } from "./proxy-auth";
+import {
+  AnalysisOverviewSchema,
+  AnalysisQuerySchema,
+  CaptureRequestSchema,
+  CatalogueSampleRequestSchema,
+  CatalogueSampleSchema,
+  CatalogueSchema,
+  ChainAnalysisSchema,
+  ConversationSchema,
+  ConversationSummarySchema,
+  ExportTableRequestSchema,
+  ExportTableResultSchema,
+  IdSchema,
+  ImportResultSchema,
+  MERGED_STORES_MAX,
+  MergedStoreSchema,
+  IsoDaySchema,
+  JobSchema,
+  JobStartSchema,
+  LanguageSchema,
+  LlmProviderSchema,
+  PRICE_FILE_MAX_CHARS,
+  PriceColumnsSchema,
+  PricePreviewSchema,
+  PriceRoleSchema,
+  PriceSeriesInfoSchema,
+  QuarterAnalysisSchema,
+  SettingsSchema,
+  SettingsUpdateSchema,
+  StoreInputSchema,
+  StoreOccupancySchema,
+  StorePatchSchema,
+  StoreSchema,
+  StoreSourceSchema,
+  StudyStatusSchema,
+  TickerSchema,
+  WATCHLIST_MAX_STORES,
+  WatchlistNameSchema,
+  WatchlistSchema,
+  WatchlistSummarySchema,
+} from "./types";
 
 // Schemas that are not channel maps live in `./ipc-schema/`, one module per
-// topic; they are re-exported here so imports from "…/ipc-schema" keep working.
-export * from "./ipc-schema/provider-setup";
+// topic; they are re-exported here so imports from "…/ipc-schema" work.
+export * from "./ipc-schema/lots";
 export * from "./ipc-schema/places";
+export * from "./ipc-schema/provider-setup";
+export * from "./ipc-schema/request-parts";
 export * from "./ipc-schema/streams";
-export {
-  CLIPBOARD_TEXT_MAX_CHARS,
-  ExportLocaleSchema,
-  SettingsUpdateSchema,
-  IMPORT_TEXT_MAX_CHARS,
-  IMPORT_BASE64_MAX_CHARS,
-  type DetectVehiclesRequest,
-} from "./ipc-schema/request-parts";
+
+const WatchlistIdSchema = z.object({ watchlistId: IdSchema });
+const StoreIdsSchema = z.array(IdSchema).min(1).max(WATCHLIST_MAX_STORES);
+/** Real stores only: the synthetic example's never enter a watchlist. */
+const StoreInputsSchema = z
+  .array(
+    StoreInputSchema.extend({
+      source: StoreSourceSchema.exclude(["synthetic"]),
+    }),
+  )
+  .max(WATCHLIST_MAX_STORES);
+
+/** A watchlist file the file manager opened: the new watchlist, or why not. */
+export const WatchlistOpenedSchema = z.object({
+  fileName: z.string(),
+  watchlist: WatchlistSchema.nullable(),
+  /** Starts with an error code, like the error of a refused call. */
+  error: z.string().nullable(),
+});
+export type WatchlistOpened = z.infer<typeof WatchlistOpenedSchema>;
+
+const PriceFileSchema = z.object({
+  content: z.string().max(PRICE_FILE_MAX_CHARS),
+  fileName: z.string().max(300),
+  /** Null: the app guesses the columns. */
+  columns: PriceColumnsSchema.nullable(),
+});
+
+const PriceStatusSchema = z.object({
+  /** Stored series without their prices. */
+  series: z.array(PriceSeriesInfoSchema).max(1_000),
+  hasApiKey: z.boolean(),
+  /** False: the administrator switched the provider off. */
+  providerAllowed: z.boolean(),
+});
 
 /**
- * Request/response schemas per IPC channel.
- * Requests are validated at the boundary in the main process with .parse(),
- * before any handler code runs.
+ * Request schemas per IPC channel. Requests are validated in the main
+ * process with .parse(), before any handler code runs.
  */
-
 export const ipcRequest = {
-  /** Only paths the main process remembered from a save dialog are shown. */
-  "file:showExported": z.object({ path: z.string().min(1).max(4096) }),
+  // --- Watchlists ---
+  "watchlists:list": z.void(),
+  "watchlists:load": WatchlistIdSchema,
+  "watchlists:create": z.object({
+    name: WatchlistNameSchema,
+    /** Repeated stores are added once. */
+    stores: StoreInputsSchema,
+  }),
+  /** Opens the synthetic example; there is only one. */
+  "watchlists:createExample": z.void(),
+  "watchlists:rename": z.object({
+    watchlistId: IdSchema,
+    name: WatchlistNameSchema,
+  }),
+  /** Also deletes the stores' image series. */
+  "watchlists:delete": WatchlistIdSchema,
+  "watchlists:exportFile": z.object({
+    watchlistId: IdSchema,
+    locale: LanguageSchema,
+  }),
+  "watchlists:importFile": z.object({ locale: LanguageSchema }),
+  "stores:add": z.object({
+    watchlistId: IdSchema,
+    stores: StoreInputsSchema.min(1),
+  }),
+  "stores:update": z.object({
+    watchlistId: IdSchema,
+    storeId: IdSchema,
+    patch: StorePatchSchema,
+  }),
+  "stores:remove": z.object({
+    watchlistId: IdSchema,
+    storeIds: StoreIdsSchema,
+  }),
+
+  // --- Finding stores ---
+  "catalogue:chains": z.void(),
+  "catalogue:sample": CatalogueSampleRequestSchema,
   "csv:parse": z.object({
     // Bounded: the file is parsed in the main process, and tens of
     // megabytes of rows blocked it for half a minute.
@@ -178,250 +184,115 @@ export const ipcRequest = {
     base64: z.string().max(IMPORT_BASE64_MAX_CHARS),
     overrides: ColumnOverridesSchema.optional(),
   }),
-  "geocode:search": z.object({
-    query: z.string().min(1),
-    /**
-     * Dealership name: the hits are then ranked the way an analysis picks
-     * its anchor (postcode, house number, name), so the import preview
-     * shows the point the analysis will use. Never sent to the geocoder.
-     */
-    name: z.string().max(500).optional(),
-  }),
+  "geocode:search": z.object({ query: z.string().trim().min(1).max(500) }),
   "places:autocomplete": z.object({
-    query: z.string().min(1).max(200),
-    /** Map viewport the results are biased towards. */
-    near: z
-      .object({
-        lat: z.number().min(-90).max(90),
-        lon: z.number().min(-180).max(180),
-        zoom: z.number().min(0).max(22).optional(),
-      })
-      .optional(),
+    query: z.string().trim().min(1).max(200),
+    /** Map view the results are biased towards. */
+    near: PointSchema.extend({
+      zoom: z.number().min(0).max(22).optional(),
+    }).optional(),
   }),
-  "boundary:detect": z.object({
-    lat: LatitudeSchema,
-    lon: LongitudeSchema,
-    name: z.string().optional(),
-    address: z.string().optional(),
-    // Without this the renderer's own detections silently ran on
-    // DEFAULT_RISK_PARAMETERS, ignoring every boundary threshold the user had
-    // set on the parameters page — unlike the analyze pipeline, which passes
-    // session parameters through.
-    parameters: RiskParametersSchema.optional(),
+
+  // --- Lots, jobs and images ---
+  "lots:candidates": StoreRefSchema,
+  "buildings:overlay": BuildingOverlayRequestSchema,
+  "jobs:start": JobStartSchema,
+  "jobs:cancel": z.object({ jobId: z.string().uuid() }),
+  "jobs:list": z.void(),
+  "series:scan": StoreRefSchema.extend({
+    /** Only these images (a retry, "count this image"); default: all due. */
+    keys: z.array(SceneKeySchema).min(1).max(300).optional(),
+    /** Images to add first (the one the map shows), so no lookup is needed. */
+    images: z.array(ImageryCandidateSchema).min(1).max(10).optional(),
   }),
-  "parcels:around": z.object({
-    lat: LatitudeSchema,
-    lon: LongitudeSchema,
+  "series:cancel": StoreRefSchema,
+  "series:get": StoreRefSchema,
+  "series:boxes": StoreRefSchema.extend({ key: SceneKeySchema }),
+  "series:review": StoreRefSchema.extend({
+    key: SceneKeySchema,
+    /** Null removes the review. */
+    review: SceneReviewSchema.omit({ reviewedAt: true }).nullable(),
   }),
-  "parcels:forAddress": z.object({
-    /** As typed, e.g. "Kirchstraße 4"; the site's town completes it. */
-    address: z.string().trim().min(3).max(200),
-    lat: LatitudeSchema,
-    lon: LongitudeSchema,
-    /** The site's own address, for its postcode and town. */
-    siteAddress: z.string().max(500).optional(),
+  "series:accuracy": WatchlistIdSchema,
+
+  // --- Fill and share prices ---
+  "occupancy:stores": WatchlistIdSchema,
+  "analysis:overview": AnalysisQuerySchema,
+  "analysis:chain": AnalysisQuerySchema.extend({ ticker: TickerSchema }),
+  "analysis:quarter": AnalysisQuerySchema.extend({
+    ticker: TickerSchema,
+    periodEnd: IsoDaySchema,
   }),
-  "osm:details": z.object({
-    lat: LatitudeSchema,
-    lon: LongitudeSchema,
-    name: z.string().optional(),
-    address: z.string().optional(),
+  "announcements:pick": z.object({
+    ticker: TickerSchema,
+    periodEnd: IsoDaySchema,
+    /** Null takes the choice back. */
+    accession: z.string().min(1).max(40).nullable(),
   }),
-  "hail:history": z.object({
-    lat: z.number().min(-90).max(90),
-    lon: z.number().min(-180).max(180),
+  "study:status": z.void(),
+  // An explicit literal: this is recorded and cannot be undone.
+  "study:openHeldOut": z.object({
+    tickers: z.array(TickerSchema).min(1).max(1_000),
+    confirm: z.literal("open-held-out-period"),
   }),
-  "hail:radar": z.object({
-    lat: z.number().min(-90).max(90),
-    lon: z.number().min(-180).max(180),
+  "prices:status": z.void(),
+  "prices:preview": PriceFileSchema,
+  "prices:import": PriceFileSchema.extend({
+    symbol: TickerSchema,
+    role: PriceRoleSchema,
+    columns: PriceColumnsSchema,
+    /**
+     * What the user says about a file with one close column: adjusted for
+     * splits and dividends or not. A file with an adjusted column is.
+     */
+    adjusted: z.boolean(),
   }),
-  "hailEvents:list": z.void(),
-  "hailEvents:get": z.object({ id: HailEventIdSchema }),
-  "hailEvents:import": z.object({
-    name: z.string().max(200),
-    content: z.string().min(1).max(MAX_FOOTPRINT_BYTES),
+  "prices:fetch": z.object({ symbol: TickerSchema, role: PriceRoleSchema }),
+  /** `day` is one of the series' `jumps`; false takes a confirmation back. */
+  "prices:confirmJump": z.object({
+    symbol: TickerSchema,
+    role: PriceRoleSchema,
+    day: IsoDaySchema,
+    confirmed: z.boolean(),
   }),
-  "hailEvents:delete": z.object({ id: HailEventIdSchema }),
-  "hailEvents:loadHistoric": z.object({
-    day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  "prices:remove": z.object({ symbol: TickerSchema, role: PriceRoleSchema }),
+  "prices:setKey": z.object({ apiKey: ApiKeySchema }),
+  "prices:deleteKey": z.void(),
+  "prices:testKey": z.void(),
+
+  // --- What leaves the app ---
+  "export:table": ExportTableRequestSchema,
+  "view:capture": CaptureRequestSchema,
+  /** Only paths the main process remembered from a save dialog are shown. */
+  "file:showExported": z.object({ path: z.string().min(1).max(4096) }),
+  "clipboard:writeText": z.object({
+    /** Plain text only, bounded: no HTML, images or file references. */
+    text: z.string().min(1).max(CLIPBOARD_TEXT_MAX_CHARS),
   }),
-  "hailEvents:save": z.object({
-    name: z.string().max(200),
-    source: z.enum(["simulation", "drawn"]),
-    cells: z.array(HailEventCellSchema).min(1).max(MAX_EVENT_CELLS),
+
+  // --- Images on the map ---
+  "imagery:select": ImageryViewRequestSchema,
+  "imagery:timeline": ImageryViewRequestSchema.extend({
+    /** Return the versions at once; capture dates may follow (pendingIds). */
+    quick: z.boolean().optional(),
+    /**
+     * Every image of a lot, at the detection zoom and one below (where
+     * Esri's satellite scenes often end), by capture date.
+     */
+    lot: z.boolean().optional(),
   }),
-  "hailEvents:asIf": AsIfRequestSchema,
-  "hailEvents:suggestDays": CandidateDaysRequestSchema,
-  "detect:vehicles": DetectVehiclesRequestSchema,
-  "detect:vehiclesSweep": DetectVehiclesRequestSchema,
-  "stockSeries:scan": StockScanRequestSchema,
-  "stockSeries:cancel": StockSiteRequestSchema,
-  "stockSeries:get": StockSeriesRequestSchema,
-  "stockSeries:boxes": StockSceneBoxesRequestSchema,
-  "stockSeries:review": StockSceneReviewRequestSchema,
-  "stockSeries:usedArea": StockUsedAreaRequestSchema,
-  "stockSeries:sites": z.object({ sessionId: StockSiteIdSchema }),
-  "stockSeries:stockRange": StockRangeRequestSchema,
-  "weather:fetch": z.object({ lat: LatitudeSchema, lon: z.number() }),
-  "risk:score": z.object({
-    lat: LatitudeSchema,
-    lon: LongitudeSchema,
-    assetValue: z.number().nonnegative().optional(),
-    detection: DetectionResultSchema.optional(),
-    /** The outline is not needed for a score (shared/recompute-site.ts). */
-    boundary: RiskBoundarySchema.optional(),
-    parameters: RiskParametersSchema.optional(),
-    natCat: NatCatAssessmentSchema.optional(),
-    /** Postcode hail zone from the analysis; drives λ_z in the hail EAL. */
-    hailZone: HailZoneSchema.optional(),
+  "imagery:waybackImage": ImageryViewRequestSchema.extend({
+    version: PinnedWaybackSchema,
   }),
-  /** One rescore of many sites (a parameter change): counts, no geometry. */
-  "risk:scoreSites": z.object({
-    sites: z.array(SiteRiskInputsSchema).max(ANALYSIS_JOB_MAX_SITES),
-    parameters: RiskParametersSchema,
-  }),
-  "natcat:resolve": z.object({
-    lat: z.number().finite().min(-90).max(90),
-    lon: z.number().finite().min(-180).max(180),
-  }),
-  "natcat:testConnector": z.object({ provider: NatCatApiProviderSchema }),
-  "analyze:dealership": z.object({
-    dealership: DealershipInputSchema,
-    parameters: RiskParametersSchema.optional(),
-    /** The open portfolio: the site's scanned image series is read. */
-    sessionId: z.string().min(1).max(200).optional(),
-  }),
-  "analysisJob:start": AnalysisJobStartSchema,
-  "analysisJob:cancel": AnalysisJobIdSchema,
-  "analysisJob:parameters": AnalysisJobParametersSchema,
-  "analysisJob:ack": AnalysisJobAckSchema,
-  "analysisJob:attach": AnalysisJobStateRequestSchema,
-  "sessions:list": z.void(),
-  "sessions:load": z.object({ id: z.string() }),
-  "sessions:save": z.object({ session: SessionSchema }),
-  // Only the locations that changed since the save of `baseRevision`.
-  "sessions:saveChanges": z.object({
-    session: SessionSchema.omit({ dealerships: true }),
-    baseRevision: z.number().int().nonnegative(),
-    order: z.array(z.string().max(200)).max(50_000),
-    upserts: z.array(AnalyzedDealershipSchema).max(50_000),
-    removed: z.array(z.string().max(200)).max(50_000),
-  }),
-  "sessions:delete": z.object({ id: z.string() }),
+  /** Where to request the sample tile; a fixed point when omitted. */
+  "imagery:testCustom": z.object({ point: PointSchema.optional() }),
+  "model:status": z.void(),
+
+  // --- Assistant ---
   "conversations:list": z.void(),
-  "conversations:load": z.object({ id: z.string() }),
+  "conversations:load": z.object({ id: IdSchema }),
   "conversations:save": z.object({ conversation: ConversationSchema }),
-  "conversations:delete": z.object({ id: z.string() }),
-  "llm:chatIntent": z.object({
-    message: z.string().trim().min(1).max(2_000),
-    dashboardTitle: z.string().max(120).nullable(),
-  }),
-  "llm:scenarioDraft": z.object({
-    description: z.string().trim().min(3).max(500),
-    fallbackName: z.string().trim().min(1).max(80),
-  }),
-  "llm:chatTools": z.object({
-    question: z.string().trim().min(1).max(2_000),
-    locations: z
-      .array(z.object({ id: z.string().max(100), name: z.string().max(200) }))
-      .max(CHAT_TOOL_MAX_LOCATIONS),
-    selectedId: z.string().max(100).nullable(),
-  }),
-  "llm:columnMapping": z.object({
-    columns: z.array(ImportColumnSchema).min(1).max(MAPPING_MAX_COLUMNS),
-    /** Names the request for its cancel button (`llm:cancel`). */
-    requestId: LlmRequestIdSchema.optional(),
-  }),
-  "llm:reviewPlan": z.object({
-    items: z.array(ReviewPlanItemSchema).min(1).max(REVIEW_PLAN_MAX_ITEMS),
-  }),
-  "llm:addressRepair": z.object({
-    rows: z.array(AddressRepairRowSchema).min(1).max(ADDRESS_REPAIR_MAX_ROWS),
-    /**
-     * The origin of the cloud provider the user agreed to send addresses
-     * to for this run; not needed for a model on this computer.
-     */
-    consentOrigin: z.string().url().max(300).optional(),
-    requestId: LlmRequestIdSchema.optional(),
-  }),
-  "llm:dashboardSurface": z.object({
-    prompt: z.string().trim().min(1).max(2_000),
-    current: A2uiSurfaceSchema.nullable(),
-    context: z.object({
-      locationCount: z.number().int().nonnegative(),
-      salesPartners: z.array(z.string().max(120)).max(40),
-      subPortfolios: z.array(z.string().max(120)).max(40),
-      groups: z.array(z.string().max(120)).max(40),
-      towns: z.array(z.string().max(120)).max(A2UI_MAX_TOWNS),
-    }),
-  }),
-  "dashboards:list": z.void(),
-  "dashboards:load": z.object({ id: z.string() }),
-  "dashboards:save": z.object({ dashboard: DashboardSchema }),
-  "dashboards:delete": z.object({ id: z.string() }),
-  /** Exports read the saved portfolio by id; the window saves first. */
-  "portfolio:export": z.object({
-    sessionId: ExportSessionIdSchema,
-    locale: ExportLocaleSchema.optional(),
-  }),
-  /** Optional for callers that predate the localised dialog title. */
-  "portfolio:import": z
-    .object({ locale: ExportLocaleSchema.optional() })
-    .optional(),
-  "report:export": z.object({
-    sessionId: ExportSessionIdSchema,
-    format: z.enum(["csv", "pdf", "excel"]),
-    /** Language of the report, its headers and the save dialog. */
-    locale: ExportLocaleSchema.optional(),
-    /** Include notes, review reasons and the history (opt-in). */
-    includeNotes: z.boolean().optional(),
-    /** A filtered selection: only these sites (default: all). */
-    siteIds: ExportSiteIdsSchema.optional(),
-  }),
-  "report:comparison": z.object({
-    /** The active portfolio and the saved state it is compared with. */
-    currentId: ExportSessionIdSchema,
-    baselineId: ExportSessionIdSchema,
-    locale: ExportLocaleSchema.optional(),
-  }),
-  "report:locations": z.object({
-    /** One combined PDF (with a contents page) instead of one file per site. */
-    combined: z.boolean().optional(),
-    items: z
-      .array(
-        z.object({
-          dealership: AnalyzedDealershipSchema,
-          reviewNotes: z.array(z.string().min(1).max(300)).max(12),
-          sourceLines: z.array(z.string().min(1).max(600)).max(16).optional(),
-        }),
-      )
-      .min(1)
-      .max(500),
-    locale: z.enum(["de", "en", "fr"]),
-    sessionId: StockSiteIdSchema.optional(),
-    includeNotes: z.boolean().optional(),
-  }),
-  "report:readonlyView": z.object({
-    sessionId: ExportSessionIdSchema,
-    locale: ExportLocaleSchema.optional(),
-    /** A filtered selection: only these sites (default: all). */
-    siteIds: ExportSiteIdsSchema.optional(),
-  }),
-  "report:location": z.object({
-    dealership: AnalyzedDealershipSchema,
-    locale: z.enum(["de", "en", "fr"]),
-    /** Localized titles of the open review points. */
-    reviewNotes: z.array(z.string().min(1).max(300)).max(12),
-    /**
-     * The sources and limitations in the UI language, as the detail dialog
-     * shows them; without it the report prints the stored English lines.
-     */
-    sourceLines: z.array(z.string().min(1).max(600)).max(16).optional(),
-    /** The portfolio: the report then prints the site's state flights. */
-    sessionId: StockSiteIdSchema.optional(),
-    /** Include notes, review reason and the history (opt-in). */
-    includeNotes: z.boolean().optional(),
-  }),
+  "conversations:delete": z.object({ id: IdSchema }),
   "llm:testConnection": z.void(),
   "llm:listModels": z.void(),
   "llm:detectLocal": z.void(),
@@ -429,77 +300,23 @@ export const ipcRequest = {
     query: z.string().trim().max(100),
     sort: HfModelSortSchema,
   }),
-  "hf:modelFiles": z.object({
-    repoId: z.string().regex(HF_REPO_ID_PATTERN),
-  }),
+  "hf:modelFiles": z.object({ repoId: z.string().regex(HF_REPO_ID_PATTERN) }),
+  "aiLog:list": z.object({ offset: z.number().int().min(0).max(100_000) }),
+  "aiLog:get": z.object({ id: z.number().int().nonnegative() }),
+  // An explicit literal, like the data reset: the record book is evidence.
+  "aiLog:clear": z.object({ confirm: z.literal("clear-ai-log") }),
+  "aiLog:export": z.object({ format: z.enum(["json", "csv"]) }),
+
+  // --- Settings, updates, data ---
   "settings:get": z.void(),
   "settings:set": z.object({ settings: SettingsUpdateSchema }),
   "settings:setLlmApiKey": z.object({
     provider: LlmProviderSchema,
-    apiKey: z.string().max(API_KEY_MAX_CHARS),
+    apiKey: ApiKeySchema,
   }),
-  "settings:deleteLlmApiKey": z.object({
-    provider: LlmProviderSchema,
-  }),
-  "settings:setNatCatApiKey": z.object({
-    provider: NatCatApiProviderSchema,
-    apiKey: z.string().min(1).max(API_KEY_MAX_CHARS),
-  }),
-  "settings:deleteNatCatApiKey": z.object({
-    provider: NatCatApiProviderSchema,
-  }),
-  "clipboard:writeText": z.object({
-    /** Plain text only, bounded: no HTML, images or file references. */
-    text: z.string().min(1).max(CLIPBOARD_TEXT_MAX_CHARS),
-  }),
-  "map:capture": z.object({
-    locale: ExportLocaleSchema.optional(),
-    /** Optional crop rect in CSS pixels (renderer coordinates). */
-    rect: z
-      .object({
-        x: z.number(),
-        y: z.number(),
-        width: z.number(),
-        height: z.number(),
-      })
-      .optional(),
-    /** "save" -> save dialog; "clipboard" -> copy to clipboard. */
-    mode: z.enum(["save", "clipboard"]),
-  }),
-  "imagery:select": ImageryViewRequestSchema,
-  "imagery:testCustom": z.object({
-    /** Where to request the sample tile; a fixed point when omitted. */
-    point: z
-      .object({
-        lat: z.number().finite().min(-90).max(90),
-        lon: z.number().finite().min(-180).max(180),
-      })
-      .optional(),
-  }),
-  "imagery:timeline": ImageryViewRequestSchema.extend({
-    /** Return the versions at once; capture dates may follow (pendingIds). */
-    quick: z.boolean().optional(),
-    /**
-     * Every image of a site, at the detection zoom and one below (where
-     * Esri's satellite scenes end), by capture date (`waybackSiteHistory`).
-     */
-    site: z.boolean().optional(),
-  }),
-  "imagery:waybackImage": ImageryViewRequestSchema.extend({
-    version: PinnedWaybackSchema,
-  }),
-  "imagery:prefetch": z.object({
-    lat: z.number().finite().min(-90).max(90),
-    lon: z.number().finite().min(-180).max(180),
-  }),
-  "model:status": z.void(),
-  "hailZones:overlay": z.void(),
-  "buildings:overlay": BuildingOverlayRequestSchema,
-  "dealerDirectory:status": z.void(),
-  "dealerDirectory:update": z.void(),
+  "settings:deleteLlmApiKey": z.object({ provider: LlmProviderSchema }),
   "update:status": z.void(),
   "update:check": z.void(),
-  "app:flushDone": z.void(),
   "update:download": z.void(),
   "update:install": z.void(),
   "diagnostics:export": z.void(),
@@ -510,226 +327,102 @@ export const ipcRequest = {
   // An explicit literal, like the data reset: a restore replaces all data.
   "backup:restore": z.object({ confirm: z.literal("restore-backup") }),
   "geocoding:clearCache": z.void(),
-  // Empty removes the key.
-  "weather:setApiKey": z.object({ apiKey: z.string().max(500) }),
-  "aiLog:list": z.object({ offset: z.number().int().min(0).max(100_000) }),
-  "aiLog:get": z.object({ id: z.number().int().nonnegative() }),
-  // An explicit literal, like the data reset: the record book is evidence.
-  "aiLog:clear": z.object({ confirm: z.literal("clear-ai-log") }),
-  // Without a format: JSON (as before the CSV export existed).
-  "aiLog:export": z.object({ format: z.enum(["json", "csv"]) }).optional(),
-  "gateway:status": z.void(),
-  "gateway:rotateToken": z.void(),
-  "gateway:copySetup": z.object({
-    text: z
-      .string()
-      .min(1)
-      .max(GATEWAY_SETUP_MAX_CHARS)
-      .refine((text) => text.includes(GATEWAY_TOKEN_PLACEHOLDER), {
-        message: "setup text without the token placeholder",
-      }),
-  }),
-  // The window's answer to a remote-control command. The renderer is
-  // untrusted: the answer is validated before it leaves the app.
-  "agent:commandResult": z.object({
-    id: z.string().uuid(),
-    result: AgentCommandResultSchema,
-  }),
   // The user's answer to a proxy credential prompt (null: cancelled).
   "proxy:authAnswer": ProxyAuthAnswerSchema,
-  "mcp:serverTools": z.object({ serverId: McpServerIdSchema }),
-  "mcp:setServerToken": z.object({
-    serverId: McpServerIdSchema,
-    /** Empty removes the stored token. */
-    token: z.string().max(4_000),
-  }),
-  "mcp:chatLookup": z.object({ question: z.string().trim().min(1).max(2_000) }),
-  "llm:siteCheck": z.object({
-    /** The location, for the AI record book. */
-    siteId: z.string().max(200).optional(),
-    lat: z.number().min(-90).max(90),
-    lon: z.number().min(-180).max(180),
-    boundary: BoundaryResultSchema.optional(),
-    /** Also look at archived images ("since when"). */
-    history: z.boolean(),
-  }),
-  "llm:boundaryOpinion": z.object({
-    /** The location, for the AI record book. */
-    siteId: z.string().max(200).optional(),
-    lat: z.number().min(-90).max(90),
-    lon: z.number().min(-180).max(180),
-    boundary: BoundaryResultSchema,
-  }),
-  // Site questions on the aerial image (shared/site-questions.ts).
-  "decisions:answer": z.object({
-    /** The location, for the AI record book. */
-    siteId: z.string().max(200).optional(),
-    lat: z.number().min(-90).max(90),
-    lon: z.number().min(-180).max(180),
-    boundary: BoundaryResultSchema.optional(),
-    /** Another engine than the configured one (comparison). */
-    engine: DecisionEngineSchema.optional(),
-  }),
-  "decisions:test": z.object({ engine: DecisionEngineSchema.optional() }),
-  "decisions:engine": z.void(),
-  "decisions:localModels": z.void(),
-  "decisions:setKey": z.object({
-    kind: z.enum(["google", "systemone"]),
-    /** Empty removes the stored key. */
-    key: z.string().max(4_000),
-  }),
-  "llm:evidenceMemo": z.object({
-    dealership: AnalyzedDealershipSchema,
-    parameters: RiskParametersSchema.optional(),
-    /** Names the request for its cancel button (`llm:cancel`). */
-    requestId: LlmRequestIdSchema.optional(),
-  }),
-  "llm:questionnaireAnswers": z.object({
-    /** The location, for the AI record book. */
-    siteId: z.string().max(200).optional(),
-    questions: z
-      .array(
-        z.object({
-          id: z.enum(QUESTION_IDS),
-          text: z.string().min(1).max(600),
-        }),
-      )
-      .min(1)
-      .max(QUESTION_IDS.length),
-    reply: z.string().trim().min(20).max(REPLY_MAX_CHARS),
-    /** Names the request for its cancel button (`llm:cancel`). */
-    requestId: LlmRequestIdSchema.optional(),
-  }),
-  /** Aborts a running AI request started with this `requestId`. */
-  "llm:cancel": z.object({ requestId: LlmRequestIdSchema }),
-  // A chat question over the whole portfolio; the app computes the answer.
-  "llm:portfolioQuery": z.object({
-    question: z.string().trim().min(1).max(2_000),
-    context: PortfolioQueryContextSchema,
-    requestId: LlmRequestIdSchema.optional(),
-  }),
-} as const;
+} as const satisfies Record<IpcChannel, z.ZodType>;
 
+/** Response schemas per IPC channel. */
 export const ipcResponse = {
-  "file:showExported": z.object({ ok: z.boolean() }),
+  /** Last changed first. */
+  "watchlists:list": z.array(WatchlistSummarySchema),
+  "watchlists:load": WatchlistSchema.nullable(),
+  "watchlists:create": WatchlistSchema,
+  "watchlists:createExample": WatchlistSchema,
+  "watchlists:rename": WatchlistSummarySchema,
+  "watchlists:delete": z.void(),
+  "watchlists:exportFile": SavedPathSchema,
+  /** Null: the user cancelled the dialog. */
+  "watchlists:importFile": WatchlistSchema.nullable(),
+  "stores:add": z.object({
+    added: z.array(StoreSchema),
+    /** Stores left out because the watchlist already has them. */
+    duplicates: z.number().int().nonnegative(),
+    /** Which ones, and the store each repeats (the first 100). */
+    merged: z.array(MergedStoreSchema).max(MERGED_STORES_MAX),
+  }),
+  "stores:update": StoreSchema,
+  "stores:remove": z.void(),
+
+  "catalogue:chains": CatalogueSchema,
+  "catalogue:sample": CatalogueSampleSchema,
   "csv:parse": ImportResultSchema,
   "xlsx:parse": ImportResultSchema,
-  "geocode:search": z.array(
-    z.object({ label: z.string(), lat: LatitudeSchema, lon: z.number() }),
-  ),
+  "geocode:search": z.array(PlaceSuggestionSchema).max(50),
   "places:autocomplete": z.object({
-    suggestions: z.array(PlaceSuggestionSchema),
-    /** Photon unreachable: suggestions are local (directory, portfolios). */
-    onlineUnavailable: z.boolean(),
-    /** Photon not asked: the proxy sign-in is missing or was cancelled. */
+    suggestions: z.array(PlaceSuggestionSchema).max(50),
+    /** The search service did not answer. */
+    unavailable: z.boolean(),
+    /** It was not asked: the proxy sign-in is missing or was cancelled. */
     proxySignInMissing: z.boolean(),
   }),
-  "boundary:detect": BoundaryResultSchema,
-  "parcels:around": ParcelsAroundSchema,
-  "parcels:forAddress": AddressParcelsSchema,
-  "osm:details": OsmDetailsSchema,
-  "hail:history": HailHistorySchema,
-  "hail:radar": RadarHailResultSchema,
-  "hailEvents:list": HailEventListSchema,
-  "hailEvents:get": HailEventDetailSchema.nullable(),
-  "hailEvents:import": HailEventSummarySchema,
-  "hailEvents:delete": z.boolean(),
-  "hailEvents:loadHistoric": HailEventSummarySchema,
-  "hailEvents:save": HailEventSummarySchema,
-  "hailEvents:asIf": AsIfHistorySchema,
-  "hailEvents:suggestDays": CandidateDaysSchema,
-  "detect:vehicles": DetectionResultSchema,
-  "detect:vehiclesSweep": VehicleSweepSchema,
-  "stockSeries:scan": StockScanProgressSchema,
-  "stockSeries:cancel": z.void(),
-  "stockSeries:get": StockSeriesSchema,
-  "stockSeries:boxes": StockSceneBoxesSchema.nullable(),
-  "stockSeries:review": z.void(),
-  "stockSeries:usedArea": UsedAreaSchema,
-  /** Sites of the portfolio with at least one counted image. */
-  "stockSeries:sites": z.array(StockSiteIdSchema).max(10_000),
-  "stockSeries:stockRange": VehicleTimelineSchema.nullable(),
-  "weather:fetch": z.record(z.string(), z.number()),
-  "risk:score": RiskAssessmentSchema,
-  "natcat:resolve": NatCatAssessmentSchema.nullable(),
-  "natcat:testConnector": NatCatConnectorTestSchema,
-  "analyze:dealership": AnalyzedDealershipSchema,
-  "risk:scoreSites": z.object({
-    results: z
-      .array(
-        z.union([
-          z.object({ id: z.string(), risk: RiskAssessmentSchema }),
-          z.object({ id: z.string(), error: z.string().max(2_000) }),
-        ]),
-      )
-      .max(ANALYSIS_JOB_MAX_SITES),
+
+  "lots:candidates": LotCandidatesSchema,
+  "buildings:overlay": BuildingOverlaySchema,
+  "jobs:start": JobSchema,
+  "jobs:cancel": z.void(),
+  /** Running jobs and those that ended in this run of the app. */
+  "jobs:list": z.array(JobSchema),
+  "series:scan": ScanProgressSchema,
+  "series:cancel": z.void(),
+  "series:get": ImageSeriesSchema,
+  /** Null: the image is not counted, or the example has no boxes. */
+  "series:boxes": SceneBoxesSchema.nullable(),
+  "series:review": z.void(),
+  "series:accuracy": z.array(ValidationSampleSchema),
+
+  "occupancy:stores": z.array(StoreOccupancySchema),
+  "analysis:overview": AnalysisOverviewSchema,
+  "analysis:chain": ChainAnalysisSchema.nullable(),
+  "analysis:quarter": QuarterAnalysisSchema.nullable(),
+  "announcements:pick": z.void(),
+  "study:status": StudyStatusSchema,
+  "study:openHeldOut": StudyStatusSchema,
+  "prices:status": PriceStatusSchema,
+  "prices:preview": PricePreviewSchema,
+  "prices:import": PriceSeriesInfoSchema,
+  "prices:fetch": PriceSeriesInfoSchema,
+  "prices:confirmJump": PriceSeriesInfoSchema,
+  "prices:remove": z.void(),
+  "prices:setKey": z.void(),
+  "prices:deleteKey": z.void(),
+  "prices:testKey": PriceKeyTestSchema,
+
+  "export:table": ExportTableResultSchema,
+  /** `path` is null for the clipboard; `ok` is false when cancelled. */
+  "view:capture": z.object({ ok: z.boolean(), path: z.string().nullable() }),
+  "file:showExported": OkSchema,
+  "clipboard:writeText": OkSchema,
+
+  "imagery:select": ImagerySelectionSchema,
+  "imagery:timeline": ImageryTimelineSchema,
+  "imagery:waybackImage": ImageryCandidateSchema.nullable(),
+  "imagery:testCustom": ImagerySourceTestSchema,
+  "model:status": z.object({
+    available: z.boolean(),
+    /** Name and version of the installed detector; null without one. */
+    name: z.string().nullable(),
+    /** False: another model than the app's own release. */
+    isReleaseModel: z.boolean(),
+    /** Folder where the app expects the model. */
+    installDir: z.string(),
+    /** A download source is configured (otherwise manual instructions only). */
+    downloadConfigured: z.boolean(),
   }),
-  "analysisJob:start": AnalysisJobSummarySchema,
-  "analysisJob:cancel": z.void(),
-  "analysisJob:parameters": z.void(),
-  "analysisJob:ack": z.void(),
-  "analysisJob:attach": AnalysisJobStateSchema,
-  "sessions:list": z.array(
-    z.object({
-      id: z.string(),
-      name: z.string(),
-      updatedAt: z.string(),
-      /** Saved state of this portfolio id (see `Session.snapshotOf`). */
-      snapshotOf: z.string().optional(),
-    }),
-  ),
-  "sessions:load": SessionSchema.nullable(),
-  "sessions:save": z.object({
-    ok: z.boolean(),
-    revision: z.number().int().nonnegative(),
-  }),
-  "sessions:saveChanges": z.union([
-    z.object({ ok: z.literal(true), revision: z.number().int().nonnegative() }),
-    z.object({ ok: z.literal(false) }),
-  ]),
-  "sessions:delete": z.object({ ok: z.boolean() }),
-  "conversations:list": z.array(
-    z.object({ id: z.string(), name: z.string(), updatedAt: z.string() }),
-  ),
+
+  "conversations:list": z.array(ConversationSummarySchema),
   "conversations:load": ConversationSchema.nullable(),
-  "conversations:save": z.object({ ok: z.boolean() }),
-  "conversations:delete": z.object({ ok: z.boolean() }),
-  "llm:chatIntent": z.object({ intent: z.enum(["create", "edit", "chat"]) }),
-  "llm:reviewPlan": ReviewPlanSchema,
-  "llm:columnMapping": ColumnOverridesSchema,
-  "llm:addressRepair": z
-    .array(AddressRepairRowSchema)
-    .max(ADDRESS_REPAIR_MAX_ROWS),
-  "llm:chatTools": z.object({ calls: z.array(ChatToolCallSchema) }),
-  "llm:scenarioDraft": ScenarioDraftSchema,
-  "llm:dashboardSurface": z.discriminatedUnion("ok", [
-    z.object({
-      ok: z.literal(true),
-      surface: A2uiSurfaceSchema,
-      repaired: z.boolean(),
-    }),
-    z.object({
-      ok: z.literal(false),
-      issues: z.array(z.object({ path: z.string(), message: z.string() })),
-    }),
-  ]),
-  "dashboards:list": z.array(
-    z.object({ id: z.string(), name: z.string(), updatedAt: z.string() }),
-  ),
-  "dashboards:load": DashboardSchema.nullable(),
-  "dashboards:save": z.object({ ok: z.boolean() }),
-  "dashboards:delete": z.object({ ok: z.boolean() }),
-  "portfolio:export": z.object({ path: z.string().nullable() }),
-  "portfolio:import": SessionSchema.nullable(),
-  "report:export": z.object({ path: z.string().nullable() }),
-  "report:readonlyView": z.object({ path: z.string().nullable() }),
-  "report:location": z.object({ path: z.string().nullable() }),
-  "report:comparison": z.object({ path: z.string().nullable() }),
-  "report:locations": z.object({
-    /** The folder (the PDF file for a combined report); null when cancelled. */
-    path: z.string().nullable(),
-    count: z.number().int().nonnegative(),
-  }),
+  "conversations:save": OkSchema,
+  "conversations:delete": OkSchema,
   "llm:testConnection": LlmConnectionTestSchema,
   "llm:listModels": z.object({
     models: z.array(z.object({ id: z.string(), label: z.string().optional() })),
@@ -737,43 +430,23 @@ export const ipcResponse = {
   "llm:detectLocal": z.array(LocalRuntimeStatusSchema),
   "hf:searchModels": z.array(HfModelSummarySchema),
   "hf:modelFiles": HfModelFilesSchema,
+  "aiLog:list": AiLogPageSchema,
+  "aiLog:get": AiLogDetailSchema.nullable(),
+  "aiLog:clear": OkSchema,
+  "aiLog:export": SavedPathSchema,
+
   "settings:get": SettingsSchema,
   "settings:set": SettingsSchema,
-  "settings:setLlmApiKey": z.object({ ok: z.boolean() }),
-  "settings:deleteLlmApiKey": z.object({ ok: z.boolean() }),
-  "settings:setNatCatApiKey": z.object({ ok: z.boolean() }),
-  "settings:deleteNatCatApiKey": z.object({ ok: z.boolean() }),
-  "map:capture": z.object({
-    locale: ExportLocaleSchema.optional(),
-    path: z.string().nullable(),
-    ok: z.boolean(),
-  }),
-  "clipboard:writeText": z.object({ ok: z.boolean() }),
-  "imagery:select": ImagerySelectionSchema,
-  "imagery:testCustom": ImagerySourceTestSchema,
-  "imagery:timeline": ImageryTimelineSchema,
-  "imagery:waybackImage": ImageryCandidateSchema.nullable(),
-  "imagery:prefetch": z.null(),
-  "dealerDirectory:status": DealerDirectoryStatusSchema.nullable(),
-  "dealerDirectory:update": DealerDirectoryUpdateSchema.nullable(),
-  "hailZones:overlay": HailZoneOverlaySchema,
-  "buildings:overlay": BuildingOverlaySchema,
-  "model:status": z.object({
-    available: z.boolean(),
-    /** Target folder where the install wizard places/expects the model. */
-    installDir: z.string(),
-    /** Whether a download source is configured (otherwise manual instructions only). */
-    downloadConfigured: z.boolean(),
-  }),
+  "settings:setLlmApiKey": OkSchema,
+  "settings:deleteLlmApiKey": OkSchema,
   "update:status": UpdateStatusSchema,
   "update:check": UpdateStatusSchema,
-  "app:flushDone": z.object({ ok: z.boolean() }),
   "update:download": UpdateStatusSchema,
-  "update:install": z.object({ ok: z.boolean() }),
-  "diagnostics:export": z.object({ path: z.string().nullable() }),
-  "data:resetAll": z.object({ ok: z.boolean() }),
+  "update:install": OkSchema,
+  "diagnostics:export": SavedPathSchema,
+  "data:resetAll": OkSchema,
   "policy:get": PolicyStatusSchema,
-  "backup:create": z.object({ path: z.string().nullable() }),
+  "backup:create": SavedPathSchema,
   "backup:restore": z.discriminatedUnion("state", [
     z.object({ state: z.literal("cancelled") }),
     z.object({ state: z.literal("restarting") }),
@@ -789,61 +462,8 @@ export const ipcResponse = {
     }),
   ]),
   "geocoding:clearCache": z.object({ removed: z.number().int().min(0) }),
-  "weather:setApiKey": z.object({ ok: z.boolean() }),
-  "aiLog:list": AiLogPageSchema,
-  "aiLog:get": AiLogDetailSchema.nullable(),
-  "aiLog:clear": z.object({ ok: z.boolean() }),
-  "aiLog:export": z.object({ path: z.string().nullable() }),
-  "gateway:status": AgentGatewayStatusSchema,
-  "gateway:rotateToken": AgentGatewayStatusSchema,
-  "gateway:copySetup": z.object({ ok: z.boolean() }),
-  "agent:commandResult": z.object({ ok: z.boolean() }),
-  "proxy:authAnswer": z.object({ ok: z.boolean() }),
-  "mcp:serverTools": McpServerToolsSchema,
-  "mcp:setServerToken": z.object({ ok: z.boolean() }),
-  "mcp:chatLookup": z.object({
-    results: z.string(),
-    used: z.array(
-      z.object({ server: z.string(), tool: z.string(), ok: z.boolean() }),
-    ),
-  }),
-  "llm:siteCheck": SiteCheckResultSchema,
-  "llm:boundaryOpinion": BoundaryOpinionSchema,
-  "decisions:answer": DecisionRunSchema,
-  "decisions:test": z.object({
-    ok: z.boolean(),
-    engine: DecisionEngineSchema,
-    model: z.string(),
-    probability: z.number().min(0).max(1).nullable(),
-    error: z.string().optional(),
-  }),
-  "decisions:engine": z.object({
-    /** null: nothing is set up that could answer. */
-    engine: DecisionEngineSchema.nullable(),
-    model: z.string(),
-    /** False when the image would leave this computer. */
-    local: z.boolean(),
-  }),
-  "decisions:localModels": z.object({
-    reachable: z.boolean(),
-    installed: z.array(z.string()),
-  }),
-  "decisions:setKey": z.object({ ok: z.boolean() }),
-  // `model`: the model that wrote it, named in the note when adopted.
-  "llm:evidenceMemo": EvidenceMemoSchema.extend({
-    model: z.string().max(200).optional(),
-    /** Prompt template and version, kept with a report commentary. */
-    promptId: z.string().max(120).optional(),
-  }),
-  "llm:questionnaireAnswers": z.object({
-    answers: z.array(QuestionnaireAnswerSchema),
-    model: z.string().max(200).optional(),
-  }),
-  // false: nothing with this id was running (already done or cancelled).
-  "llm:cancel": z.object({ ok: z.boolean() }),
-  // null: the question is not a query over the portfolio.
-  "llm:portfolioQuery": z.object({ query: PortfolioQuerySchema.nullable() }),
-} as const;
+  "proxy:authAnswer": OkSchema,
+} as const satisfies Record<IpcChannel, z.ZodType>;
 
 export type IpcRequest = {
   [K in keyof typeof ipcRequest]: z.infer<(typeof ipcRequest)[K]>;

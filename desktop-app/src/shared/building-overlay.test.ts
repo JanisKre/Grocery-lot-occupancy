@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   BUILDING_OVERLAY_MAX_RADIUS_M,
-  BUILDING_OVERLAY_MAX_WAIT_MS,
   BUILDING_OVERLAY_MIN_RADIUS_M,
   BuildingOverlayRequestSchema,
   MAX_BUILDING_OVERLAY_VEHICLES,
@@ -11,11 +10,9 @@ import { ipcRequest, ipcResponse } from "./ipc-schema";
 import { IPC } from "./ipc-channels";
 
 const request = {
-  lat: 51.2,
-  lon: 6.8,
-  vehicles: [[6.8001, 51.2001]],
-  have: ["tiles"],
-  waitMs: 3_000,
+  lat: 39.1,
+  lon: -84.5,
+  vehicles: [[-84.5001, 39.1001]],
   radiusM: 250,
 };
 const accepts = (changes: Record<string, unknown>): boolean =>
@@ -28,15 +25,13 @@ describe("building overlay IPC", () => {
     expect(ipcResponse["buildings:overlay"]).toBeDefined();
   });
 
-  it("accepts a site with its stored vehicle points", () => {
+  it("accepts a store with its stored vehicle points", () => {
     expect(accepts({})).toBe(true);
   });
 
-  it("rejects a wait or an area beyond what one lookup may ask for", () => {
-    expect(accepts({ waitMs: BUILDING_OVERLAY_MAX_WAIT_MS + 1 })).toBe(false);
+  it("rejects an area beyond what one lookup may ask for", () => {
     expect(accepts({ radiusM: BUILDING_OVERLAY_MAX_RADIUS_M + 1 })).toBe(false);
     expect(accepts({ radiusM: BUILDING_OVERLAY_MIN_RADIUS_M - 1 })).toBe(false);
-    expect(accepts({ have: ["cadastre"] })).toBe(false);
   });
 
   it("rejects coordinates out of range and oversized point lists", () => {

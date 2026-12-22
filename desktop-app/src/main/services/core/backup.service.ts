@@ -11,17 +11,24 @@ import {
   rmSync,
 } from "node:fs";
 import { join } from "node:path";
-import { closeDb, getDb, SCHEMA_VERSION } from "../../db/database";
+import {
+  closeDb,
+  DATABASE_FILE,
+  getDb,
+  openDatabase,
+  SCHEMA_VERSION,
+} from "../../db/database";
+import { IS_SECRET } from "../../db/secret-settings";
 import { getSettings } from "./settings.service";
 
 /**
- * Backup and restore of the portfolio database (`dealership-risk.db`).
+ * Backup and restore of the database (`lot-occupancy.db`).
  *
  * Backup: SQLite's online backup API (better-sqlite3 `db.backup`) writes a
  * consistent copy while the app runs, to a file the user picks. The copy is
  * switched to a single-file journal so it needs no `-wal` companion. The
  * cache database is not included: it holds only answers that can be fetched
- * again.
+ * again. Neither are the encrypted keys.
  *
  * Restore in two steps, like "delete all data", so the open database is
  * never replaced under the running app: the chosen file is copied into the
@@ -29,25 +36,27 @@ import { getSettings } from "./settings.service";
  * newer than this build supports, `quick_check`), the user confirms in a
  * native dialog, the app restarts, and the next start swaps the files
  * before the database is opened. The current database is kept as
- * `dealership-risk.db.backup-<time>-before-restore` next to the migration
- * backups.
+ * `lot-occupancy.db.backup-<time>-before-restore` in the same folder.
+ *
+ * Two things of the current database survive: this computer's keys, and the
+ * study's record, which only ever grows (restoring an old backup must not
+ * undo that a held-out period was opened).
  */
 
-export const DATABASE_FILE = "dealership-risk.db";
 /** The checked copy waiting for the restart. */
 export const RESTORE_PENDING_FILE = `${DATABASE_FILE}.backup-restore-pending`;
 /** The copy being checked, before the user confirmed. */
 const RESTORE_CANDIDATE_FILE = `${DATABASE_FILE}.backup-restore-candidate`;
 
-/** Tables every schema version of this app has had since version 1. */
-const REQUIRED_TABLES = ["sessions", "settings", "conversations", "dashboards"];
+/** Tables every database of this app has. */
+const REQUIRED_TABLES = ["watchlists", "stores", "settings", "study_events"];
 const SQLITE_HEADER = "SQLite format 3\u0000";
 
 export type BackupProblem =
   "not-a-database" | "not-this-app" | "newer-schema" | "damaged";
 
 export type BackupCheck =
-  | { ok: true; schemaVersion: number; portfolios: number }
+  | { ok: true; schemaVersion: number; watchlists: number }
   | { ok: false; problem: BackupProblem; schemaVersion?: number };
 
 function hasSqliteHeader(path: string): boolean {
@@ -96,14 +105,53 @@ export function checkBackupFile(
     }
     const check = db.pragma("quick_check", { simple: true });
     if (check !== "ok") return { ok: false, problem: "damaged", schemaVersion };
-    const { n } = db.prepare("SELECT COUNT(*) AS n FROM sessions").get() as {
+    const { n } = db.prepare("SELECT COUNT(*) AS n FROM watchlists").get() as {
       n: number;
     };
-    return { ok: true, schemaVersion, portfolios: n };
+    return { ok: true, schemaVersion, watchlists: n };
   } catch {
     return { ok: false, problem: "damaged" };
   } finally {
     db?.close();
+  }
+}
+
+/** Removes the keys, also from the pages they were stored in. */
+function dropSecrets(db: Database.Database): void {
+  db.pragma("secure_delete = ON");
+  db.exec(`DELETE FROM settings WHERE ${IS_SECRET}`);
+}
+
+/** Adds what survives a restore from `current` to the restored database. */
+function carryOver(restored: string, current: string): void {
+  // Brings a backup of an earlier version to today's tables.
+  const db = openDatabase(restored);
+  try {
+    // Backups of earlier versions still hold keys of their computer.
+    dropSecrets(db);
+    if (!existsSync(current)) return;
+    db.prepare("ATTACH DATABASE ? AS replaced").run(current);
+    // The app may have been updated since the current database was opened.
+    const jump = db
+      .prepare(
+        "SELECT name FROM pragma_table_info('study_events', 'replaced') WHERE name = 'jump'",
+      )
+      .get()
+      ? "jump"
+      : "NULL";
+    db.transaction(() => {
+      db.exec(`
+        INSERT INTO main.settings (key, value)
+          SELECT key, value FROM replaced.settings WHERE ${IS_SECRET};
+        INSERT INTO main.study_events (kind, at, tickers, app_version, jump)
+          SELECT kind, at, tickers, app_version, ${jump}
+            FROM replaced.study_events
+          EXCEPT
+          SELECT kind, at, tickers, app_version, jump FROM main.study_events
+          ORDER BY at;`);
+    })();
+  } finally {
+    db.close();
   }
 }
 
@@ -144,6 +192,13 @@ export async function writeBackup(
   try {
     await database.backup(partial);
     makeStandalone(partial);
+    const copy = new Database(partial, { fileMustExist: true });
+    try {
+      dropSecrets(copy);
+      copy.exec("VACUUM");
+    } finally {
+      copy.close();
+    }
     ownerOnly(partial);
     renameSync(partial, target);
   } catch (error) {
@@ -224,6 +279,12 @@ export function applyPendingRestore(
   const current = join(userDataDir, DATABASE_FILE);
   const keptAs = `${current}.backup-${now.toISOString().replace(/[:.]/g, "-")}-before-restore`;
   try {
+    carryOver(pending, current);
+  } catch (error) {
+    // A damaged database is what a backup is restored for: go on without.
+    console.error("Nothing was taken over from the replaced database:", error);
+  }
+  try {
     if (existsSync(current)) {
       renameSync(current, keptAs);
       for (const suffix of ["-wal", "-shm"]) {
@@ -253,7 +314,7 @@ export function applyPendingRestore(
 // --- Dialogs (main process) -------------------------------------------------
 
 function backupFileName(now: Date): string {
-  return `dealership-risk-backup-${now.toISOString().slice(0, 10)}.db`;
+  return `lot-occupancy-backup-${now.toISOString().slice(0, 10)}.db`;
 }
 
 /** Asks for a target file and writes the backup there; null if cancelled. */
@@ -278,19 +339,19 @@ const RESTORE_TEXT = {
   de: {
     message: "Backup wiederherstellen?",
     detail: (n: number) =>
-      `Das Backup enthält ${n} Portfolio(s). Es ersetzt alle Portfolios, Chats, Dashboards und Einstellungen. Deine aktuelle Datenbank bleibt als Kopie im Datenordner erhalten. Die App startet danach neu.`,
+      `Das Backup enthält ${n} Watchlist(s). Es ersetzt alle Watchlists, Zählungen, Kursreihen, Chats und Einstellungen. API-Schlüssel dieses Computers bleiben, und das Studienprotokoll wird mit dem des Backups zusammengeführt. Deine aktuelle Datenbank bleibt als Kopie im Datenordner erhalten. Die App startet danach neu.`,
     buttons: ["Abbrechen", "Wiederherstellen und neu starten"],
   },
   en: {
     message: "Restore the backup?",
     detail: (n: number) =>
-      `The backup holds ${n} portfolio(s). It replaces all portfolios, chats, dashboards and settings. Your current database is kept as a copy in the data folder. The app restarts afterwards.`,
+      `The backup holds ${n} watchlist(s). It replaces all watchlists, counts, price series, chats and settings. This computer’s API keys stay, and the study record is merged with the backup’s. Your current database is kept as a copy in the data folder. The app restarts afterwards.`,
     buttons: ["Cancel", "Restore and restart"],
   },
   fr: {
     message: "Restaurer la sauvegarde ?",
     detail: (n: number) =>
-      `La sauvegarde contient ${n} portefeuille(s). Elle remplace tous les portefeuilles, conversations, tableaux de bord et réglages. La base de données actuelle est conservée en copie dans le dossier de données. L’application redémarre ensuite.`,
+      `La sauvegarde contient ${n} liste(s) de suivi. Elle remplace toutes les listes, comptages, séries de cours, conversations et réglages. Les clés API de cet ordinateur restent, et le journal de l’étude est fusionné avec celui de la sauvegarde. La base de données actuelle est conservée en copie dans le dossier de données. L’application redémarre ensuite.`,
     buttons: ["Annuler", "Restaurer et redémarrer"],
   },
 } as const;
@@ -342,7 +403,7 @@ export async function requestRestore(
   const confirm = {
     type: "warning" as const,
     message: text.message,
-    detail: text.detail(check.portfolios),
+    detail: text.detail(check.watchlists),
     buttons: [...text.buttons],
     defaultId: 0,
     cancelId: 0,

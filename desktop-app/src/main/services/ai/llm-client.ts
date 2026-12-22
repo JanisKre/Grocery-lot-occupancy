@@ -1,5 +1,4 @@
-import { AsyncLocalStorage } from "node:async_hooks";
-import type { ChatMessage, LlmProvider } from "@shared/types";
+import type { LlmProvider } from "@shared/types";
 import {
   DEFAULT_LOCAL_BASE_URL,
   LLM_NOT_CONFIGURED,
@@ -12,7 +11,17 @@ import { fetchWithResilience } from "../core/http.service";
 import { recordAiCall, type AiUsage } from "./ai-log.service";
 import { assertAiEndpointAllowed } from "../core/policy.service";
 
-/** Provider-agnostic LLM client: provider resolution, token limits, full and streamed completions for OpenAI-compatible endpoints and Claude. API keys come from safeStorage; every request is written to the AI record book. */
+/**
+ * Provider-agnostic LLM client: provider resolution, token limits, streamed
+ * answers from OpenAI-compatible endpoints and Claude. API keys come from
+ * safeStorage; every request is written to the AI record book.
+ */
+
+/** One message as a provider takes it. */
+export interface LlmMessage {
+  role: "system" | "user" | "assistant";
+  content: string;
+}
 
 /** Human-readable name of the active UI language, for prompt instructions. */
 export function responseLanguageName(): string {
@@ -44,7 +53,7 @@ const LOCAL_TIMEOUT_MS = 180_000;
 /**
  * Time until the response headers of a cloud request. A non-streamed answer
  * sends its headers only once it is complete, so the general 15 s HTTP
- * timeout cut off memos, JSON agents and image checks of larger models.
+ * timeout is too short for larger models.
  */
 const CLOUD_TIMEOUT_MS = 120_000;
 
@@ -57,7 +66,7 @@ export const LLM_TRUNCATED = "AI answer stopped at the token limit";
  * limit of the answer, so a limit sized for the visible answer alone (16
  * tokens for one word, 400 for a small JSON object) is spent before the
  * first character. Measured on claude-opus-5-5: the one-word routing answer
- * failed at 16 tokens and the memo was cut off at 1200.
+ * failed at 16 tokens and a longer text was cut off at 1200.
  */
 export const REASONING_HEADROOM_TOKENS = 4096;
 
@@ -109,32 +118,13 @@ function openAiTokenLimit(
     : { max_tokens: maxTokens };
 }
 
-/** One provider answer and how it ended. */
-interface Completion {
-  text: string;
-  /** The provider stopped at the token limit. */
-  truncated: boolean;
-  /** The model reasoned before (or instead of) answering. */
-  reasoned: boolean;
-  /** The model id the provider reported in its answer, if any. */
-  model?: string;
-  /** Token counts the provider reported, if any. */
-  usage?: AiUsage;
-}
-
-/** Per-request options of {@link chatComplete} and {@link chatCompleteStream}. */
+/** Per-request options of {@link chatCompleteStream}. */
 export interface CompletionOptions {
   /** Aborts the provider request (the cancel button of the feature). */
   signal?: AbortSignal;
   /**
-   * Sampling temperature. Sent only to OpenAI-compatible custom and local
-   * servers: current Claude models and OpenAI's reasoning models reject
-   * any value but their default (HTTP 400), so they get none.
-   */
-  temperature?: number;
-  /**
    * Length of the start of the system prompt that stays the same from one
-   * request to the next (the portfolio context of a chat). Claude caches it
+   * request to the next (the watchlist context of a chat). Claude caches it
    * (`cache_control`); OpenAI caches a repeated prefix by itself, so the
    * prompt keeps its stable part first for every provider.
    */
@@ -144,15 +134,7 @@ export interface CompletionOptions {
    * stream, whose body runs outside the caller's `withAiPrompt` context.
    */
   promptId?: string;
-  /**
-   * The location the request concerns, for the AI record book; for a
-   * stream, like `promptId`, because its body runs outside the context.
-   */
-  siteId?: string;
 }
-
-/** Low temperature for answers parsed as JSON (column mapping, plans …). */
-export const JSON_TEMPERATURE = 0.1;
 
 /**
  * One repeat of a request the provider turned away as busy: 429 (rate
@@ -166,18 +148,6 @@ const LLM_RETRY = {
   retryTimeouts: false,
   backoffMs: 1_000,
 } as const;
-
-/** Whether the provider accepts a `temperature` (see CompletionOptions). */
-function acceptsTemperature(p: ResolvedProvider): boolean {
-  return p.provider === "custom" || p.provider === "local";
-}
-
-function temperatureField(
-  p: ResolvedProvider,
-  temperature: number | undefined,
-): Record<string, number> {
-  return temperature != null && acceptsTemperature(p) ? { temperature } : {};
-}
 
 /**
  * Claude's system prompt as content blocks: the stable start carries a
@@ -256,35 +226,6 @@ function addUsage(a?: AiUsage, b?: AiUsage): AiUsage | undefined {
 const reportedModel = (value: unknown): string | undefined =>
   typeof value === "string" && value.trim() ? value.slice(0, 200) : undefined;
 
-/**
- * A cut-off answer is asked for once more with more room when the limit was
- * (or may have been) spent on reasoning: nothing was written, or the answer
- * shows reasoning. A model that simply writes past the limit is not asked
- * again; its cut-off text is passed on.
- */
-function cutByReasoning(completion: Completion): boolean {
-  return (
-    completion.truncated &&
-    (completion.reasoned || completion.text.trim() === "")
-  );
-}
-
-/**
- * An answer that ended at the token limit: empty is an error (nothing to
- * show or parse), cut-off text is passed on with a warning; JSON callers
- * reject it and ask once more.
- */
-function checkCompletion(
-  text: string,
-  truncated: boolean,
-  maxTokens: number,
-): string {
-  if (!truncated) return text;
-  if (text.trim() === "") throw new Error(`${LLM_TRUNCATED} (${maxTokens})`);
-  console.warn(`AI answer cut off at the token limit (${maxTokens})`);
-  return text;
-}
-
 function normalizeBaseUrl(rawUrl: string, label: string): string {
   let url: URL;
   try {
@@ -302,7 +243,7 @@ function normalizeBaseUrl(rawUrl: string, label: string): string {
   return url.toString().replace(/\/+$/, "");
 }
 
-/** A cloud endpoint: key and portfolio data travel encrypted, except locally. */
+/** A cloud endpoint: key and watchlist data travel encrypted, except locally. */
 function secureBaseUrl(rawUrl: string, label: string): string {
   const url = normalizeBaseUrl(rawUrl, label);
   if (!isSecureLlmBaseUrl(url)) {
@@ -371,276 +312,6 @@ export function resolveProvider({
   return { provider, model, baseUrl, apiKey };
 }
 
-// --- Full response (non-streaming) -----------------------------------------
-
-/** The model that answered last inside {@link captureAiModel}. */
-const modelSink = new AsyncLocalStorage<{ model?: string }>();
-
-/**
- * Runs `fn` and returns its result with the model that answered the last
- * AI request inside it: as the provider reported it, else as configured.
- * For texts the user adopts (a memo into the notes), so they name their
- * model.
- */
-export async function captureAiModel<T>(
-  fn: () => Promise<T>,
-): Promise<{ result: T; model?: string }> {
-  const holder: { model?: string } = {};
-  const result = await modelSink.run(holder, fn);
-  return { result, model: holder.model };
-}
-
-export async function chatComplete(
-  messages: ChatMessage[],
-  maxTokens = 2048,
-  /** Images for the last user message (vision models only). */
-  images: readonly LlmImage[] = [],
-  options: CompletionOptions = {},
-): Promise<string> {
-  const p = resolveProvider();
-  const startedAt = Date.now();
-  const logged = {
-    provider: p.provider,
-    model: p.model,
-    baseUrl: p.baseUrl,
-    messages,
-    imageCount: images.length,
-    startedAt,
-  };
-  try {
-    let completion = await completeWith(
-      p,
-      messages,
-      providerTokenLimit(p, maxTokens, 0),
-      images,
-      options,
-    );
-    if (cutByReasoning(completion)) {
-      // Each request to the provider gets its own line in the record book.
-      recordAiCall({
-        ...logged,
-        response: completion.text,
-        resolvedModel: completion.model,
-        usage: completion.usage,
-        error: new Error(`${LLM_TRUNCATED} (${maxTokens}); asked again`),
-      });
-      logged.startedAt = Date.now();
-      completion = await completeWith(
-        p,
-        messages,
-        providerTokenLimit(p, maxTokens, 1),
-        images,
-        options,
-      );
-    }
-    const response = checkCompletion(
-      completion.text,
-      completion.truncated,
-      maxTokens,
-    );
-    recordAiCall({
-      ...logged,
-      response,
-      resolvedModel: completion.model,
-      usage: completion.usage,
-    });
-    const holder = modelSink.getStore();
-    if (holder) holder.model = completion.model ?? p.model;
-    return response;
-  } catch (error) {
-    recordAiCall({
-      ...logged,
-      error,
-      aborted: Boolean(options.signal?.aborted),
-    });
-    throw error;
-  }
-}
-
-/** An image sent along with a prompt; never stored in the record book. */
-export interface LlmImage {
-  mediaType: "image/jpeg" | "image/png";
-  base64: string;
-}
-
-function completeWith(
-  p: ResolvedProvider,
-  messages: ChatMessage[],
-  maxTokens: number,
-  images: readonly LlmImage[],
-  options: CompletionOptions,
-): Promise<Completion> {
-  switch (p.provider) {
-    case "openai":
-    case "custom":
-    case "local":
-      return openAiComplete(p, messages, maxTokens, images, options);
-    case "claude":
-      return claudeComplete(p, messages, maxTokens, images, options);
-    default:
-      throw new Error(`Unknown provider: ${p.provider}`);
-  }
-}
-
-/** Index of the message the images belong to: the last user message. */
-function imageMessageIndex(messages: ChatMessage[]): number {
-  for (let i = messages.length - 1; i >= 0; i--) {
-    if (messages[i].role === "user") return i;
-  }
-  return -1;
-}
-
-/** Role and text only: app-side fields (source, model) stay in the app. */
-function plainMessages(
-  messages: ChatMessage[],
-): Array<{ role: ChatMessage["role"]; content: string }> {
-  return messages.map((m) => ({ role: m.role, content: m.content }));
-}
-
-async function openAiComplete(
-  p: ResolvedProvider,
-  messages: ChatMessage[],
-  maxTokens: number,
-  images: readonly LlmImage[] = [],
-  options: CompletionOptions = {},
-): Promise<Completion> {
-  const imageAt = images.length > 0 ? imageMessageIndex(messages) : -1;
-  const body = plainMessages(messages).map((m, i) =>
-    i === imageAt
-      ? {
-          role: m.role,
-          content: [
-            { type: "text", text: m.content },
-            ...images.map((image) => ({
-              type: "image_url",
-              image_url: {
-                url: `data:${image.mediaType};base64,${image.base64}`,
-              },
-            })),
-          ],
-        }
-      : m,
-  );
-  const res = await fetchWithResilience(
-    `${p.baseUrl}/chat/completions`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(p.apiKey ? { Authorization: `Bearer ${p.apiKey}` } : {}),
-      },
-      body: JSON.stringify({
-        model: p.model,
-        messages: body,
-        ...openAiTokenLimit(p, maxTokens),
-        ...temperatureField(p, options.temperature),
-      }),
-      signal: options.signal,
-    },
-    { timeoutMs: p.timeoutMs ?? CLOUD_TIMEOUT_MS, ...LLM_RETRY },
-  );
-  if (!res.ok) throw new Error(`LLM ${res.status}: ${await res.text()}`);
-  const data = (await res.json()) as {
-    model?: unknown;
-    choices?: Array<{
-      message?: {
-        content?: string;
-        // Ollama and vLLM / DeepSeek name the reasoning text differently.
-        reasoning?: string;
-        reasoning_content?: string;
-      };
-      finish_reason?: string;
-    }>;
-    usage?: {
-      completion_tokens_details?: { reasoning_tokens?: number } | null;
-    };
-  };
-  const choice = data.choices?.[0];
-  return {
-    text: choice?.message?.content ?? "",
-    truncated: choice?.finish_reason === "length",
-    reasoned:
-      (data.usage?.completion_tokens_details?.reasoning_tokens ?? 0) > 0 ||
-      Boolean(choice?.message?.reasoning || choice?.message?.reasoning_content),
-    model: reportedModel(data.model),
-    usage: openAiUsage(data.usage),
-  };
-}
-
-async function claudeComplete(
-  p: ResolvedProvider,
-  messages: ChatMessage[],
-  maxTokens: number,
-  images: readonly LlmImage[] = [],
-  options: CompletionOptions = {},
-): Promise<Completion> {
-  const system = messages.find((m) => m.role === "system")?.content;
-  const imageAt = images.length > 0 ? imageMessageIndex(messages) : -1;
-  const rest = messages.flatMap((m, i): unknown[] => {
-    if (m.role === "system") return [];
-    if (i !== imageAt) return [{ role: m.role, content: m.content }];
-    return [
-      {
-        role: m.role,
-        content: [
-          ...images.map((image) => ({
-            type: "image",
-            source: {
-              type: "base64",
-              media_type: image.mediaType,
-              data: image.base64,
-            },
-          })),
-          { type: "text", text: m.content },
-        ],
-      },
-    ];
-  });
-  const res = await fetchWithResilience(
-    `${p.baseUrl}/v1/messages`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(p.apiKey ? { "x-api-key": p.apiKey } : {}),
-        "anthropic-version": "2023-06-01",
-      },
-      body: JSON.stringify({
-        model: p.model,
-        max_tokens: maxTokens,
-        system: claudeSystem(system, options.cachePrefixChars),
-        messages: rest,
-      }),
-      signal: options.signal,
-    },
-    { timeoutMs: p.timeoutMs ?? CLOUD_TIMEOUT_MS, ...LLM_RETRY },
-  );
-  if (!res.ok) throw new Error(`Claude ${res.status}: ${await res.text()}`);
-  const data = (await res.json()) as {
-    model?: unknown;
-    content?: Array<{ type?: string; text?: string }>;
-    stop_reason?: string;
-    usage?: unknown;
-  };
-  if (data.stop_reason === "refusal") throw new Error(CLAUDE_DECLINED);
-  const text =
-    data.content
-      ?.filter((c) => c.type == null || c.type === "text")
-      .map((c) => c.text ?? "")
-      .join("") ?? "";
-  return {
-    text,
-    truncated: data.stop_reason === "max_tokens",
-    reasoned: Boolean(
-      data.content?.some(
-        (c) => c.type === "thinking" || c.type === "redacted_thinking",
-      ),
-    ),
-    model: reportedModel(data.model),
-    usage: claudeUsage(data.usage),
-  };
-}
-
 /** Claude's safety classifiers ended the answer (`stop_reason: "refusal"`). */
 const CLAUDE_DECLINED = "Claude declined to answer this request";
 
@@ -658,7 +329,7 @@ export interface StreamResult {
  * aborts it. The generator's return value names the model that answered.
  */
 export async function* chatCompleteStream(
-  messages: ChatMessage[],
+  messages: readonly LlmMessage[],
   signal?: AbortSignal,
   /** Hard cap on the answer; omitted, the provider default applies. */
   maxTokens?: number,
@@ -714,7 +385,6 @@ export async function* chatCompleteStream(
         messages,
         startedAt,
         promptId: options.promptId,
-        siteId: options.siteId,
         resolvedModel: end.model,
         usage: end.usage,
         error: new Error(`${LLM_TRUNCATED} (${limit}); asked again`),
@@ -736,7 +406,6 @@ export async function* chatCompleteStream(
       messages,
       startedAt,
       promptId: options.promptId,
-      siteId: options.siteId,
       response,
       error,
       resolvedModel: reported,
@@ -760,7 +429,7 @@ const CLAUDE_STREAM_TOKENS = 2048;
 
 async function* openAiStream(
   p: ResolvedProvider,
-  messages: ChatMessage[],
+  messages: readonly LlmMessage[],
   options: CompletionOptions,
   maxTokens?: number,
 ): AsyncGenerator<string, StreamEnd, unknown> {
@@ -775,12 +444,11 @@ async function* openAiStream(
       },
       body: JSON.stringify({
         model: p.model,
-        messages: plainMessages(messages),
+        messages,
         stream: true,
         // The token counts arrive in a last chunk without choices.
         stream_options: { include_usage: true },
         ...(maxTokens ? openAiTokenLimit(p, maxTokens) : {}),
-        ...temperatureField(p, options.temperature),
       }),
       signal,
     },
@@ -816,7 +484,7 @@ async function* openAiStream(
 
 async function* claudeStream(
   p: ResolvedProvider,
-  messages: ChatMessage[],
+  messages: readonly LlmMessage[],
   options: CompletionOptions,
   maxTokens: number = CLAUDE_STREAM_TOKENS,
 ): AsyncGenerator<string, StreamEnd, unknown> {
@@ -919,5 +587,3 @@ async function* sseLines(
     reader.releaseLock();
   }
 }
-
-// --- Setup: connection test + model list ------------------------------------

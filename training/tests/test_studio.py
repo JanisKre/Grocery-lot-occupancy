@@ -44,7 +44,7 @@ def write_tile(folder: Path, stem: str, boxes: list[dict], done: bool = False) -
 
 
 def raw_label(stem: str, n: int) -> None:
-    """X-AnyLabeling JSON with n rotated boxes, ticked as done."""
+    """A finished tile with n labelled boxes."""
     common.RAW.mkdir(parents=True, exist_ok=True)
     shapes = [review.shape(0, [[10 + i, 10], [40 + i, 10], [40 + i, 25], [10 + i, 25]]) for i in range(n)]
     (common.RAW / f"{stem}.json").write_text(json.dumps({"checked": True, "shapes": shapes}))
@@ -56,7 +56,7 @@ class SandboxPaths(unittest.TestCase):
         self.assertTrue(common.SANDBOX)
         for path in (common.RUNS, common.EXPORT, common.DATASET_YAML, studio.STUDIO):
             self.assertTrue(str(path).startswith(str(DATA)), path)
-        self.assertEqual(common.APP_DB, Path(SANDBOX).resolve() / "dealership-risk.db")
+        self.assertEqual(common.APP_DB, Path(SANDBOX).resolve() / "lot-occupancy.db")
 
     def test_default_models_dir_belongs_to_this_app(self):
         # Without the override, --install must reach this app, never another one's model.
@@ -82,7 +82,7 @@ class Saving(unittest.TestCase):
     def test_late_draft_does_not_reopen_a_finished_tile(self):
         # Tester B, B1/B2: a draft (done=False) after "Kachel fertig", or any edit
         # on a finished tile, used to set done=false on disk.
-        stem = "BY-osm1__0_0"
+        stem = "OH-osmw1__0_0"
         write_tile(review.AUTOLABEL, stem, [box(), box(decision="car")])
         out = self.store.save(stem, review.validate_boxes([box(), box(decision="car")]), True)
         self.assertEqual(out, {"done": True, "questions": 0})
@@ -96,14 +96,14 @@ class Saving(unittest.TestCase):
         self.assertEqual(len(raw["shapes"]), 2)
 
     def test_draft_of_an_open_tile_stays_open(self):
-        stem = "BY-osm1__0_1"
+        stem = "OH-osmw1__0_1"
         write_tile(review.AUTOLABEL, stem, [box(), box()])
         out = self.store.save(stem, review.validate_boxes([box(decision="car"), box()]), False)
         self.assertEqual(out, {"done": False, "questions": 1})
 
     def test_audit_finish_keeps_labels_you_did_not_answer(self):
         # Tester B, B5: unanswered "Ist dieses Label richtig?" deleted the label.
-        stem = "BE-osm2__1_2"
+        stem = "MA-osmw2__1_2"
         raw_label(stem, 3)
         boxes = [box("label", None, label_index=0), box("label", "no", label_index=1), box("label", None, label_index=2), box()]
         write_tile(review.AUTOLABEL_AUDIT, stem, boxes)
@@ -112,7 +112,7 @@ class Saving(unittest.TestCase):
         self.assertEqual(len(raw["shapes"]), 2)  # only the label answered "no" is gone
 
     def test_merged_audit_tile_refuses_with_a_code(self):
-        stem = "BE-osm2__1_3"
+        stem = "MA-osmw2__1_3"
         write_tile(review.AUTOLABEL_AUDIT, stem, [box()], done=True)
         with self.assertRaises(review.TileError) as err:
             self.audit.save(stem, [box()], False)
@@ -140,18 +140,18 @@ class Rounds(unittest.TestCase):
         # round-01 was marked failed: every site was finished and autolabel.py found nothing to label.
         (common.RUNS / "base" / "weights").mkdir(parents=True, exist_ok=True)
         (common.RUNS / "base" / "weights" / "best.pt").write_bytes(b"")
-        stems = [f"BE-osm{i}__0_0" for i in range(studio.MIN_ROUND_SITES)]
+        stems = [f"MA-osmw{i}__0_0" for i in range(studio.MIN_ROUND_SITES)]
         try:
             for stem in stems:
                 raw_label(stem, 1)
             keys = [s["key"] for s in studio.build_round({"base": "base", "epochs": 3})["stages"]]
             self.assertNotIn("suggest_open", keys)
-            (common.RAW / "BE-open__0_0.jpg").write_bytes(b"")
-            (common.RAW / "BE-open__0_0.json").write_text(json.dumps({"checked": False, "shapes": []}))
+            (common.RAW / "MA-open__0_0.jpg").write_bytes(b"")
+            (common.RAW / "MA-open__0_0.json").write_text(json.dumps({"checked": False, "shapes": []}))
             keys = [s["key"] for s in studio.build_round({"base": "base", "epochs": 3})["stages"]]
             self.assertEqual(keys[-1], "suggest_open")
         finally:
-            for stem in [*stems, "BE-open__0_0"]:
+            for stem in [*stems, "MA-open__0_0"]:
                 (common.RAW / f"{stem}.jpg").unlink(missing_ok=True)
                 (common.RAW / f"{stem}.json").unlink(missing_ok=True)
 

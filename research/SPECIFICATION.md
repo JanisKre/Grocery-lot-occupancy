@@ -1,6 +1,6 @@
 # Study specification
 
-**Status: draft 0.2 of 22 December 2026, not frozen.** The owner freezes it
+**Status: draft 0.3 of 22 December 2026, not frozen.** The owner freezes it
 by recording the commit hash in "Freeze and amendments" below. From then on
 every change is entered there with its date and reason, and results that
 depend on it are reported as exploratory.
@@ -13,7 +13,10 @@ source when the data set is built, **[D]** a design choice of this draft,
 ## 1. What has been looked at so far
 
 - Image metadata of 300 stores (`imagery_density/`): dates, resolutions,
-  vendors. No tile was downloaded and no vehicle was counted at a US store.
+  vendors. No tile was downloaded for them and no vehicle was counted.
+- Vehicles at a handful of Kroger stores (Ohio, Georgia, Indiana), counted
+  on 22 December 2026 as technical trials of the app. No figure was formed
+  from them.
 - No sales series, no analyst data and no share prices have been loaded.
 - Web searches on disclosure practice on 21 December 2026 showed single
   recent figures (Costco's November 2026 comparable sales, Walmart's
@@ -121,11 +124,27 @@ of the primary sample that sell groceries in every store.
   (strip malls, power centres, enclosed malls) are flagged and excluded
   from the primary measure. This matters more outside grocery: off-price,
   electronics and department stores mostly share their lots. **[K]**
+- Outlines are proposed from OpenStreetMap by a fixed geometric rule
+  (`docs/image-series.md`). Own-lot status and outline are decided by a
+  person who has not seen that chain's counts or returns, and are frozen
+  before outcomes are loaded. Flagged stores without a decision are
+  excluded. **[D]**
 - Where an opening date is known, a store counts from 13 months after it
   (the usual comparable-store rule). **[K]**
+- Near-empty images (fill below 2 %) older than the first or newer than the
+  last image with 2 % or more are held back until a person has looked at
+  them, if the median fill of the store's other usable images is at least
+  10 % or there are fewer than three of them. If the store was not open yet,
+  that image and every older one are excluded; if it had closed, that image
+  and every newer one. The rule uses no price and no sales. All held-back
+  images are answered before outcomes are loaded, by a person who has not
+  seen returns. Their number is reported per chain and year, and the main
+  estimate is repeated with all of them included, because leaving them out
+  can bias the change of small or failing stores. **[D]**
 - The confirmatory panel is a random sample of stores per firm, stratified
   by census region, seed 20261221, its size set by the power calculation
-  (section 6).
+  (section 6). The app's own draw (equal numbers per chain, no regions) is
+  for exploration and is not this sample.
 
 ### Period
 
@@ -148,7 +167,7 @@ detector and threshold) go into a measurement protocol,
 
 - **Count** *c*: vehicles whose centre lies inside the customer-lot outline
   at the fixed threshold, roof mask applied (`deriveOnLot` in
-  `desktop-app/src/main/services/imagery/stock-series/derive.ts`).
+  `desktop-app/src/main/services/image-series/derive.ts`).
 - **Capacity** *K*: outline area ÷ 30 m² (a stall with its share of the
   aisle is 28–32 m²). **[K]** One outline per store and period
   (`boundaryPeriods`).
@@ -159,7 +178,15 @@ detector and threshold) go into a measurement protocol,
   the source confirms them), `tileCoverage` is at least 0.95, the quality
   record shows no snow or cloud over the lot, and the store was open that
   day. One record per scene (`sceneKey`, `distinctScenes` in
-  `desktop-app/src/shared/stock-series.ts`).
+  `desktop-app/src/shared/image-series.ts`).
+- **Source class** is set by vendor. Satellite: Vantor, Maxar,
+  DigitalGlobe, Airbus. Orthophoto: NAIP/USDA, Vexcel, Nearmap,
+  EagleView/Pictometry, Hexagon, Keystone, state, regional and county
+  surveys, and Microsoft (all 293 of its images in the density sample name
+  the aerial camera UltraCam). An image also counts as orthophoto if its
+  sensor or collection name contains "ortho" (not "orthorectified").
+  Images of any other vendor are excluded and
+  their number is reported.
 - Provenance per count as required by `CLAUDE.md`: source, capture date,
   resolution, detector version, threshold, limitations.
 
@@ -186,7 +213,7 @@ fill is the residual plus the store effect. The capture hour is unknown
    fiscal quarters earlier. Both legs must use the same outline and the
    same source class (orthophoto or satellite); a difference between an
    orthophoto count and a satellite count is never formed
-   (`docs/stock-over-time-papers/research.md`, section 3). A store with a
+   (`docs/detection-benchmark.md`, "What was measured"). A store with a
    pair in both source classes counts once, with their mean.
 3. **Firm-quarter, ΔFill**: capacity-weighted mean of the same-store
    changes, in percentage points of capacity. Missing if fewer than
@@ -230,6 +257,9 @@ download date per value.
   source still to be chosen (section 10).
 - Costco also reports net and comparable sales for every retail month
   [V: 3]; these give a monthly version of Y2 for one firm (secondary).
+- A daily move above 25 % is checked against a split record before any
+  estimate is viewed. Real moves stay in; the number of quarters left out
+  for an unresolved move is reported.
 - An analyst-consensus surprise replaces nothing: it is a secondary
   outcome if a licensed source is available.
 

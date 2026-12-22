@@ -43,7 +43,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
 CACHE = HERE / "cache" / "http"
-USER_AGENT = "groceries-predictor-research/0.1 (imagery density measurement)"
+USER_AGENT = "grocery-lot-occupancy-research/0.1 (imagery density measurement)"
 
 WAYBACK_CONFIG_URL = (
     "https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconfig.json"
@@ -232,7 +232,12 @@ def text(value: object) -> str:
 
 
 def family(source: str) -> str:
-    """Vendor family of a scene; sceneFamily with US survey sources."""
+    """Vendor family of a scene; sceneFamily with US survey sources.
+
+    "Microsoft" stays a family of its own ("microsoft"). It is an orthophoto
+    source: all 293 of its scenes in data/scenes.csv name the sensor "UC-G"
+    (UltraCam, an aerial camera). desktop-app classes it the same way.
+    """
     s = source.lower()
     if re.search(r"vantor|maxar|digitalglobe|worldview|geoeye|quickbird", s):
         return "maxar"

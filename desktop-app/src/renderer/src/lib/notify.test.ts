@@ -14,7 +14,7 @@ describe("errorReason", () => {
     expect(
       errorReason(
         new Error(
-          "Error invoking remote method 'session:save': Error: disk full",
+          "Error invoking remote method 'watchlists:create': Error: disk full",
         ),
       ),
     ).toBe("disk full");
@@ -33,7 +33,7 @@ describe("errorReason", () => {
   });
 
   it("translates a missing proxy sign-in, also inside a service's message", () => {
-    const translated = i18n.t("common.proxyAuthMissing");
+    const translated = i18n.t("errors.PROXY_AUTH_MISSING");
     expect(translated).not.toContain(PROXY_AUTH_MISSING);
     expect(
       errorReason(
@@ -48,7 +48,7 @@ describe("errorReason", () => {
 
 describe("toastOptions", () => {
   it("puts the cause under the title", () => {
-    const options = toastOptions("error", "Speichern fehlgeschlagen", {
+    const options = toastOptions("error", "Saving failed", {
       cause: new Error("Error invoking remote method 'a': Error: disk full"),
     });
     expect(options.description).toBe("disk full");
@@ -64,26 +64,26 @@ describe("toastOptions", () => {
 
   it("prefers an explicit description over the cause", () => {
     expect(
-      toastOptions("error", "Import fehlgeschlagen", {
-        description: "Bitte als CSV speichern.",
+      toastOptions("error", "Import failed", {
+        description: "Save it as CSV.",
         cause: new Error("zip"),
       }).description,
-    ).toBe("Bitte als CSV speichern.");
+    ).toBe("Save it as CSV.");
   });
 
   it("gives the same message the same id, so it replaces itself", () => {
-    expect(toastOptions("success", "Gespeichert").id).toBe(
-      toastOptions("success", "Gespeichert").id,
+    expect(toastOptions("success", "Saved").id).toBe(
+      toastOptions("success", "Saved").id,
     );
-    expect(toastOptions("success", "Gespeichert").id).not.toBe(
-      toastOptions("error", "Gespeichert").id,
+    expect(toastOptions("success", "Saved").id).not.toBe(
+      toastOptions("error", "Saved").id,
     );
     expect(toastOptions("info", "x", { id: 7 }).id).toBe(7);
   });
 
   it("keeps a toast with an action long enough to use it", () => {
-    const options = toastOptions("success", "Zurückgesetzt", {
-      action: { label: "Rückgängig", onClick: () => undefined },
+    const options = toastOptions("success", "Reset", {
+      action: { label: "Undo", onClick: () => undefined },
     });
     expect(options.duration).toBe(NOTIFY_ACTION_DURATION);
     expect(NOTIFY_ACTION_DURATION).toBeGreaterThan(NOTIFY_DURATION.success);
@@ -98,8 +98,8 @@ describe("toastOptions", () => {
 
 describe("fileNameOf", () => {
   it("keeps only the file name", () => {
-    expect(fileNameOf("/Users/a/Exports/Autohaus West.pdf")).toBe(
-      "Autohaus West.pdf",
+    expect(fileNameOf("/Users/a/Exports/Stores West.pdf")).toBe(
+      "Stores West.pdf",
     );
     expect(fileNameOf("C:\\Exports\\report.csv")).toBe("report.csv");
     expect(fileNameOf("plain.xlsx")).toBe("plain.xlsx");

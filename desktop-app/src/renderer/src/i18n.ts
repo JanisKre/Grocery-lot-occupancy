@@ -1,36 +1,44 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
+import { LANGUAGES, type Language } from "@shared/types";
 import de from "./locales/de.json";
 import en from "./locales/en.json";
 import fr from "./locales/fr.json";
 
 /**
- * i18next setup (de/en/fr). Resources are bundled statically (no backend).
- * The language is set at startup from the app settings (see App.tsx).
- * German is the default (the underwriting team works in German); English
- * stays the fallback for keys missing in a translation (e.g. fr).
+ * The three interface languages, bundled statically. The app starts in
+ * English and switches to the language of the settings (App.tsx); the main
+ * process takes the system's language at the first start.
  */
-export const SUPPORTED_LANGUAGES = ["de", "en", "fr"] as const;
-export type Language = (typeof SUPPORTED_LANGUAGES)[number];
-
 void i18n.use(initReactI18next).init({
   resources: {
-    de: { translation: de },
     en: { translation: en },
+    de: { translation: de },
     fr: { translation: fr },
   },
-  lng: "de",
+  lng: "en",
   fallbackLng: "en",
   interpolation: { escapeValue: false },
   returnNull: false,
 });
 
-// Screen readers pick the pronunciation from <html lang>; keep it in step
-// with the interface language instead of the static "de" in index.html.
-function syncDocumentLanguage(lng: string): void {
-  if (typeof document !== "undefined") document.documentElement.lang = lng;
+/** The interface language, as files and save dialogs take it. */
+export function uiLanguage(): Language {
+  return LANGUAGES.find((l) => i18n.language?.startsWith(l)) ?? "en";
+}
+
+// Screen readers pick the pronunciation from <html lang>.
+function syncDocumentLanguage(language: string): void {
+  if (typeof document !== "undefined") document.documentElement.lang = language;
 }
 syncDocumentLanguage(i18n.language);
 i18n.on("languageChanged", syncDocumentLanguage);
 
 export default i18n;
+
+/** The interface languages, each named in itself. */
+export const UI_LANGUAGES = [
+  { value: "en", label: "English" },
+  { value: "de", label: "Deutsch" },
+  { value: "fr", label: "Français" },
+] as const;

@@ -10,8 +10,8 @@ import { cn } from "@renderer/lib/utils";
 /**
  * The app's one fold for a section inside a card, panel or dialog: what the
  * section is, its current value in a few words, and the detail on demand.
- * Card-level folds use FoldableCard; both are the shadcn Collapsible with
- * the same right chevron that turns down when open.
+ * It is the shadcn Collapsible with a right chevron
+ * that turns down when open.
  *
  * The content is created when the row is first opened (charts need a
  * visible box to size themselves) and then kept, so a result the user

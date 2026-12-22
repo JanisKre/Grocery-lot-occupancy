@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 
 export type Theme = "light" | "dark" | "system";
 
-const STORAGE_KEY = "drm-theme";
+const STORAGE_KEY = "glo-theme";
 
 interface ThemeState {
   theme: Theme;
@@ -33,7 +33,7 @@ function readStoredTheme(): Theme {
 
 /**
  * Lightweight theme provider (no next-themes). The source of truth is
- * `localStorage['drm-theme']`; an inline script in index.html sets the class
+ * `localStorage["glo-theme"]`; themeInit.ts sets the class
  * before the first paint (no flash). `system` follows the OS setting.
  */
 export function ThemeProvider({
@@ -50,7 +50,7 @@ export function ThemeProvider({
     setResolvedTheme(applyTheme(theme));
   }, [theme]);
 
-  // Im System-Modus auf OS-Wechsel reagieren.
+  // In system mode, follow the OS while the app runs.
   useEffect(() => {
     if (theme !== "system") return;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");

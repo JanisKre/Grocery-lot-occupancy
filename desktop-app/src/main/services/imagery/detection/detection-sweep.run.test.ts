@@ -6,7 +6,7 @@
  * "Model default threshold"). It reads local, git-ignored training data and
  * is skipped unless DETECTION_SWEEP_MODEL is set:
  *
- *   DETECTION_SWEEP_MODEL=../training/export/dealer_vehicles.onnx \
+ *   DETECTION_SWEEP_MODEL=../training/export/lot_vehicles.onnx \
  *   DETECTION_SWEEP_TILES=../training/data/dataset \
  *   DETECTION_SWEEP_JSON=/tmp/sweep.json npm run benchmark:detection
  *
@@ -15,8 +15,8 @@
  * site are stitched into one image, cut into the detector's overlapping
  * windows (`planCrops`, `windowStride`) and merged with the mosaic NMS, so a
  * vehicle on a tile seam is counted once; its ground truth joins the two
- * clipped labels of such a vehicle (`countMosaicLabels`). The boundary clip
- * and roof mask are not applied in either, so the in-app count can be a
+ * clipped labels of such a vehicle (`countMosaicLabels`). The lot outline
+ * and the roof mask are not applied in either, so the in-app count can be a
  * little lower. Every MAE comes with a seeded 90 % bootstrap interval over
  * sites.
  *
@@ -211,10 +211,7 @@ describe.skipIf(!modelPath)("detection threshold sweep (local data)", () => {
             expectedCount: truth.get(id)!,
             predictedCount: counts.get(id) ?? 0,
           }));
-          const result = evaluateDetectionBenchmark(
-            samples,
-            `training-${SPLIT}`,
-          );
+          const result = evaluateDetectionBenchmark(samples);
           const bias =
             samples.reduce(
               (s, x) => s + x.predictedCount - x.expectedCount,

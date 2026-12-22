@@ -9,7 +9,7 @@ import {
 } from "./imagery-metadata";
 
 // Trimmed from live World Imagery identify responses (October 2026).
-const BRANDENBURG_Z20 = {
+const OHIO_Z20 = {
   results: [
     {
       layerId: 8,
@@ -19,9 +19,9 @@ const BRANDENBURG_Z20 = {
         SRC_RES: "0.2",
         SRC_ACC: "0.2",
         SAMP_RES: "0.2",
-        SRC_DESC: "Land Brandenburg",
-        NICE_NAME: "Brandenburg2019",
-        NICE_DESC: "© GeoBasis-DE/LGB",
+        SRC_DESC: "State of Ohio",
+        NICE_NAME: "Ohio2019",
+        NICE_DESC: "OGRIP",
         MinMapLevel: "20",
         MaxMapLevel: "20",
         ReleaseName: "Maps 2022.R07",
@@ -90,14 +90,14 @@ describe("parseEsriDate", () => {
 
 describe("parseEsriIdentify", () => {
   it("extracts every published metadata field", () => {
-    expect(parseEsriIdentify(BRANDENBURG_Z20, 20)).toEqual({
+    expect(parseEsriIdentify(OHIO_Z20, 20)).toEqual({
       provider: "esri",
       zoom: 20,
       available: true,
       capturedAt: "2019-04-19",
-      source: "© GeoBasis-DE/LGB",
-      collection: "Brandenburg2019",
-      description: "Land Brandenburg",
+      source: "OGRIP",
+      collection: "Ohio2019",
+      description: "State of Ohio",
       resolutionM: 0.2,
       mosaicResolutionM: 0.2,
       accuracyM: 0.2,
@@ -163,7 +163,7 @@ describe("satelliteSensorName", () => {
   it("expands known sensor codes and leaves aerial descriptions alone", () => {
     expect(satelliteSensorName("WV02")).toBe("WorldView-2");
     expect(satelliteSensorName("ge01")).toBe("GeoEye-1");
-    expect(satelliteSensorName("Land Brandenburg")).toBeNull();
+    expect(satelliteSensorName("State of Ohio")).toBeNull();
     expect(satelliteSensorName(null)).toBeNull();
   });
 });

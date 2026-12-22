@@ -3,8 +3,7 @@
 Reports detection quality (mAP50 via Ultralytics) and — what the app
 actually uses — per-site vehicle counts: MAE, signed bias, and the share of
 sites within 10 % (same metrics as desktop-app/src/main/services/imagery/detection-benchmark.ts),
-overall and per native imagery resolution. Hard-negative sites (select_negatives.py)
-are left out of those metrics and reported as false detections per tile instead.
+overall and per native imagery resolution.
 
     python evaluate.py
     python evaluate.py --weights yolo11s-obb.pt --dota   # baseline: pretrained model as-is
@@ -47,7 +46,7 @@ from ultralytics.utils.ops import xyxyxyxy2xywhr  # noqa: E402
 
 import stats  # noqa: E402
 import test_ledger  # noqa: E402
-from common import DATA, DATASET_YAML, RUNS, SANDBOX, is_negative_site, native_gsd, read_obb_labels, sha256_file, site_of  # noqa: E402
+from common import DATA, DATASET_YAML, RUNS, SANDBOX, native_gsd, read_obb_labels, sha256_file, site_of  # noqa: E402
 
 DOTA_VEHICLES = {9, 10}
 BOOTSTRAP_ROUNDS = 2000
@@ -117,7 +116,7 @@ def vehicle_ids(names: dict[int, str], wanted: str | None, dota: bool) -> set[in
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--weights", default=str(RUNS / "dealer-obb" / "weights" / "best.pt"))
+    ap.add_argument("--weights", default=str(RUNS / "lot-obb" / "weights" / "best.pt"))
     ap.add_argument("--dota", action="store_true", help="weights use DOTA classes (baseline)")
     ap.add_argument("--conf", type=float, default=0.25)
     ap.add_argument("--sweep", action="store_true", help="count metrics for several thresholds instead of per-site rows")
@@ -175,16 +174,13 @@ def main() -> None:
     sweep = [float(t) for t in args.thresholds.split(",")] if args.thresholds else [0.15, 0.25, 0.35, 0.45, 0.55, 0.65]
     thresholds = sweep if args.sweep else [args.conf]
     expected: dict[str, int] = defaultdict(int)
-    tiles: dict[str, int] = defaultdict(int)
     predicted: dict[float, dict[str, int]] = {t: defaultdict(int) for t in thresholds}
     matched: dict[float, dict[str, int]] = {t: defaultdict(int) for t in thresholds}
-    # Tiles overlap only within public data; dealership tiles are a disjoint
-    # grid, so summing tile counts per site gives the site count.
+    # The tiles of a site are a disjoint grid, so summing tile counts per site gives the site count.
     for i in range(0, len(images), args.batch):
         batch = images[i : i + args.batch]
         for path, res in zip(batch, model.predict(batch, imgsz=args.imgsz, conf=min(thresholds), device=args.device, verbose=False)):
             site = site_of(path)
-            tiles[site] += 1
             truth = read_obb_labels(labels_dir / f"{path.stem}.txt")
             expected[site] += len(truth)
             part = res.obb if res.obb is not None else res.boxes
@@ -199,25 +195,18 @@ def main() -> None:
                 for t in thresholds:
                     matched[t][site] += greedy_matches(iou, scores, t)
 
-    negatives = sorted(s for s in expected if is_negative_site(s))
-    rows = sorted(s for s in expected if not is_negative_site(s))
+    rows = sorted(expected)
     if args.sites:
         wanted = set(Path(args.sites).read_text().split())
         absent = wanted - set(rows)
         if absent:
             print(f"note: {len(absent)} listed sites are not validation sites and are left out")
         rows = [s for s in rows if s in wanted]
-        negatives = []
     if not rows:
         raise SystemExit(f"no {args.split} tiles — finish those sites, then run make_dataset.py")
 
     def summary(pred: dict[str, int], sites: list[str]) -> tuple[float, float, float]:
         return count_metrics(expected, pred, sites)
-
-    def false_per_tile(pred: dict[str, int]) -> float:
-        """Detections beyond the labelled vehicles on negative tiles, per tile."""
-        n = sum(tiles[s] for s in negatives)
-        return sum(max(0, pred[s] - expected[s]) for s in negatives) / n if n else 0.0
 
     by_gsd: dict[float | None, list[str]] = defaultdict(list)
     for s in rows:
@@ -236,7 +225,6 @@ def main() -> None:
                 "within10": round(within, 4),
                 "ci95": bootstrap(expected, predicted[t], rows),
                 **detection_quality(expected, predicted[t], matched[t], rows),
-                "negFpPerTile": round(false_per_tile(predicted[t]), 3) if negatives else None,
                 "counts": stats.summary(expected, predicted[t], rows),
             }
         )
@@ -251,17 +239,15 @@ def main() -> None:
         Path(args.json).write_text(json.dumps(report, indent=1) + "\n")
 
     if args.sweep:
-        neg_col = f" {'neg FP/tile':>12}" if negatives else ""
         print(f"sites {len(rows)}, vehicles {report['vehicles']}")
-        print(f"{'conf':>6} {'MAE':>7} {'95 % MAE':>12} {'bias':>8} {'within 10 %':>12} {'prec':>6} {'recall':>6} {'F1':>6}{neg_col}")
+        print(f"{'conf':>6} {'MAE':>7} {'95 % MAE':>12} {'bias':>8} {'within 10 %':>12} {'prec':>6} {'recall':>6} {'F1':>6}")
         for t, row in zip(thresholds, report["thresholds"]):
             lo, hi = row["ci95"]["mae"]
-            neg = f" {false_per_tile(predicted[t]):12.2f}" if negatives else ""
-            print(f"{t:6.2f} {row['mae']:7.1f} {f'{lo:.1f}–{hi:.1f}':>12} {row['bias']:+8.1%} {row['within10']:12.0%} {row['precision']:6.1%} {row['recall']:6.1%} {row['f1']:6.3f}{neg}")
+            print(f"{t:6.2f} {row['mae']:7.1f} {f'{lo:.1f}–{hi:.1f}':>12} {row['bias']:+8.1%} {row['within10']:12.0%} {row['precision']:6.1%} {row['recall']:6.1%} {row['f1']:6.3f}")
         return
     pred = predicted[args.conf]
     print(f"{'site':40} expected predicted")
-    for s in rows + negatives:
+    for s in rows:
         print(f"{s:40} {expected[s]:8} {pred[s]:9}")
     mae, bias, within = summary(pred, rows)
     ci = bootstrap(expected, pred, rows)
@@ -272,8 +258,6 @@ def main() -> None:
             mae, bias, within = summary(pred, by_gsd[gsd])
             label = f"native {gsd:.2f} m" if gsd is not None else "native unknown"
             print(f"  {label:15} sites {len(by_gsd[gsd]):3}   MAE {mae:6.1f}   bias {bias:+7.1%}   within 10 % {within:4.0%}")
-    if negatives:
-        print(f"negatives {len(negatives)} sites   false detections per tile {false_per_tile(pred):.2f}")
 
 
 if __name__ == "__main__":

@@ -44,14 +44,14 @@ describe("ProxyAuthDialog", () => {
     send(open());
     expect(screen.getByRole("dialog")).toBeTruthy();
     expect(screen.getByText(/proxy\.corp\.example:8080/)).toBeTruthy();
-    expect(screen.getByText("Bereich: Corp")).toBeTruthy();
+    expect(screen.getByText("It says: Corp")).toBeTruthy();
 
-    const submit = screen.getByRole("button", { name: "Anmelden" });
+    const submit = screen.getByRole("button", { name: "Sign in" });
     expect((submit as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Benutzername"), {
+    fireEvent.change(screen.getByLabelText("User name"), {
       target: { value: " jk " },
     });
-    fireEvent.change(screen.getByLabelText("Passwort"), {
+    fireEvent.change(screen.getByLabelText("Password"), {
       target: { value: "pw" },
     });
     fireEvent.click(screen.getByRole("checkbox"));
@@ -65,10 +65,10 @@ describe("ProxyAuthDialog", () => {
     });
   });
 
-  it("refuses with Abbrechen", async () => {
+  it("refuses with Cancel", async () => {
     const { api, send } = mount();
     send(open());
-    fireEvent.click(screen.getByRole("button", { name: "Abbrechen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(api.answerProxyAuth).toHaveBeenCalledWith({ id: ID, answer: null });
   });
@@ -80,7 +80,7 @@ describe("ProxyAuthDialog", () => {
     expect(screen.getByText(/proxy\.corp\.example:8080/)).toBeTruthy();
     send({ type: "close", id: ID });
     expect(screen.getByText(/second\.corp\.example:8080/)).toBeTruthy();
-    expect(screen.getByText(/hat die letzte Anmeldung abgelehnt/)).toBeTruthy();
+    expect(screen.getByText(/rejected the last sign-in/)).toBeTruthy();
     expect(api.answerProxyAuth).not.toHaveBeenCalled();
   });
 

@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  STATE_CADASTRE_SERVICES,
-  cadastreTileTemplate,
-} from "./cadastre-sources";
-import { STATE_DOP_SERVICES, stateTileTemplate } from "./imagery-sources";
+import { buildEsriTileUrl } from "./constants";
 import { waybackTileTemplate } from "./imagery-wayback";
 import {
   customTemplateHost,
@@ -16,17 +12,8 @@ function filled(template: string): string {
 }
 
 describe("hosts the window may load images from", () => {
-  it("covers every state orthophoto and cadastre service", () => {
-    for (const service of Object.values(STATE_DOP_SERVICES)) {
-      expect(
-        isAllowedRendererImageUrl(filled(stateTileTemplate(service!))),
-      ).toBe(true);
-    }
-    for (const service of Object.values(STATE_CADASTRE_SERVICES)) {
-      expect(
-        isAllowedRendererImageUrl(filled(cadastreTileTemplate(service!))),
-      ).toBe(true);
-    }
+  it("covers Esri's live imagery and its archive", () => {
+    expect(isAllowedRendererImageUrl(buildEsriTileUrl(19, 1, 1))).toBe(true);
     expect(isAllowedRendererImageUrl(filled(waybackTileTemplate(1)))).toBe(
       true,
     );

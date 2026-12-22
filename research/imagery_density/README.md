@@ -106,7 +106,7 @@ Walmart, 12 Kroger or 6 Costco pairs.
 - Wayback holds only what Esri published; scenes Maxar has in its own
   archive are not visible here.
 - The licence question for automated counting on World Imagery is open
-  (`docs/stock-over-time-papers/research.md`). This measurement reads
+  (`docs/wayback-archive.md`). This measurement reads
   metadata only.
 
 ## Reproduce

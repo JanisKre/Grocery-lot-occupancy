@@ -6,23 +6,22 @@ import { z } from "zod";
  * Esri World Imagery is a mosaic of many sources (Maxar/Vantor satellite
  * scenes, state orthophotos, ...) whose capture dates differ by location AND
  * by zoom level: the same parking lot can be a 2025 satellite scene at z19
- * and a 2019 state orthophoto at z20. An underwriter counting vehicles needs
- * to know which one they are looking at, so the date is always resolved for
- * a concrete point and zoom.
+ * and a 2019 county orthophoto at z20. A count needs to say which one it was
+ * made on, so the date is always resolved for a concrete point and zoom.
  */
 export const ImageryMetadataSchema = z.object({
-  provider: z.enum(["esri", "wms"]),
+  provider: z.enum(["esri", "custom"]),
   /** Zoom level the metadata was resolved for. */
   zoom: z.number().int(),
-  /** False when the provider exposes no metadata (custom WMS) or the lookup failed. */
+  /** False when the provider exposes no metadata (custom source) or the lookup failed. */
   available: z.boolean(),
   /** Capture date as ISO `YYYY-MM-DD`; null when the source does not publish one. */
   capturedAt: z.string().nullable(),
-  /** Data owner/vendor, e.g. "Vantor" or "© GeoBasis-DE/LGB". */
+  /** Data owner/vendor, e.g. "Vantor" or "County of San Bernardino". */
   source: z.string().nullable(),
-  /** Product/collection name, e.g. "Vivid Advanced" or "Brandenburg2019". */
+  /** Product/collection name, e.g. "Vivid Advanced" or "Virginia2025". */
   collection: z.string().nullable(),
-  /** Sensor code or source description, e.g. "WV02" or "Land Brandenburg". */
+  /** Sensor code or source description, e.g. "WV02" or "UC-G". */
   description: z.string().nullable(),
   /** Native ground resolution of the source in metres. */
   resolutionM: z.number().nullable(),
@@ -118,7 +117,7 @@ function cleanZoom(value: unknown): number | null {
   return Number.isInteger(n) && n >= 0 && n <= 25 ? n : null;
 }
 
-/** Metadata record for a source that publishes nothing (custom WMS, failed lookup). */
+/** Metadata record for a source that publishes nothing (custom source, failed lookup). */
 export function emptyImageryMetadata(
   provider: ImageryMetadata["provider"],
   zoom: number,
@@ -209,9 +208,5 @@ export function imageryAgeYears(
   return Math.max(0, Math.floor(years));
 }
 
-/**
- * Beyond this age the legend flags the image as outdated. Dealership stock
- * turns over within months, so anything older than this is no longer a
- * reasonable basis for a vehicle count without an on-site check.
- */
+/** Beyond this age the legend says that the image shown is an old one. */
 export const IMAGERY_STALE_AFTER_YEARS = 2;

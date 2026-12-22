@@ -12,7 +12,7 @@ import {
 import { DETECTION_ZOOM } from "@shared/constants";
 import {
   buildWaybackTilemapUrl,
-  mergeSiteTimelines,
+  mergeZoomTimelines,
   parseWaybackConfig,
   parseWaybackTilemap,
   WAYBACK_ATTRIBUTION,
@@ -32,9 +32,6 @@ import { fetchWithResilience } from "../core/http.service";
  * walk continues just below that release. Methodology: docs/imagery-sources.md.
  */
 
-// The app-wide User-Agent is set by http.service.
-const HEADERS = {};
-
 /** Versions shown per location; older ones are reported as `truncated`. */
 export const WAYBACK_TIMELINE_LIMIT = 8;
 /**
@@ -53,9 +50,7 @@ export const WAYBACK_FULL_LIMIT = 200;
 
 export async function getWaybackReleases(): Promise<WaybackRelease[]> {
   return cached("wayback:config:v1", TTL.waybackConfig, async () => {
-    const res = await fetchWithResilience(WAYBACK_CONFIG_URL, {
-      headers: HEADERS,
-    });
+    const res = await fetchWithResilience(WAYBACK_CONFIG_URL, {});
     if (!res.ok) throw new Error(`Wayback config ${res.status}`);
     const releases = parseWaybackConfig(await res.json());
     if (releases.length === 0) throw new Error("Wayback config is empty");
@@ -76,7 +71,7 @@ async function tilemapAt(
     async () => {
       const res = await fetchWithResilience(
         buildWaybackTilemapUrl(release, z, y, x),
-        { headers: HEADERS },
+        {},
       );
       if (!res.ok) throw new Error(`Wayback tilemap ${res.status}`);
       return parseWaybackTilemap(await res.json());
@@ -108,7 +103,7 @@ function waybackMetadata(
   const lookup = cached(key, TTL.waybackArchive, async () => {
     const res = await fetchWithResilience(
       buildMetadataIdentifyUrl(metadataUrl, layerId, lat, lon),
-      { headers: HEADERS },
+      {},
     );
     if (!res.ok) throw new Error(`Wayback metadata ${res.status}`);
     return parseEsriIdentify(await res.json(), zoom, layerId);
@@ -172,10 +167,15 @@ async function releasesWithLocalChanges(
   return { holders, hasTile, truncated: false, stoppedAt: releases.length };
 }
 
+/**
+ * `firstShown` is the version that first held this image at the point: the
+ * image has been public since then, whatever later version is looked at.
+ */
 function waybackCandidate(
   release: WaybackRelease,
   meta: ImageryMetadata,
   zoom: number,
+  firstShown: WaybackRelease = release,
 ): ImageryCandidate {
   const name = `Esri Wayback ${release.publishedAt}`;
   return {
@@ -184,6 +184,7 @@ function waybackCandidate(
     label: meta.collection ? `${name} (${meta.collection})` : name,
     capturedAt: meta.capturedAt,
     dateSource: meta.capturedAt ? "esri-wayback-metadata" : "none",
+    publishedAt: firstShown.publishedAt,
     resolutionM: meta.resolutionM,
     zoom,
     attribution: meta.source
@@ -196,8 +197,8 @@ function waybackCandidate(
 
 /**
  * Distinct, dated World Imagery versions at a point. Where the newest
- * version has no imagery at `zoom` (Esri publishes z20 only in parts of
- * Germany), the lookup drops one zoom level once.
+ * version has no imagery at `zoom` (Esri publishes z20 only in places), the
+ * lookup drops one zoom level once.
  *
  * With `metadataWithinMs`, the versions are returned once that time has
  * passed, whatever metadata has arrived by then: Esri's metadata service
@@ -267,8 +268,9 @@ export async function waybackTimeline(
     metadataWithinMs == null
       ? await Promise.all(lookups)
       : await settledWithin(lookups, metadataWithinMs);
-  // A re-published version can show the very same scene; keep the newest.
-  const seen = new Set<string>();
+  // A re-published version can show the very same scene: listed once, as the
+  // newest version, but public since the oldest.
+  const seen = new Map<string, ImageryCandidate>();
   const candidates: ImageryCandidate[] = [];
   const pendingIds: string[] = [];
   steps.forEach(({ release, zoom: stepZoom }, i) => {
@@ -276,13 +278,17 @@ export async function waybackTimeline(
     const sceneKey = meta?.capturedAt
       ? `${meta.capturedAt}|${meta.collection ?? ""}|${meta.resolutionM ?? ""}`
       : `release:${release.release}`;
-    if (seen.has(sceneKey)) return;
-    seen.add(sceneKey);
+    const listed = seen.get(sceneKey);
+    if (listed) {
+      listed.publishedAt = release.publishedAt;
+      return;
+    }
     const candidate = waybackCandidate(
       release,
       meta ?? emptyImageryMetadata("esri", stepZoom),
       stepZoom,
     );
+    seen.set(sceneKey, candidate);
     candidates.push(candidate);
     if (!meta) pendingIds.push(candidate.id);
   });
@@ -295,11 +301,11 @@ export async function waybackTimeline(
 }
 
 /**
- * Every image of a site for its image history and the counts over time: the
- * timelines at the detection zoom and one below, merged (`mergeSiteTimelines`).
+ * Every image of a lot, for its image series: the
+ * timelines at the detection zoom and one below, merged (`mergeZoomTimelines`).
  * Each image keeps the zoom it was found at, so it is counted at that zoom.
  */
-export async function waybackSiteHistory(
+export async function waybackLotHistory(
   lat: number,
   lon: number,
   metadataWithinMs?: number,
@@ -311,7 +317,7 @@ export async function waybackSiteHistory(
     waybackTimeline(lat, lon, DETECTION_ZOOM, limit, metadataWithinMs),
     waybackTimeline(lat, lon, DETECTION_ZOOM - 1, limit, metadataWithinMs),
   ]);
-  return mergeSiteTimelines(fine, coarse);
+  return mergeZoomTimelines(fine, coarse);
 }
 
 /**
@@ -340,5 +346,5 @@ export async function waybackVersionImage(
   if (!map.hasTile) return null;
   const holder = releases.find((r) => r.release === map.release) ?? release;
   const meta = await waybackMetadata(holder, lat, lon, z);
-  return waybackCandidate(release, meta, z);
+  return waybackCandidate(release, meta, z, holder);
 }

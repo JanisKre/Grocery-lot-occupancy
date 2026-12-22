@@ -1,12 +1,16 @@
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
-import { parseCsvWithReport } from "./csv.service";
+import { describe, expect, it, vi } from "vitest";
+import { parseStoreCsv } from "./store-import";
 import {
   normalizeRelationships,
   normalizeSpreadsheetXml,
   normalizeXlsx,
 } from "./xlsx-normalize";
 import { readZipEntries, writeZip } from "./zip";
+
+vi.mock("electron", () => ({
+  app: { isPackaged: false, getAppPath: () => process.cwd() },
+}));
 
 /**
  * Property-based (fuzz-style) tests for the import parsers. They feed
@@ -133,7 +137,7 @@ describe("CSV import (property)", () => {
     fc.assert(
       fc.property(fc.string({ maxLength: 2000 }), (text) => {
         try {
-          const result = parseCsvWithReport(text);
+          const result = parseStoreCsv(text);
           expect(Array.isArray(result.rows)).toBe(true);
         } catch (error) {
           expect(error).toBeInstanceOf(Error);

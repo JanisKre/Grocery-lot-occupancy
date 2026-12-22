@@ -1,8 +1,8 @@
 """Model passports: where a set of weights comes from, written when it is trained.
 
     python passport.py show round-02                    # lineage and data sources of a run
-    python passport.py backfill dealer-obb --start yolo11s-obb.pt --data state-dop,dlr-3k
-    python passport.py backfill round-01 --start dealer-obb --data state-dop
+    python passport.py backfill lot-obb --start yolo11s-obb.pt --data us-naip,osm-sites
+    python passport.py backfill round-01 --start lot-obb --data us-naip,osm-sites
 
 train.py writes `runs/<run>/passport.json` after every training. It records:
 
@@ -16,8 +16,8 @@ train.py writes `runs/<run>/passport.json` after every training. It records:
 * which models proposed the labels it was trained on.
 
 export.py takes the manifest's `trainingData` from the lineage, not from whatever
-dataset is on disk at export time — a fine-tune of a model trained with DLR 3K
-inherits DLR 3K. A run without a passport has unknown ancestry; release_candidate.py
+dataset is on disk at export time: a fine-tune inherits everything its start weights
+were trained on, research-only data included. A run without a passport has unknown ancestry; release_candidate.py
 refuses to publish it. `backfill` writes a passport for an older run from what you
 know about it, marked as backfilled.
 """
@@ -34,8 +34,8 @@ import sys
 from importlib import metadata
 from pathlib import Path
 
-from common import DATA, RAW, ROOT, RUNS, TEST_SITES, VAL_SITES, sha256_file, site_of, write_json_atomic
-from licences import LABEL_TO_SOURCE, SOURCES
+from common import DATA, NAIP_SOURCE, RAW, ROOT, RUNS, TEST_SITES, VAL_SITES, sha256_file, site_imagery, site_of, write_json_atomic
+from licences import SOURCES
 
 SCHEMA = 1
 DOTA_BASES = ("yolo11", "yolo26", "yolov8")
@@ -100,15 +100,12 @@ def parent_of(start: str) -> dict:
 
 
 def dataset_sources(train_dir: Path) -> list[str]:
-    images = list(train_dir.glob("*.jpg"))
-    out = []
-    if any(not p.name.startswith("DLR-") for p in images):
-        out.append("state-dop")
-    if any(p.name.startswith("DLR-") for p in images):
-        out.append("dlr-3k")
-    if out:
-        out.append("osm-sites")
-    return out
+    """Data sources of the training tiles, by what data/tile_meta.csv says about each site.
+    A site it does not know has an unknown origin, which blocks a release."""
+    meta = site_imagery()
+    names = {meta[s]["source"] if s in meta else None for s in {site_of(p) for p in train_dir.glob("*.jpg")}}
+    out = {"unknown-ancestry" if n is None else "us-naip" if n == NAIP_SOURCE else "own-tiles" for n in names}
+    return sorted(out | {"osm-sites"}) if out else []
 
 
 def proposers(sites: set[str]) -> list[str]:
@@ -171,17 +168,9 @@ def lineage(run: str) -> list[str]:
 
 
 def manifest_training_data(sources: list[str]) -> list[str]:
-    """The manifest's `trainingData` labels for lineage source keys."""
-    names = {v: k for k, v in LABEL_TO_SOURCE.items()}
-    out = []
-    for s in sources:
-        if s in names:
-            out.append(names[s])
-        elif s in SOURCES and s not in ("osm-sites",):
-            out.append(SOURCES[s]["name"])
-        elif s == "unknown-ancestry":
-            out.append("Unknown ancestry (no passport)")
-    return out
+    """The manifest's `trainingData` texts for lineage source keys."""
+    known = {**{k: v["name"] for k, v in SOURCES.items() if k != "osm-sites"}, "unknown-ancestry": "Unknown ancestry (no passport)"}
+    return [known[s] for s in sources if s in known]
 
 
 def cmd_show(args) -> None:

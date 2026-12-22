@@ -1,17 +1,43 @@
-# Groceries Predictor
+# Grocery Lot Occupancy
 
-Repository: [JanisKre/Grocery-lot-occupancy](https://github.com/JanisKre/Grocery-lot-occupancy)
+How full are the parking lots of US grocery and big-box stores, and does
+that say anything about the share price?
 
-Measures how full the parking lots of US grocery and big-box stores are,
-from aerial and satellite imagery, and tests whether that occupancy
-predicts the chains' reported sales and share prices.
+Grocery Lot Occupancy is a desktop app and a study around that question.
+The app counts vehicles on store parking lots in dated aerial and satellite
+images, turns the counts into a fill rate, compares each store with itself a
+year earlier, and sets the result per chain and fiscal quarter against the
+share price around the earnings report. The study in `research/` tests the
+same link with a specification fixed in advance.
 
-Status: **set-up and feasibility phase** (December 2026). The desktop app is
-the Electron app of
-[Dealership Risk Mapping](https://github.com/JanisKre/DealerShipRiskMappingApp)
-(commit `e083064`), copied unchanged apart from its name; its hail and
-insurance modules are still in place and are removed step by step. The
-vehicle detector is the same model (`dealer_vehicles`, YOLO11s-OBB).
+It is a local, single-user app: no account and no server, and your data
+stay on your computer. It describes data and gives no investment advice.
+
+## What the app does
+
+- **Map.** Pick stores from 68,932 US locations of 38 listed chains, a file
+  or an address. The outline of each parking lot comes from OpenStreetMap
+  and can be corrected on the map.
+- **Occupancy.** Counts the vehicles on every archived image of a lot and
+  shows the fill rate over time, per store, chain and fiscal quarter.
+- **Lots vs. share price.** The change in fill and the share price on one
+  time axis, the change against the price reaction to the earnings report,
+  and a plain sentence on whether the data show a link.
+- **Example watchlist.** Synthetic data of fictional chains, so that every
+  page can be tried without images, a detector or prices.
+
+What it does not do:
+
+- **It ships no share prices.** You import a CSV file or connect a provider
+  with your own key.
+- **It is not a trading signal.** Archived images appear a median of about
+  a year after they were taken, and there are few of them: about 0.3 usable
+  images per store and year. For many chains the honest answer is "too few
+  images", and the app says so instead of showing a number.
+- **The vehicle detector is not validated on US satellite images.** It was
+  trained on aerial images of vehicle lots in Germany at 0.1 m per pixel.
+
+Status: December 2026, before the first release.
 
 ## Research question
 
@@ -39,9 +65,9 @@ data are loaded (draft, not yet frozen).
 
 | Folder | What it is |
 | --- | --- |
-| `desktop-app/` | Electron app: map, store import, imagery, vehicle detection, image series per site |
+| `desktop-app/` | The app (Electron): stores, lot outlines, imagery, vehicle detection, occupancy, share prices |
 | `training/` | Training studio and pipeline of the vehicle detector |
-| `datasets/` | Candidate firms, their banners and store locations from OpenStreetMap; sample portfolios for the app |
+| `datasets/` | Candidate firms, their banners and store locations from OpenStreetMap; sample store lists for the app |
 | `research/SPECIFICATION.md` | Study specification: hypotheses, sample, measurement, outcomes, tests, placebos |
 | `research/imagery_density/` | Feasibility measurement: how many dated images the Esri Wayback archive holds per store |
 | `research/sentinel1_density/` | Feasibility measurement: how often and at what local time Sentinel-1 passes a store |
@@ -50,7 +76,7 @@ data are loaded (draft, not yet frozen).
 | `research/validation/` | Which archive images fall on closing days and strike days (checks V2 and V4) |
 | `research/measurement/` | From counts per store-image to the fill-rate change per firm and fiscal quarter, with tests |
 | `research/outcomes/` | Firm records, earnings-announcement times and fiscal quarters from SEC EDGAR |
-| `docs/` | Methodology notes inherited from the dealership app (imagery sources, image series, detector benchmark) |
+| `docs/` | How the app measures: imagery sources, image series, lots and share prices, detector benchmark, UI rules |
 
 ## Feasibility measurement
 
@@ -89,16 +115,16 @@ npm run dev
 ```
 
 See [ARCHITECTURE.md](./ARCHITECTURE.md) for the process model and the
-security baseline (inherited, still describing the dealership app).
+security baseline.
 
 ## Licence
 
-AGPL-3.0-only, as the app it is derived from (see [LICENSE](./LICENSE)).
+AGPL-3.0-only (see [LICENSE](./LICENSE)).
 The detector weights are AGPL-3.0; their training data includes sources
 released for research only (training/README.md, "Licences").
 Store data © OpenStreetMap contributors, ODbL 1.0.
 
 Esri's terms for automated counting on World Imagery are not settled
-(docs/stock-over-time-papers/research.md). Wayback imagery is used here for
+(docs/wayback-archive.md). Wayback imagery is used here for
 the feasibility measurement (metadata only) and for piloting, not as the
 basis of a published result.

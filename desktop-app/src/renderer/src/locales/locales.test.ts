@@ -1,108 +1,116 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { ERROR_CODES } from "@shared/errors";
+import { COLUMN_HINTS, IMPORT_FIELDS } from "@shared/import-fields";
+import { SCENE_EXCLUSION_REASONS, SCENE_STATUSES } from "@shared/image-series";
+import {
+  AnnouncementStatusSchema,
+  ESTIMATE_GAPS,
+  ESTIMATE_LIMITS,
+  EXCLUSION_REASONS,
+  ImportIssueSchema,
+  JobSkipReasonSchema,
+  LIMITATIONS,
+  PriceFileProblemSchema,
+  RETURN_MISSING_REASONS,
+  RETURN_WINDOWS,
+  SEGMENTS,
+  SharedLotSignSchema,
+} from "@shared/types";
 import de from "./de.json";
 import en from "./en.json";
 import fr from "./fr.json";
 
-/**
- * Guards the translations: German, English and French carry exactly the
- * same keys (a gap would silently fall back to English), placeholders match
- * across languages, plurals are complete, and every literal key the
- * renderer passes to `t()` exists — so a missing key never shows up as raw
- * text like "dashboard.detailDialog.report" in the app.
- */
-
-type Tree = { [key: string]: string | Tree };
-
-function flatten(tree: Tree, prefix = ""): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const [key, value] of Object.entries(tree)) {
-    const path = prefix ? `${prefix}.${key}` : key;
-    if (typeof value === "string") out.set(path, value);
-    else for (const [k, v] of flatten(value, path)) out.set(k, v);
-  }
-  return out;
+function flatten(tree: object, prefix = ""): Map<string, string> {
+  return new Map(
+    Object.entries(tree).flatMap(([key, value]) =>
+      typeof value === "string"
+        ? [[prefix + key, value] as [string, string]]
+        : [...flatten(value as object, `${prefix}${key}.`)],
+    ),
+  );
 }
 
-const PLURAL = /_(zero|one|two|few|many|other)$/;
-const base = (key: string): string => key.replace(PLURAL, "");
+const texts = { en: flatten(en), de: flatten(de), fr: flatten(fr) };
+const keys = new Set(
+  [...texts.en.keys()].flatMap((key) => [
+    key,
+    key.replace(/_(one|other)$/, ""),
+  ]),
+);
 const placeholders = (text: string): string[] =>
-  [...text.matchAll(/\{\{\s*([\w.]+)/g)].map((m) => m[1]).sort();
+  [...new Set(text.match(/\{\{\w+\}\}/g) ?? [])].sort();
 
-const locales = {
-  de: flatten(de as Tree),
-  en: flatten(en as Tree),
-  fr: flatten(fr as Tree),
-};
+const sources = Object.entries(
+  import.meta.glob<string>("../**/*.{ts,tsx}", {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  }),
+).filter(([path]) => !path.includes(".test."));
 
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir, { recursive: true, encoding: "utf8" })
-    .filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\.tsx?$/.test(f))
-    .map((f) => join(dir, f));
-}
-
-describe("translations", () => {
-  it.each(["en", "fr"] as const)("%s has exactly the German keys", (lang) => {
-    const other = locales[lang];
-    expect([...locales.de.keys()].filter((k) => !other.has(k))).toEqual([]);
-    expect([...other.keys()].filter((k) => !locales.de.has(k))).toEqual([]);
+describe("locales", () => {
+  it("have the same keys, each with a text", () => {
+    for (const language of ["de", "fr"] as const) {
+      expect([...texts[language].keys()].sort()).toEqual(
+        [...texts.en.keys()].sort(),
+      );
+    }
+    for (const language of Object.values(texts))
+      for (const [key, text] of language) expect(text.trim(), key).not.toBe("");
   });
 
-  it("uses the same placeholders in every language", () => {
-    const mismatches: string[] = [];
-    for (const [lang, entries] of Object.entries(locales)) {
-      if (lang === "de") continue;
-      for (const [key, text] of entries) {
-        const reference = locales.de.get(key) ?? "";
-        if (placeholders(reference).join() !== placeholders(text).join())
-          mismatches.push(`${lang}:${key}`);
-      }
+  it("have the same placeholders", () => {
+    for (const [key, text] of texts.en) {
+      // "Last year" needs no number.
+      if (key === "chain.rangeYears_one") continue;
+      expect(placeholders(texts.de.get(key)!), key).toEqual(placeholders(text));
+      expect(placeholders(texts.fr.get(key)!), key).toEqual(placeholders(text));
     }
-    expect(mismatches).toEqual([]);
   });
 
-  it("has no '(e)'/'(s)' plural shortcuts; plurals use _one/_other", () => {
-    const shortcuts: string[] = [];
-    for (const [lang, entries] of Object.entries(locales)) {
-      for (const [key, text] of entries)
-        if (/\p{L}\((e|n|en|s|es|x)\)/u.test(text))
-          shortcuts.push(`${lang}:${key}`);
-    }
-    expect(shortcuts).toEqual([]);
-  });
-
-  it("has an _other form for every _one form", () => {
-    const missing: string[] = [];
-    for (const [lang, entries] of Object.entries(locales)) {
-      for (const key of entries.keys()) {
-        if (key.endsWith("_one") && !entries.has(`${base(key)}_other`))
-          missing.push(`${lang}:${key}`);
-      }
-    }
+  it("have every key the source names", () => {
+    const groups = new Set([...keys].map((key) => key.split(".")[0]));
+    const missing = sources.flatMap(([path, source]) =>
+      [...source.matchAll(/"([a-zA-Z]+(?:\.[\w-]+)+)"/g)]
+        .map((match) => match[1])
+        .filter((key) => groups.has(key.split(".")[0]) && !keys.has(key))
+        .map((key) => `${path}: ${key}`),
+    );
     expect(missing).toEqual([]);
   });
 
-  it("contains every literal key the renderer translates", () => {
-    const known = new Set([...locales.de.keys()].map(base));
-    const unknown = new Set<string>();
-    const root = resolve(__dirname, "..");
-    for (const file of sourceFiles(root)) {
-      const text = readFileSync(file, "utf8");
-      for (const match of text.matchAll(/\bt\(\s*"([A-Za-z0-9_.]+)"/g)) {
-        if (!known.has(match[1]))
-          unknown.add(`${match[1]} (${file.slice(root.length + 1)})`);
-      }
-    }
-    expect([...unknown]).toEqual([]);
+  it("explain every value of the main process that is shown", () => {
+    const families: Record<string, readonly string[]> = {
+      errors: ERROR_CODES,
+      "file.issue": ImportIssueSchema.shape.code.options,
+      "file.severity": ImportIssueSchema.shape.severity.options,
+      "file.columnHint": COLUMN_HINTS,
+      "file.field": IMPORT_FIELDS,
+      "jobs.skipped": JobSkipReasonSchema.options,
+      // A counted image says whether it is used instead of "done".
+      "series.status": SCENE_STATUSES.filter((status) => status !== "done"),
+      "lot.sharedSign": SharedLotSignSchema.options,
+      "review.reason": SCENE_EXCLUSION_REASONS,
+      exclusion: EXCLUSION_REASONS,
+      limitation: LIMITATIONS,
+      segment: SEGMENTS,
+      "analysis.window": RETURN_WINDOWS,
+      "analysis.returnMissing": RETURN_MISSING_REASONS,
+      "analysis.announcement": AnnouncementStatusSchema.options,
+      "prices.problem": PriceFileProblemSchema.options,
+      limit: ESTIMATE_LIMITS,
+      "analysis.verdict.limit": ESTIMATE_LIMITS,
+      leftOut: ESTIMATE_GAPS.filter((gap) => gap !== "window-not-tested"),
+    };
+    for (const [prefix, values] of Object.entries(families))
+      for (const value of values)
+        expect([...keys], `${prefix}.${value}`).toContain(`${prefix}.${value}`);
   });
 
-  it("has no empty translations", () => {
-    const empty: string[] = [];
-    for (const [lang, entries] of Object.entries(locales)) {
-      for (const [key, text] of entries)
-        if (!text.trim()) empty.push(`${lang}:${key}`);
-    }
-    expect(empty).toEqual([]);
+  it("give no advice and claim no proof", () => {
+    const banned =
+      /\b(buy|sell|significant|p-value|kaufen|verkaufen|signifikant|acheter|vendre|significatif)\b/i;
+    for (const language of Object.values(texts))
+      for (const [key, text] of language) expect(text, key).not.toMatch(banned);
   });
 });

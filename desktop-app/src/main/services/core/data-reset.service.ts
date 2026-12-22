@@ -1,23 +1,22 @@
 import { existsSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { CACHE_DATABASE_FILE as CACHE_FILE } from "../../db/cache-database";
+import { DATABASE_FILE } from "../../db/database";
 
 /**
  * "Delete all data" in two steps, so no file is removed while it is open:
  * the running app writes a marker, clears Chromium's storage and restarts;
  * the next start removes the app's files before the database is opened.
  *
- * Removed: the database (portfolios, chats, dashboards, settings, encrypted
- * API keys, dealer directory) with its WAL files and migration backups, the
- * cache database (API answers, imagery tiles), the cached hail-zone
- * outlines and the log files. Kept: the
- * downloaded detection model (`models/`), which holds no user data.
+ * Removed: the database (watchlists, counts, price series, chats, settings,
+ * encrypted API keys, the study record) with its WAL files and the copies a
+ * restore kept, the cache database (API answers, imagery tiles) and the log
+ * files. Kept: the detection model (`models/`), which holds no user data.
  */
 
 export const RESET_MARKER_FILE = ".reset-pending";
 
-const DATABASE_FILE = "dealership-risk.db";
-const CACHE_FILE = "dealership-risk-cache.db";
-const REMOVED_DIRECTORIES = ["hail-zones", "logs"] as const;
+const REMOVED_DIRECTORIES = ["logs"] as const;
 
 export function scheduleDataReset(userDataDir: string): void {
   writeFileSync(

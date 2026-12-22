@@ -13,9 +13,8 @@ import {
 
 const ENTRY: AiLogDetail = {
   id: 7,
-  kind: "model",
   at: "2026-12-01T10:00:00.000Z",
-  feature: "llm:evidenceMemo",
+  feature: "llm:stream",
   provider: "openai",
   model: "gpt-alias",
   resolvedModel: "gpt-alias-2026-10-01",
@@ -25,12 +24,10 @@ const ENTRY: AiLogDetail = {
   durationMs: 1234,
   requestChars: 40,
   responseChars: 20,
-  imageCount: 0,
   inputTokens: 300,
   outputTokens: 20,
-  promptId: "evidenceMemo@1",
+  promptId: "watchlistChat@1",
   promptHash: "0123456789abcdef",
-  siteId: "site-1",
   request: 'system: rules\nuser: "facts"; more',
   response: '=HYPERLINK("x")',
 };
@@ -45,7 +42,7 @@ describe("AI record book CSV export", () => {
     for (const key of Object.keys(ENTRY))
       expect(AI_LOG_CSV_COLUMNS).toContain(key);
     expect(csv).toContain(
-      "7;model;2026-12-01T10:00:00.000Z;llm:evidenceMemo;openai;gpt-alias;gpt-alias-2026-10-01;api.openai.com;false;ok;1234;40;20;0;300;20;;evidenceMemo@1;0123456789abcdef;site-1;;",
+      "7;2026-12-01T10:00:00.000Z;llm:stream;openai;gpt-alias;gpt-alias-2026-10-01;api.openai.com;false;ok;1234;40;20;300;20;;watchlistChat@1;0123456789abcdef;;",
     );
   });
 
@@ -64,10 +61,10 @@ describe("AI record book CSV export", () => {
 
   it("keeps the JSON export's document shape", () => {
     const doc = JSON.parse(
-      aiLogJson([ENTRY], new Date("2026-12-14T08:00:00Z"), "0.7.0"),
+      aiLogJson([ENTRY], new Date("2026-12-14T08:00:00Z"), "1.0.0"),
     ) as { kind: string; entries: AiLogDetail[]; appVersion: string };
-    expect(doc.kind).toBe("dealership-risk-mapping/ai-record-book");
-    expect(doc.appVersion).toBe("0.7.0");
+    expect(doc.kind).toBe("grocery-lot-occupancy/ai-record-book");
+    expect(doc.appVersion).toBe("1.0.0");
     expect(doc.entries).toEqual([ENTRY]);
   });
 });

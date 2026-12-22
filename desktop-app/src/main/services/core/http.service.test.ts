@@ -243,6 +243,29 @@ describe("host fair-use gate", () => {
 
     expect(peak).toBe(2);
   });
+
+  it("lets a cancelled request leave the line and keeps its slot free", async () => {
+    const answers: Array<() => void> = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      () =>
+        new Promise((resolve) =>
+          answers.push(() => resolve(new Response("{}", { status: 200 }))),
+        ),
+    );
+    const url = "https://overpass.kumi.systems/api/interpreter";
+    const running = [fetchWithResilience(url), fetchWithResilience(url)];
+    const waiting = new AbortController();
+    const cancelled = fetchWithResilience(url, { signal: waiting.signal });
+    const last = fetchWithResilience(url);
+    waiting.abort();
+    await expect(cancelled).rejects.toThrow(/abort/);
+    expect(answers).toHaveLength(2);
+    answers.forEach((answer) => answer());
+    await Promise.all(running);
+    await vi.waitFor(() => expect(answers).toHaveLength(3));
+    answers[2]();
+    await expect(last).resolves.toMatchObject({ status: 200 });
+  });
 });
 
 describe("Electron network transport", () => {
@@ -273,13 +296,13 @@ describe("Electron network transport", () => {
   it("identifies the app when the caller sets no User-Agent", async () => {
     const netFetch = vi.fn(async () => new Response("ok", { status: 200 }));
     setHttpTransport(electronNetTransport(netFetch));
-    setUserAgent("GroceriesPredictor-Desktop/9.9.9");
+    setUserAgent("GroceryLotOccupancy/9.9.9");
 
     await fetchWithResilience("https://example.test/");
 
     const [, init] = netFetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(new Headers(init.headers).get("user-agent")).toBe(
-      "GroceriesPredictor-Desktop/9.9.9",
+      "GroceryLotOccupancy/9.9.9",
     );
   });
 

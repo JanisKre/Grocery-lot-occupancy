@@ -4,11 +4,6 @@ import {
   OLLAMA_HF_MODEL_PATTERN,
 } from "@shared/llm-config";
 import type { OllamaPullChunk } from "@shared/ipc-schema";
-import {
-  OLLAMA_DEFAULT_ORIGIN,
-  isLocalDecisionModel,
-  validateOllamaOrigin,
-} from "@shared/decision-engines";
 import { fetchWithResilience } from "../core/http.service";
 import { assertAiEndpointAllowed } from "../core/policy.service";
 import { getSettings } from "../core/settings.service";
@@ -46,39 +41,16 @@ export function ollamaOrigin(): string {
   return new URL(baseUrl).origin;
 }
 
-/**
- * Where a model goes: a Hugging Face GGUF to the Ollama of the local AI
- * provider, a decision model from the list in shared/decision-engines.ts to
- * the Ollama set for the site questions. Both on this computer only.
- */
-export function pullOrigin(model: string): string {
-  if (isLocalDecisionModel(model)) {
-    const check = validateOllamaOrigin(
-      getSettings().decisions?.ollamaBaseUrl || OLLAMA_DEFAULT_ORIGIN,
-    );
-    if (!check.ok) {
-      throw new Error("Ollama URL must point to this computer (localhost)");
-    }
-    return check.url;
-  }
-  return ollamaOrigin();
-}
-
-/** Whether a model reference may be pulled at all. */
-export function isPullableModel(model: string): boolean {
-  return OLLAMA_HF_MODEL_PATTERN.test(model) || isLocalDecisionModel(model);
-}
-
 /** Pulls `model` and reports progress; resolves when Ollama reports success. */
 export async function pullOllamaModel(
   model: string,
   onChunk: (chunk: OllamaPullChunk) => void,
   signal: AbortSignal,
 ): Promise<void> {
-  if (!isPullableModel(model)) {
+  if (!OLLAMA_HF_MODEL_PATTERN.test(model)) {
     throw new Error("Invalid model reference");
   }
-  const origin = pullOrigin(model);
+  const origin = ollamaOrigin();
   // A model is an AI feature: the machine-wide AI policy decides ("off"
   // blocks every pull; the origin is on this computer anyway).
   assertAiEndpointAllowed(origin);

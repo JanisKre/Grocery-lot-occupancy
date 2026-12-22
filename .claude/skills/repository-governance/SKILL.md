@@ -24,6 +24,6 @@ templates, or pull-request workflows.
   aligned with the actual project workflow.
 - Prefer one focused PR per issue and require tests plus documentation for
   behavior changes.
-- Never include secrets or sensitive dealership data in issues, fixtures, logs,
+- Never include secrets, licensed price data or personal data in issues, fixtures, logs,
   screenshots, or examples.
 - Verify the community profile after changing health files.

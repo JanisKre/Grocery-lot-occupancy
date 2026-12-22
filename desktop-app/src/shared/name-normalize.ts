@@ -1,13 +1,11 @@
 /**
  * Name and address folding shared by the place search (main), the import
- * dedupe (renderer) and the portfolio index. One implementation, so
- * "Autohaus Müller GmbH" and "Autohaus Mueller" are the same business
- * everywhere.
+ * and the store list. One implementation, so "Kroger Co." and "KROGER" are
+ * the same business everywhere.
  */
 
-// German legal forms, longest first so "GmbH & Co. KG" is removed as a whole.
 const LEGAL_FORM =
-  /(^|\s)(gmbh\s*&\s*co\.?\s*kg|gmbh|mbh|ag|kg|ohg|gbr|e\.\s?k\.|ug(\s*\(haftungsbeschränkt\))?)(?=\s|,|$)/giu;
+  /(^|[\s,])(incorporated|inc|corporation|corp|company|co|llc|l\.l\.c|ltd|lp|plc)\.?(?=\s|,|$)/giu;
 
 /**
  * Removes legal forms from a business-name query. OSM rarely records them,
@@ -22,39 +20,62 @@ export function normalisePlaceQuery(query: string): string {
   return stripped || query.trim();
 }
 
-/**
- * Folds text for matching: lower case, ß → ss, ä/ö/ü → ae/oe/ue, every other
- * diacritic dropped. "Müller" and "Mueller" fold to the same key, as do
- * "Škoda" and "Skoda".
- */
+/** Folds text for matching: lower case, every diacritic dropped. */
 export function foldText(text: string): string {
   return text
     .toLowerCase()
     .replace(/ß/gu, "ss")
-    .replace(/ä/gu, "ae")
-    .replace(/ö/gu, "oe")
-    .replace(/ü/gu, "ue")
     .normalize("NFD")
     .replace(/\p{M}/gu, "");
 }
 
 /**
  * Comparison key of a business name: folded, legal forms removed,
- * punctuation dropped, spaces collapsed.
+ * punctuation dropped ("Lowe's" and "Lowes" alike), spaces collapsed.
  */
 export function businessNameKey(name: string): string {
   return foldText(normalisePlaceQuery(name))
+    .replace(/['’]/gu, "")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 }
 
+/** Common street words and directions, written out → abbreviated (USPS). */
+const STREET_WORDS: Record<string, string> = {
+  street: "st",
+  avenue: "ave",
+  boulevard: "blvd",
+  road: "rd",
+  drive: "dr",
+  lane: "ln",
+  court: "ct",
+  place: "pl",
+  parkway: "pkwy",
+  highway: "hwy",
+  square: "sq",
+  terrace: "ter",
+  circle: "cir",
+  north: "n",
+  south: "s",
+  east: "e",
+  west: "w",
+  northeast: "ne",
+  northwest: "nw",
+  southeast: "se",
+  southwest: "sw",
+};
+
 /**
- * Comparison key of an address: folded, "Straße/Strasse/Str." as "str",
- * punctuation dropped, spaces collapsed.
+ * Comparison key of an address: folded, street words abbreviated ("Street"
+ * and "St."), a ZIP+4 cut to five digits, punctuation and spaces collapsed.
  */
 export function addressKey(address: string): string {
   return foldText(address)
-    .replace(/(strasse|str\.?)(?=\s|\d|,|$)/gu, "str")
+    .replace(/,?\s*(usa|united states)\s*$/u, "")
+    .replace(/(\d{5})-\d{4}\s*$/u, "$1")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
+    .trim()
+    .split(" ")
+    .map((word) => STREET_WORDS[word] ?? word)
+    .join(" ");
 }

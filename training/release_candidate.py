@@ -1,10 +1,10 @@
 """From a trained run to a release candidate: export once, choose on val, score once on test, gate.
 
     python release_candidate.py cand-2026-12-s1                       # full check → export/candidates/<version>/
-    python release_candidate.py cand-2026-12-s1 --baseline export/release-model-dealer-vehicles-2026-11-19-round-02/dealer_vehicles.onnx
+    python release_candidate.py cand-2026-12-s1 --baseline export/release-model-lot-vehicles-2026-11-19-round-02/lot_vehicles.onnx
     python release_candidate.py cand-2026-12-s1 --partial-test        # dry run while test sites are open (never publishable)
 
-Steps (docs/detection-benchmark.md, "Evaluation protocol (2026-12)"):
+Steps (docs/detection-benchmark.md, "Evaluation protocol"):
 
 1. The run needs a passport (passport.py): its lineage decides what may be published.
 2. Export once into export/candidates/<version>/app (immutable: an existing folder
@@ -20,8 +20,8 @@ Steps (docs/detection-benchmark.md, "Evaluation protocol (2026-12)"):
    lineage (no research-only data, no unknown ancestry), complete test split,
    WAPE ≤ 10 % and |bias| ≤ 5 % on test, not worse than the baseline by more than
    --margin vehicles per site (upper end of the paired 95 % interval), a passing
-   blind gold check of the test labels (gold.py), no app-harvested sites in the
-   training data, every imagery licence verified (licences.py).
+   blind gold check of the test labels (gold.py), no private store locations in the
+   training data, imagery that may be published for every training tile (tile_meta.csv).
 6. The Hub folder export/candidates/<version>/hub: model card (README.md) written
    from the measured numbers, ONNX + manifest, best.pt, args.yaml, passport,
    evaluation JSONs, LICENSE, NOTICE (attribution), CITATION.cff and SHA256SUMS.
@@ -33,7 +33,6 @@ the failed gates in report.json and at the top of the card.
 from __future__ import annotations
 
 import argparse
-import csv
 import datetime as dt
 import json
 import os
@@ -46,12 +45,12 @@ from pathlib import Path
 import passport
 import stats
 import test_ledger
-from common import DATA, EXPORT, ROOT, RUNS, native_gsd, sha256_file, site_of, test_sites, write_json_atomic
-from licences import IMAGERY, SOURCES, attribution, research_only
+from common import DATA, EXPORT, ROOT, RUNS, native_gsd, sha256_file, site_imagery, site_of, test_sites, write_json_atomic
+from licences import SOURCES, research_only
 
 DESKTOP_APP = ROOT.parent / "desktop-app"
 CANDIDATES = EXPORT / "candidates"
-MODEL = "dealer_vehicles"
+MODEL = "lot_vehicles"
 TARGET_WAPE = 0.10
 TARGET_BIAS = 0.05
 FLAT_OPTIMUM = 1.05  # thresholds within 5 % of the lowest validation WAPE count as equally good
@@ -127,25 +126,35 @@ def training_sites() -> set[str]:
     return {site_of(p) for p in (DATA / "dataset" / "images" / "train").glob("*.jpg")}
 
 
-def fetch_years() -> dict[str, set[str]]:
-    years: dict[str, set[str]] = defaultdict(set)
-    meta = DATA / "tile_meta.csv"
-    if meta.exists():
-        with meta.open(newline="", encoding="utf-8") as f:
-            for r in csv.DictReader(f):
-                years[r["state"]].add(r["fetched"][:4])
-    return years
+def imagery_lines() -> list[str]:
+    """One line per imagery source of the training tiles: resolution, capture dates, states,
+    attribution and licence, from data/tile_meta.csv."""
+    meta = site_imagery()
+    groups: dict[tuple, list[dict]] = defaultdict(list)
+    for s in training_sites():
+        if s in meta:
+            r = meta[s]
+            groups[(r["source"], r["attribution"], r["licence"], r["licence_url"])].append(r)
+    lines = []
+    for (source, attribution, licence, url), rows in sorted(groups.items()):
+        gsd = sorted({float(r["native_gsd_m"]) for r in rows})
+        dates = sorted(r["captured"] for r in rows)
+        span = f"{gsd[0]:g}" if len(gsd) == 1 else f"{gsd[0]:g} to {gsd[-1]:g}"
+        states = ", ".join(sorted({r["state"] for r in rows}))
+        lines.append(f"{source}: {len(rows)} sites in {states}, {span} m per pixel, captured {dates[0]} to {dates[-1]}. {attribution}. {licence}, {url}")
+    return lines
 
 
-def gates(p: dict, test_sum: dict, partial: bool, paired: dict | None, margin: float, states: set[str]) -> list[dict]:
+def gates(p: dict, test_sum: dict, partial: bool, paired: dict | None, margin: float) -> list[dict]:
     lineage = p["lineageSources"]
     bad = research_only(lineage) + [s for s in lineage if s == "unknown-ancestry"]
     gold = None
     gold_file = DATA / "gold" / "report.json"
     if gold_file.exists():
         gold = json.loads(gold_file.read_text())
-    app_sites = sorted(s for s in training_sites() if "-app" in s)
-    unverified = sorted(s for s in states if s in IMAGERY and not IMAGERY[s][3])
+    private = sorted(s for s in training_sites() if "-app" in s)  # harvest_app.py: stores that are not in OpenStreetMap
+    meta = site_imagery()
+    closed = sorted(s for s in training_sites() if meta.get(s, {}).get("publishable") != "yes")
     out = [
         {"gate": "lineage", "passed": not bad, "detail": f"research-only or unknown: {', '.join(bad)}" if bad else "open data only"},
         {"gate": "test-complete", "passed": not partial, "detail": "partial test split (dry run)" if partial else f"{test_sum['sites']} test sites"},
@@ -161,8 +170,8 @@ def gates(p: dict, test_sum: dict, partial: bool, paired: dict | None, margin: f
             "passed": bool(gold and gold.get("passed")),
             "detail": "no blind gold check (gold.py)" if gold is None else f"assisted labels: miss {gold['assistedVsGold']['missRate']:.2%}, bias {gold['assistedVsGold']['countBias']:+.2%} ({gold['decision']})",
         },
-        {"gate": "no-app-sites", "passed": not app_sites, "detail": f"{len(app_sites)} app-harvested sites in training" if app_sites else "none"},
-        {"gate": "licences-verified", "passed": not unverified, "detail": f"unverified imagery licences: {', '.join(unverified)}" if unverified else "all verified"},
+        {"gate": "no-private-sites", "passed": not private, "detail": f"{len(private)} private store locations in training" if private else "none"},
+        {"gate": "imagery-licences", "passed": not closed, "detail": f"{len(closed)} training sites whose images may not be published or have no licence on record" if closed else "all publishable"},
     ]
     return out
 
@@ -183,27 +192,26 @@ def render_card(r: dict, repo_id: str) -> str:
         "base_model: Ultralytics/YOLO11",
         "base_model_relation: finetune",
         "language: [en]",
-        "tags: [ultralytics, yolo11, obb, oriented-object-detection, onnx, aerial-imagery, orthophoto, remote-sensing, vehicle-detection, vehicle-counting, germany]",
+        "tags: [ultralytics, yolo11, obb, oriented-object-detection, onnx, aerial-imagery, remote-sensing, vehicle-detection, vehicle-counting, parking-lots, usa]",
         "model-index:",
         f"- name: {MODEL}-{r['version']}",
         "  results:",
         "  - task: {type: object-detection, name: Vehicle counting per site}",
-        f"    dataset: {{name: German dealership orthophotos ({t['sites']} held-out test sites), type: dealership-orthophotos, split: test}}",
+        f"    dataset: {{name: Aerial images of US retail stores ({t['sites']} held-out test sites), type: us-retail-parking-lots, split: test}}",
         "    metrics:",
         f"    - {{type: wape, name: Pooled relative count error (WAPE), value: {t['wape']}}}",
         f"    - {{type: mae, name: Per-site count MAE (vehicles), value: {t['mae']}}}",
         f"    - {{type: bias, name: Pooled count bias, value: {t['bias']}}}",
         "---",
         "",
-        f"# Dealership vehicle detector {r['version']}",
+        f"# Parking-lot vehicle detector {r['version']}",
         "",
     ]
     if failed:
         lines += ["> **Not a release:** these gates failed: " + "; ".join(f"{g['gate']} ({g['detail']})" for g in failed) + ".", ""]
     lines += [
-        "One-class oriented-box vehicle detector for nadir orthophotos at 0.10 m/px, used by the",
-        "Dealership Risk Mapping app to count vehicles on car-dealership lots for hail-exposure screening.",
-        "It is a screening tool: not a basis for engineering, legal or insurance decisions.",
+        "One-class oriented-box vehicle detector for images taken straight from above, resampled to 0.10 m/px.",
+        "The Grocery Lot Occupancy app uses it to count the vehicles on the parking lots of US retail stores.",
         "",
         "## Files",
         "",
@@ -227,7 +235,7 @@ def render_card(r: dict, repo_id: str) -> str:
         "```",
         "",
         "Input must be resampled to 0.10 m/px. The app cuts larger images into overlapping 640 px windows",
-        "and merges them with oriented-box NMS; `dealer_vehicles.json` describes the ONNX output layout.",
+        "and merges them with oriented-box NMS; `lot_vehicles.json` describes the ONNX output layout.",
         "",
         "## Lineage",
         "",
@@ -238,8 +246,9 @@ def render_card(r: dict, repo_id: str) -> str:
         "",
         "## Training data",
         "",
-        f"- {r['trainSites']} dealership sites from an OpenStreetMap list, spread over German federal states, at least 400 m apart, nine 64 m tiles each.",
-        "- Open state orthophotos, rendered at 0.10 m/px (native 0.10 m in NRW and Bremen, 0.20 m elsewhere); sharp tiles also as degraded copies.",
+        f"- {r['trainSites']} US retail stores from OpenStreetMap, spread over chains and states, at least 400 m apart, 64 m tiles.",
+        *[f"- {line}" for line in r["imagery"]],
+        "- All tiles are rendered at 0.10 m/px, whatever their native resolution.",
         "- One class (`vehicle`). Labels by one annotator, who confirmed or corrected model suggestions; an independent second model",
         "  and a blind gold check measure how much that anchors the labels (see Evaluation).",
         "",
@@ -300,19 +309,19 @@ def render_card(r: dict, repo_id: str) -> str:
         "",
         "## Limitations and out-of-scope use",
         "",
-        "- Germany only, state orthophotos of particular flight years and seasons; other sensors (satellite, Esri World Imagery) are not evaluated.",
-        "- Sites are a convenience sample from OpenStreetMap; every state in the test set also appears in training, so this is in-distribution error.",
-        "- Known failure modes: large vehicles (vans, trucks, buses), vehicles cut by the image edge, yellow vans, rows of rooftop solar panels,",
-        "  burned-in attribution text of some services. Vehicles under roofs, carports or trees are not counted.",
-        "- The count is unbiased on test only on average; for a portfolio estimate use the per-site error distribution above.",
-        "- Not for tracking people or vehicles, not for engineering, legal or insurance decisions.",
+        "- Aerial images of particular US states, years and seasons only; satellite images, Esri World Imagery among them, are not evaluated.",
+        "- Sites are a convenience sample from OpenStreetMap; test and training stores come from the same list and states, so this is in-distribution error.",
+        "- Known failure modes: large vehicles (vans, trucks, buses), vehicles cut by the image edge, yellow vans, rows of rooftop solar panels.",
+        "  Vehicles under roofs, carports or trees are not counted.",
+        "- The count is unbiased on test only on average; for an estimate over many stores use the per-site error distribution above.",
+        "- Not for tracking people or single vehicles, and not investment advice.",
         "",
         "## Licence and attribution",
         "",
         "- Weights: AGPL-3.0 (Ultralytics YOLO, fine-tuned). The app that uses them is AGPL-3.0 too.",
         "- Start weights were pretrained by Ultralytics on DOTA v1, whose images and annotations are for academic use only.",
         "  Ultralytics reads that restriction as binding the dataset, not trained weights; that reading is not settled. Not legal advice.",
-        "- Training imagery: see `NOTICE` for the attribution each state requires. Site list © OpenStreetMap contributors, ODbL 1.0.",
+        "- Training imagery: see `NOTICE` for source, licence and attribution. Site list © OpenStreetMap contributors, ODbL 1.0.",
         "",
         "## Citation",
         "",
@@ -339,20 +348,16 @@ FILE_ROLES = {
 }
 
 
-def notice(states: set[str]) -> str:
-    years = fetch_years()
+def notice() -> str:
     lines = [
         "Attribution",
         "",
         "Model weights: fine-tuned from Ultralytics YOLO11 OBB (AGPL-3.0), pretrained on DOTA v1 (academic use only).",
         "Site list: © OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright).",
         "",
-        "Training imagery (resampled to 0.10 m/px, some tiles degraded on purpose):",
+        "Training imagery (changed: resampled to 0.10 m/px, some tiles degraded on purpose):",
+        *[f"- {line}" for line in imagery_lines()],
     ]
-    for s in sorted(states):
-        if s in IMAGERY:
-            lic, _, url, verified = IMAGERY[s]
-            lines.append(f"- {s}: {attribution(s, years.get(s))} — {lic}, {url}{'' if verified else ' (licence to be confirmed)'}")
     return "\n".join(lines) + "\n"
 
 
@@ -360,14 +365,14 @@ def citation(version: str, repo_id: str) -> str:
     return (
         "cff-version: 1.2.0\n"
         "message: If you use this model, please cite it as below.\n"
-        f'title: "Dealership vehicle detector {version}"\n'
+        f'title: "Parking-lot vehicle detector {version}"\n'
         "type: software\n"
         "license: AGPL-3.0\n"
         f"version: {version}\n"
         f"date-released: {dt.date.today().isoformat()}\n"
         f"repository-artifact: https://huggingface.co/{repo_id}\n"
         "authors:\n"
-        "  - name: Dealership Risk Mapping contributors\n"
+        "  - name: Grocery Lot Occupancy contributors\n"
     )
 
 
@@ -380,7 +385,7 @@ def main() -> None:
     ap.add_argument("--baseline", help="ONNX of the model to beat (default: the release the app pins, if found in export/)")
     ap.add_argument("--margin", type=float, default=1.0, help="vehicles per site the candidate may be worse than the baseline (upper 95 % bound)")
     ap.add_argument("--partial-test", action="store_true", help="dry run on the finished test sites; never publishable")
-    ap.add_argument("--repo-id", default="<owner>/dealer-vehicles-obb", help="Hugging Face repo id written into the card")
+    ap.add_argument("--repo-id", default="<owner>/lot-vehicles-obb", help="Hugging Face repo id written into the card")
     ap.add_argument("--version", help="default: <date>-<run>")
     args = ap.parse_args()
 
@@ -443,8 +448,7 @@ def main() -> None:
         paired = stats.paired_difference(expected, predicted, bpred, common_sites)
         baseline_name = f"{bman.get('version')} at {bconf}"
 
-    states = {s.split("-", 1)[0] for s in training_sites()}
-    gate_rows = gates(p, test_sum, bool(missing), paired, args.margin, states)
+    gate_rows = gates(p, test_sum, bool(missing), paired, args.margin)
     gold_file = DATA / "gold" / "report.json"
     t = p.get("train") or {}
     report = {
@@ -465,6 +469,7 @@ def main() -> None:
         "publishable": all(g["passed"] for g in gate_rows),
         "passport": p,
         "trainSites": len(training_sites()),
+        "imagery": imagery_lines(),
         "trainSummary": f"recipe {t.get('recipe', 'unknown')}, {t.get('epochs', '?')} epochs, seed {t.get('seed', '?')}, imgsz {t.get('imgsz', '?')}, device {t.get('device', '?')}",
     }
 
@@ -480,7 +485,7 @@ def main() -> None:
     for f in eval_dir.glob("*.json"):
         shutil.copy2(f, hub / "eval" / f.name)
     shutil.copy2(ROOT.parent / "LICENSE", hub / "LICENSE")
-    (hub / "NOTICE").write_text(notice(states))
+    (hub / "NOTICE").write_text(notice())
     (hub / "CITATION.cff").write_text(citation(version, args.repo_id))
     files = {str(f.relative_to(hub)): sha256_file(f) for f in sorted(hub.rglob("*")) if f.is_file()}
     report["files"] = {k: v for k, v in files.items() if k in FILE_ROLES}
@@ -512,10 +517,10 @@ def main() -> None:
 def default_baseline() -> Path | None:
     """The ONNX of the release the app pins, if its folder is in export/."""
     try:
-        tag = json.loads(RELEASE_PIN.read_text())["tag"]
+        version = json.loads(RELEASE_PIN.read_text())["manifest"]["version"]
     except (FileNotFoundError, KeyError, ValueError):
         return None
-    path = EXPORT / f"release-{tag}" / f"{MODEL}.onnx"
+    path = EXPORT / f"release-model-{MODEL.replace('_', '-')}-{version}" / f"{MODEL}.onnx"
     return path if path.exists() else None
 
 

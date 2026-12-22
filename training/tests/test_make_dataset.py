@@ -18,13 +18,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_studio  # noqa: E402,F401  (sets the one sandbox env before any training module loads)
 import make_dataset  # noqa: E402
 
-# 4 sites in each of five states; NW is the sharp 0.10 m imagery.
-SITES = [f"{st}-osm{i}" for st in ("BB", "BY", "HE", "NW", "SN") for i in range(4)]
-GSD = {"NW": 0.1}
+# 4 sites in each of five states; NC has sharper imagery from a source of its own.
+SITES = [f"{st}-osmw{i}" for st in ("AZ", "CT", "MA", "NC", "OH") for i in range(4)]
+GSD = {"NC": 0.1}
 
 
 def gsd(site: str) -> float:
-    return GSD.get(site.split("-", 1)[0], 0.2)
+    return GSD.get(site.split("-", 1)[0], 0.3)
 
 
 class GrowValidation(unittest.TestCase):
@@ -35,22 +35,22 @@ class GrowValidation(unittest.TestCase):
 
     def test_without_grow_the_split_stays_as_it_was(self):
         # Every site already has a side: nothing new goes to validation.
-        self.assertEqual(self.split({"BB-osm0", "HE-osm0"}, grow=False), {"BB-osm0", "HE-osm0"})
+        self.assertEqual(self.split({"AZ-osmw0", "MA-osmw0"}, grow=False), {"AZ-osmw0", "MA-osmw0"})
 
     def test_grow_keeps_old_val_sites_and_reaches_the_target(self):
-        val = self.split({"BB-osm0", "HE-osm0"}, grow=True)
-        self.assertLessEqual({"BB-osm0", "HE-osm0"}, val)
+        val = self.split({"AZ-osmw0", "MA-osmw0"}, grow=True)
+        self.assertLessEqual({"AZ-osmw0", "MA-osmw0"}, val)
         self.assertEqual(len(val), make_dataset.MIN_VAL_SITES if make_dataset.MIN_VAL_SITES <= len(SITES) // 2 else len(SITES) // 2)
 
     def test_grow_covers_every_state_and_resolution_first(self):
         with mock.patch.object(make_dataset, "MIN_VAL_SITES", 5):
-            val = self.split({"BB-osm0", "BB-osm1"}, grow=True, share=0.3)  # 6 sites: 2 kept + one per missing state
+            val = self.split({"AZ-osmw0", "AZ-osmw1"}, grow=True, share=0.3)  # 6 sites: 2 kept + one per missing state
         states = Counter(s.split("-", 1)[0] for s in val)
-        self.assertEqual(set(states), {"BB", "BY", "HE", "NW", "SN"})
+        self.assertEqual(set(states), {"AZ", "CT", "MA", "NC", "OH"})
         self.assertTrue(any(gsd(s) == 0.1 for s in val))
 
     def test_grow_is_deterministic(self):
-        self.assertEqual(self.split({"BB-osm0"}, grow=True), self.split({"BB-osm0"}, grow=True))
+        self.assertEqual(self.split({"AZ-osmw0"}, grow=True), self.split({"AZ-osmw0"}, grow=True))
 
 
 if __name__ == "__main__":

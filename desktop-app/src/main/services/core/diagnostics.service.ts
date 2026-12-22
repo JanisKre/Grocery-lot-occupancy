@@ -1,11 +1,10 @@
 import { app, dialog, type BrowserWindow } from "electron";
 import { statSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import { homedir, release } from "node:os";
-import { getDb } from "../../db/database";
+import { databasePath, getDb } from "../../db/database";
 import { cacheDatabasePath, getCacheDb } from "../../db/cache-database";
-import { isModelAvailable } from "../imagery/detection.service";
+import { activeModelId } from "../imagery/detection.service";
 import {
   buildDiagnosticsReport,
   diagnosticsFileName,
@@ -17,11 +16,11 @@ import { getSettings } from "./settings.service";
 /** Record counts per table; null where a table cannot be read. */
 function dataCounts(): Record<string, number | null> {
   const tables = [
-    ["sessions", getDb],
-    ["session_sites", getDb],
+    ["watchlists", getDb],
+    ["stores", getDb],
+    ["scenes", getDb],
+    ["prices", getDb],
     ["conversations", getDb],
-    ["dashboards", getDb],
-    ["dealer_directory", getDb],
     ["api_cache", getCacheDb],
     ["tile_cache", getCacheDb],
   ] as const;
@@ -42,9 +41,7 @@ function dataCounts(): Record<string, number | null> {
     counts["cacheDatabaseBytes"] = null;
   }
   try {
-    counts["databaseBytes"] = statSync(
-      join(app.getPath("userData"), "dealership-risk.db"),
-    ).size;
+    counts["databaseBytes"] = statSync(databasePath()).size;
   } catch {
     counts["databaseBytes"] = null;
   }
@@ -87,7 +84,7 @@ export async function exportDiagnostics(
     },
     settings: getSettings(),
     data: dataCounts(),
-    detectionModelInstalled: isModelAvailable(),
+    detectionModelInstalled: activeModelId() != null,
     log: readRecentLog(DIAGNOSTICS_LOG_BYTES),
     homeDir: homedir(),
   });

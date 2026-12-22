@@ -3,14 +3,14 @@ import { join } from "node:path";
 
 /**
  * Owner-only permissions for the app's data files. The profile folder is
- * owner-only on macOS, but the databases themselves (portfolios, AI record
- * book, encrypted keys) and the logs were created readable for every local
+ * owner-only on macOS, but the databases themselves (watchlists, AI record
+ * book, encrypted keys) and the logs are created readable for every local
  * user (0644 / 0755): one copy of the folder, a moved file or a looser
- * parent was enough to expose them. Windows uses ACLs; nothing to do there.
+ * parent would expose them. Windows uses ACLs; nothing to do there.
  */
 
 const DATA_FILE =
-  /^dealership-risk(?:-cache)?\.db(?:-wal|-shm|-journal|\.backup-.+)?$/;
+  /^lot-occupancy(?:-cache)?\.db(?:-wal|-shm|-journal|\.backup-.+)?$/;
 const PRIVATE_DIRECTORIES = ["logs", "models"];
 
 export function restrictDataFiles(userDataDir: string): void {

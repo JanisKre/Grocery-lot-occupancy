@@ -1,6 +1,19 @@
 # Known false positives in past commits, by gitleaks fingerprint
-# (commit:file:rule:line). Each entry is a fake key from the log-redaction
-# tests; the tests now assemble their fake keys at runtime. Never add a real
-# key here: revoke it at the provider instead (see SECURITY.md).
-1d84fffbb03a04ba49ddbad70291b598e90711e8:desktop-app/src/main/services/log.service.test.ts:gcp-api-key:43
-30d4e744ef60d4ee0832b805a19ac865c495d7a0:desktop-app/src/main/services/log.service.test.ts:generic-api-key:27
+# (commit:file:rule:line). Each entry below is the name of a form field
+# (`key: "…"`), not a secret. Never add a real key here: revoke it at the
+# provider instead (see SECURITY.md).
+f722b822cc8cc223f63ed7ef6715a5c00925fc039a2a384f4d0e29087fbfbbaa:desktop-app/src/main/services/io/workflow-export-labels.test.ts:generic-api-key:12
+f722b822cc8cc223f63ed7ef6715a5c00925fc039a2a384f4d0e29087fbfbbaa:desktop-app/src/renderer/src/components/parameters/ParameterLogSection.test.tsx:generic-api-key:16
+f722b822cc8cc223f63ed7ef6715a5c00925fc039a2a384f4d0e29087fbfbbaa:desktop-app/src/renderer/src/components/parameters/parameterFields.ts:generic-api-key:79
+f722b822cc8cc223f63ed7ef6715a5c00925fc039a2a384f4d0e29087fbfbbaa:desktop-app/src/renderer/src/components/parameters/parameterFields.ts:generic-api-key:87
+f722b822cc8cc223f63ed7ef6715a5c00925fc039a2a384f4d0e29087fbfbbaa:desktop-app/src/renderer/src/components/parameters/parameterFields.ts:generic-api-key:95
+f722b822cc8cc223f63ed7ef6715a5c00925fc039a2a384f4d0e29087fbfbbaa:desktop-app/src/renderer/src/components/parameters/parameterFields.ts:generic-api-key:103
+f722b822cc8cc223f63ed7ef6715a5c00925fc039a2a384f4d0e29087fbfbbaa:desktop-app/src/renderer/src/components/parameters/parameterFields.ts:generic-api-key:111
+f722b822cc8cc223f63ed7ef6715a5c00925fc039a2a384f4d0e29087fbfbbaa:desktop-app/src/renderer/src/components/parameters/parameterFields.ts:generic-api-key:119
+f722b822cc8cc223f63ed7ef6715a5c00925fc039a2a384f4d0e29087fbfbbaa:desktop-app/src/renderer/src/components/parameters/parameterFields.ts:generic-api-key:226
+f722b822cc8cc223f63ed7ef6715a5c00925fc039a2a384f4d0e29087fbfbbaa:desktop-app/src/renderer/src/components/parameters/parameterFields.ts:generic-api-key:233
+f722b822cc8cc223f63ed7ef6715a5c00925fc039a2a384f4d0e29087fbfbbaa:desktop-app/src/renderer/src/components/parameters/parameterFields.ts:generic-api-key:240
+f722b822cc8cc223f63ed7ef6715a5c00925fc039a2a384f4d0e29087fbfbbaa:desktop-app/src/renderer/src/components/parameters/parameterFields.ts:generic-api-key:247
+f722b822cc8cc223f63ed7ef6715a5c00925fc039a2a384f4d0e29087fbfbbaa:desktop-app/src/renderer/src/components/parameters/parameterFields.ts:generic-api-key:254
+f722b822cc8cc223f63ed7ef6715a5c00925fc039a2a384f4d0e29087fbfbbaa:desktop-app/src/renderer/src/components/parameters/parameterFields.ts:generic-api-key:261
+f722b822cc8cc223f63ed7ef6715a5c00925fc039a2a384f4d0e29087fbfbbaa:desktop-app/src/shared/parameter-log.test.ts:generic-api-key:26

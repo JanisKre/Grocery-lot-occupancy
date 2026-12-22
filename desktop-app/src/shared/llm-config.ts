@@ -80,7 +80,7 @@ export function llmEndpointOrigin(
 
 /**
  * An AI endpoint may be plain HTTP only on this computer: elsewhere the
- * key and the portfolio data would cross the network unencrypted.
+ * key and the watchlist data would cross the network unencrypted.
  */
 export function isSecureLlmBaseUrl(rawUrl: string): boolean {
   try {

@@ -1,358 +1,183 @@
+import sharp from "sharp";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => {
-  const sharpChain = {
-    resize: vi.fn(),
-    removeAlpha: vi.fn(),
-    raw: vi.fn(),
-    extract: vi.fn(),
-    png: vi.fn(),
-    jpeg: vi.fn(),
-    composite: vi.fn(),
-    toBuffer: vi.fn(),
-  };
-  for (const step of [
-    sharpChain.resize,
-    sharpChain.removeAlpha,
-    sharpChain.raw,
-    sharpChain.extract,
-    sharpChain.png,
-    sharpChain.jpeg,
-    sharpChain.composite,
-  ]) {
-    step.mockReturnValue(sharpChain);
-  }
-  return {
-    sharp: vi.fn(() => sharpChain),
-    sharpChain,
-    cacheGet: vi.fn(),
-    cacheSet: vi.fn(),
-    cacheDelete: vi.fn(),
-    getSettings: vi.fn(),
-    fetchWithResilience: vi.fn(),
-    selectImageryForDetection: vi.fn(),
-  };
-});
+const mocks = vi.hoisted(() => ({
+  cache: new Map<string, Buffer>(),
+  fetchWithResilience: vi.fn(),
+  getSettings: vi.fn(),
+  prune: vi.fn(),
+}));
 
-vi.mock("sharp", () => ({ default: mocks.sharp }));
 vi.mock("../core/cache.service", () => ({
-  tileCacheGet: mocks.cacheGet,
-  tileCacheSet: mocks.cacheSet,
-  tileCacheDelete: mocks.cacheDelete,
+  tileCacheGet: (key: string) => mocks.cache.get(key) ?? null,
+  tileCacheSet: (key: string, bytes: Buffer) => mocks.cache.set(key, bytes),
+  tileCacheDelete: (key: string) => mocks.cache.delete(key),
   cacheKeyFragment: (v: string) => v.length.toString(16),
   cached: (_k: string, _t: number, fetcher: () => Promise<unknown>) =>
     fetcher(),
   TTL: { imageryMetadata: 1 },
+  pruneExpired: mocks.prune,
+  trimCacheToSize: () => 0,
 }));
-// Real tile-source routing, but the per-location choice is scripted.
-vi.mock("./imagery-source.service", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./imagery-source.service")>()),
-  selectImageryForDetection: mocks.selectImageryForDetection,
-}));
+vi.mock("../../db/cache-database", () => ({ reclaimCacheSpace: vi.fn() }));
 vi.mock("../core/settings.service", () => ({ getSettings: mocks.getSettings }));
 vi.mock("../core/http.service", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../core/http.service")>()),
   fetchWithResilience: mocks.fetchWithResilience,
 }));
 
-import { TILE_SIZE } from "@shared/constants";
-import type {
-  ImageryCandidate,
-  ImagerySelection,
-} from "@shared/imagery-sources";
-import { aerialImageForBbox, aerialImageForContext } from "./tiles.service";
+import type { ImageryCandidate } from "@shared/imagery-sources";
+import type { Polygon } from "@shared/types";
+import { reclaimCacheSpace } from "../../db/cache-database";
+import {
+  CAPTURE_RADIUS_M,
+  captureImage,
+  captureRadiusM,
+  pruneExpiredTiles,
+} from "./tiles.service";
 
-function selectionOf(chosen: Partial<ImageryCandidate>): ImagerySelection {
-  const full: ImageryCandidate = {
-    id: "esri:z20",
-    kind: "esri",
-    label: "Esri World Imagery",
-    capturedAt: "2025-06-18",
-    dateSource: "esri-metadata",
-    resolutionM: 0.3,
-    zoom: 20,
-    attribution: "© Esri World Imagery",
-    ...chosen,
-  };
-  return {
-    mode: "auto",
-    chosen: full,
-    reason: "newest",
-    candidates: [full],
-    toleranceDays: 183,
-    resolvedAt: "2026-10-04T00:00:00.000Z",
-  };
-}
+const LAT = 40;
+const LON = -83;
+const candidate: ImageryCandidate = {
+  id: "wayback:10321:z18",
+  kind: "esri-wayback",
+  label: "Esri Wayback 2022-03-16",
+  capturedAt: "2021-06-18",
+  dateSource: "esri-wayback-metadata",
+  publishedAt: "2022-03-16",
+  resolutionM: 0.3,
+  zoom: 18,
+  attribution: "Esri",
+  wayback: { release: 10321, publishedAt: "2022-03-16" },
+};
 
-describe("aerial tile mosaics", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mocks.getSettings.mockReturnValue({ satelliteProvider: "esri" });
-    mocks.selectImageryForDetection.mockResolvedValue(selectionOf({}));
-    mocks.cacheGet.mockReturnValue(null);
-    mocks.fetchWithResilience.mockImplementation(
-      async () => new Response("tile"),
-    );
-    mocks.sharpChain.toBuffer.mockResolvedValue(
-      Buffer.alloc(TILE_SIZE * TILE_SIZE * 3, 96),
-    );
+let png: Buffer;
+beforeEach(async () => {
+  vi.clearAllMocks();
+  mocks.cache.clear();
+  mocks.getSettings.mockReturnValue({});
+  png = await sharp({
+    create: { width: 256, height: 256, channels: 3, background: "#604020" },
+  })
+    .png()
+    .toBuffer();
+  mocks.fetchWithResilience.mockImplementation(
+    async () => new Response(new Uint8Array(png)),
+  );
+});
+
+describe("captureImage", () => {
+  it("joins every tile around the store at the image's own zoom", async () => {
+    const capture = await captureImage(candidate, LAT, LON, 60);
+    expect(capture.zoom).toBe(18);
+    expect(capture.validTileCount).toBe(capture.tileCount);
+    expect(capture.rgba).toHaveLength(capture.width * capture.height * 4);
+    expect([...capture.rgba.subarray(0, 4)]).toEqual([0x60, 0x40, 0x20, 255]);
+    // The store lies inside, with the radius on every side.
+    expect(capture.originLon).toBeLessThan(LON - 60 / 85_300);
+    expect(capture.originLat).toBeGreaterThan(LAT + 60 / 111_320);
+    const urls = mocks.fetchWithResilience.mock.calls.map((c) => String(c[0]));
+    expect(urls.every((u) => u.includes("/tile/10321/18/"))).toBe(true);
   });
 
-  it("caps concurrent tile requests so a wide box cannot flood the provider", async () => {
-    // The boundary evidence raster covers 400 m, which is hundreds of tiles.
-    // Firing them all at once gets rate-limited rather than served faster.
-    let inFlight = 0;
-    let peak = 0;
-    mocks.fetchWithResilience.mockImplementation(async () => {
-      inFlight += 1;
-      peak = Math.max(peak, inFlight);
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      inFlight -= 1;
-      return new Response("tile");
+  it("asks once more for tiles that failed and leaves the rest grey", async () => {
+    const asked = new Map<string, number>();
+    mocks.fetchWithResilience.mockImplementation(async (url: string) => {
+      const times = (asked.get(url) ?? 0) + 1;
+      asked.set(url, times);
+      const nth = [...asked.keys()].indexOf(url);
+      if (nth === 0) return new Response("no", { status: 500 });
+      if (nth === 1 && times === 1) return new Response("no", { status: 500 });
+      return new Response(new Uint8Array(png));
     });
+    const capture = await captureImage(candidate, LAT, LON, 60);
+    expect(capture.tileCount - capture.validTileCount).toBe(1);
+    expect(capture.rgba[0]).toBe(128);
+  });
 
-    const capture = await aerialImageForBbox([7, 51, 7.004, 51.004], 18);
-
-    expect(capture.tileCount).toBeGreaterThan(8);
-    expect(peak).toBeLessThanOrEqual(8);
-    // Every tile is still fetched and stitched; the cap only paces them.
-    expect(capture.validTileCount).toBe(capture.tileCount);
+  it("stays at its zoom where nothing loads, instead of another picture", async () => {
+    mocks.fetchWithResilience.mockResolvedValue(
+      new Response("no", { status: 404 }),
+    );
+    const capture = await captureImage(candidate, LAT, LON, 60);
+    expect(capture).toMatchObject({ zoom: 18, validTileCount: 0 });
     expect(mocks.fetchWithResilience).toHaveBeenCalledTimes(capture.tileCount);
   });
 
-  it("loads, decodes and mosaics all tiles for a bbox", async () => {
-    const capture = await aerialImageForBbox([7, 51, 7.0001, 51.0001], 18);
-
-    expect(capture.tileCount).toBeGreaterThan(0);
-    expect(capture.validTileCount).toBe(capture.tileCount);
-    expect(capture.width % TILE_SIZE).toBe(0);
-    expect(capture.height % TILE_SIZE).toBe(0);
-    expect(capture.rgba).not.toBeNull();
-    const rgba = capture.rgba!;
-    expect(rgba).toHaveLength(capture.width * capture.height * 4);
-    expect(rgba[0]).toBe(96);
-    expect(rgba[3]).toBe(255);
-    expect(mocks.fetchWithResilience).toHaveBeenCalled();
-    expect(mocks.cacheSet).toHaveBeenCalled();
-  });
-
-  it("uses gray fallback tiles when imagery cannot be loaded", async () => {
-    mocks.fetchWithResilience.mockRejectedValue(new Error("offline"));
-
-    const capture = await aerialImageForBbox([7, 51, 7.0001, 51.0001], 18);
-
-    expect(capture.validTileCount).toBe(0);
-    expect(capture.tileCount).toBeGreaterThan(0);
-    expect(capture.rgba).not.toBeNull();
-    const rgba = capture.rgba!;
-    expect(rgba[0]).toBe(128);
-    expect(rgba[1]).toBe(128);
-    expect(rgba[2]).toBe(128);
-    expect(rgba[3]).toBe(255);
-    // A genuine outage retries down to the floor zoom (cheap, fast-failing
-    // requests) rather than getting stuck on a permanently blank mosaic —
-    // it still terminates and returns a sane gray-fallback result.
-    expect(capture.zoom).toBeLessThan(18);
-  });
-
-  it("retries one zoom level down when a region has no imagery at the requested zoom", async () => {
-    // Some orthophoto providers don't publish their sharpest imagery
-    // everywhere; a region that's unavailable at zoom 20 but fully covered
-    // at zoom 19 should transparently fall back instead of returning a
-    // blank mosaic.
-    mocks.fetchWithResilience.mockImplementation((url: string) =>
-      url.includes("/20/")
-        ? Promise.resolve({ ok: false, status: 404 })
-        : Promise.resolve(new Response("tile")),
-    );
-
-    const capture = await aerialImageForBbox([7, 51, 7.0001, 51.0001], 20);
-
-    expect(capture.zoom).toBe(19);
-    expect(capture.validTileCount).toBe(capture.tileCount);
-    // The provenance names the zoom the image really has, and that it is
-    // below the one chosen.
-    expect(capture.requestedZoom).toBe(20);
-    expect(capture.imagery?.chosen.zoom).toBe(19);
-    expect(capture.imagery?.requestedZoom).toBe(20);
-  });
-
-  it("does not cache or count a status-200 answer that is not an image", async () => {
-    // A WMS ServiceException, an HTML error page or an empty body with
-    // status 200 used to be cached for up to 30 days, and its failed decode
-    // failed the whole capture (and the site analysis with it).
+  it("does not store an answer that is no image", async () => {
     mocks.fetchWithResilience.mockImplementation(
-      async () => new Response("<ServiceExceptionReport/>"),
+      async () => new Response("<ServiceException/>"),
     );
-    mocks.sharpChain.toBuffer.mockRejectedValue(
-      new Error("Input buffer contains unsupported image format"),
-    );
-
-    const capture = await aerialImageForBbox([7, 51, 7.0001, 51.0001], 18);
-
+    const capture = await captureImage(candidate, LAT, LON, 60);
     expect(capture.validTileCount).toBe(0);
-    expect(capture.rgba![0]).toBe(128);
-    expect(mocks.cacheSet).not.toHaveBeenCalled();
+    expect(mocks.cache.size).toBe(0);
   });
 
-  it("drops a cached tile that does not decode and fills it grey", async () => {
-    mocks.cacheGet.mockReturnValue(Buffer.from("<html>error</html>"));
-    mocks.sharpChain.toBuffer.mockRejectedValue(
-      new Error("Input buffer contains unsupported image format"),
-    );
-
-    const capture = await aerialImageForBbox([7, 51, 7.0001, 51.0001], 18);
-
-    expect(capture.validTileCount).toBe(0);
-    expect(capture.rgba![0]).toBe(128);
-    // Each bad entry is dropped instead of being served again.
-    expect(mocks.cacheSet).not.toHaveBeenCalled();
-    expect(mocks.cacheDelete).toHaveBeenCalled();
-    for (const [key] of mocks.cacheDelete.mock.calls)
-      expect(String(key)).toMatch(/^tile:v2:esri:/);
-  });
-
-  it("asks Esri for a 404 instead of its 'Map data not yet available' placeholder", async () => {
-    // Without blankTile=false Esri answers missing z20 tiles with a gray
-    // placeholder JPEG and status 200, so the fallback above never fired
-    // and the detector ran on placeholder images.
-    await aerialImageForBbox([7, 51, 7.0001, 51.0001], 20);
-
-    const urls = mocks.fetchWithResilience.mock.calls.map((c) => String(c[0]));
-    expect(urls.length).toBeGreaterThan(0);
-    expect(urls.every((u) => u.endsWith("?blankTile=false"))).toBe(true);
-    // Placeholders cached under the old key must not be served again.
-    const keys = mocks.cacheGet.mock.calls.map((c) => String(c[0]));
-    expect(keys.every((k) => k.startsWith("tile:v2:esri:"))).toBe(true);
-  });
-
-  it("captures from the state orthophoto when the selection picks it", async () => {
-    mocks.selectImageryForDetection.mockResolvedValue(
-      selectionOf({
-        id: "dop:BY",
-        kind: "state-dop",
-        state: "BY",
-        label: "DOP20 Bayern",
-        resolutionM: 0.2,
-      }),
-    );
-
-    const capture = await aerialImageForBbox(
-      [11.575, 48.137, 11.5752, 48.1372],
-      20,
-    );
-
-    const urls = mocks.fetchWithResilience.mock.calls.map((c) => String(c[0]));
-    expect(
-      urls.every((u) => u.startsWith("https://wmtsod1.bayernwolke.de/")),
-    ).toBe(true);
-    const keys = mocks.cacheGet.mock.calls.map((c) => String(c[0]));
-    expect(keys.every((k) => k.startsWith("tile:v2:dop:BY:"))).toBe(true);
-    expect(capture.imagery?.chosen.id).toBe("dop:BY");
-  });
-
-  it("draws Sachsen's tiles from its WMTS, each from the parts it overlaps", async () => {
-    mocks.selectImageryForDetection.mockResolvedValue(
-      selectionOf({
-        id: "dop:SN",
-        kind: "state-dop",
-        state: "SN",
-        label: "DOP20 Sachsen",
-        resolutionM: 0.2,
-      }),
-    );
-
-    const capture = await aerialImageForBbox(
-      [13.7735, 51.0137, 13.7737, 51.0139],
-      20,
-    );
-
-    const urls = mocks.fetchWithResilience.mock.calls.map((c) => String(c[0]));
-    expect(urls.length).toBe(capture.tileCount * 4);
-    expect(
-      urls.every((u) =>
-        u.startsWith(
-          "https://geodienste.sachsen.de/wmts_geosn_dop-rgb/guest?SERVICE=WMTS&REQUEST=GetTile",
-        ),
-      ),
-    ).toBe(true);
-    // Every part is clipped to the tile and composed into one image.
-    for (const [region] of mocks.sharpChain.extract.mock.calls) {
-      const { left, top, width, height } = region as Record<string, number>;
-      expect(left + width).toBeLessThanOrEqual(TILE_SIZE);
-      expect(top + height).toBeLessThanOrEqual(TILE_SIZE);
-    }
-    expect(mocks.sharpChain.composite).toHaveBeenCalledTimes(capture.tileCount);
-    const keys = mocks.cacheGet.mock.calls.map((c) => String(c[0]));
-    expect(keys.every((k) => k.startsWith("tile:v2:dop:SN:"))).toBe(true);
+  it("serves cached tiles and replaces one that does not decode", async () => {
+    await captureImage(candidate, LAT, LON, 60);
+    mocks.fetchWithResilience.mockClear();
+    const [first] = mocks.cache.keys();
+    mocks.cache.set(first, Buffer.from("<html>"));
+    const capture = await captureImage(candidate, LAT, LON, 60);
     expect(capture.validTileCount).toBe(capture.tileCount);
+    expect(mocks.fetchWithResilience).toHaveBeenCalledTimes(1);
   });
 
-  it("caps the capture at the zoom of the chosen Esri scene", async () => {
-    // Esri's z20 can be an older, different image than z19 at the same spot.
-    mocks.selectImageryForDetection.mockResolvedValue(
-      selectionOf({ id: "esri:z19", zoom: 19 }),
-    );
-
-    const capture = await aerialImageForBbox([7, 51, 7.0001, 51.0001], 20);
-
-    expect(capture.zoom).toBe(19);
-    expect(capture.imagery?.chosen.id).toBe("esri:z19");
+  it("asks for at most eight tiles at once", async () => {
+    let inFlight = 0;
+    let peak = 0;
+    mocks.fetchWithResilience.mockImplementation(async () => {
+      peak = Math.max(peak, ++inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      inFlight -= 1;
+      return new Response(new Uint8Array(png));
+    });
+    const capture = await captureImage(candidate, LAT, LON, 250);
+    expect(capture.tileCount).toBeGreaterThan(8);
+    expect(peak).toBeLessThanOrEqual(8);
   });
 
-  it("still captures from Esri when source selection fails", async () => {
-    mocks.selectImageryForDetection.mockRejectedValue(new Error("boom"));
-
-    const capture = await aerialImageForBbox([7, 51, 7.0001, 51.0001], 18);
-
-    expect(capture.validTileCount).toBe(capture.tileCount);
-    expect(capture.imagery).toBeUndefined();
+  it("stops when the scan is cancelled", async () => {
+    await expect(
+      captureImage(candidate, LAT, LON, 60, AbortSignal.abort()),
+    ).rejects.toMatchObject({ name: "AbortError" });
   });
 
-  it("does not retry when the requested zoom already has good coverage", async () => {
-    const capture = await aerialImageForBbox([7, 51, 7.0001, 51.0001], 20);
-
-    expect(capture.zoom).toBe(20);
-    expect(capture.validTileCount).toBe(capture.tileCount);
-    expect(capture.requestedZoom).toBeUndefined();
-    expect(capture.imagery?.requestedZoom).toBeUndefined();
+  it("refuses an image it has no tiles for", async () => {
+    await expect(
+      captureImage({ ...candidate, kind: "synthetic" }, LAT, LON, 60),
+    ).rejects.toThrow(/no tiles/);
   });
 });
 
-describe("aerialImageForContext", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mocks.getSettings.mockReturnValue({ satelliteProvider: "esri" });
-    mocks.selectImageryForDetection.mockResolvedValue(selectionOf({}));
-    mocks.cacheGet.mockReturnValue(null);
-    mocks.fetchWithResilience.mockImplementation(
-      async () => new Response("tile"),
-    );
-    mocks.sharpChain.toBuffer.mockResolvedValue(
-      Buffer.alloc(TILE_SIZE * TILE_SIZE * 3, 96),
-    );
-  });
+describe("captureRadiusM", () => {
+  const reaching = (metres: number): Polygon => {
+    const d = metres / 111_320;
+    return {
+      type: "Polygon",
+      coordinates: [
+        [
+          [LON, LAT],
+          [LON, LAT + d],
+          [LON + 0.0001, LAT + d],
+          [LON, LAT],
+        ],
+      ],
+    };
+  };
 
-  it("captures a fixed, modest radius independent of any boundary", async () => {
-    const capture = await aerialImageForContext(52.5, 13.4);
-    const [west, south, east, north] = capture.bbox;
-    const widthM = (east - west) * 111_320 * Math.cos((52.5 * Math.PI) / 180);
-    const heightM = (north - south) * 111_320;
-    // 125 m radius on every side (250 m across) — modest on purpose: this
-    // capture runs on every analysis, unlike the occasional wide refinement
-    // captures elsewhere, so it must not blow up tile/inference cost.
-    expect(widthM).toBeGreaterThan(240);
-    expect(widthM).toBeLessThan(400);
-    expect(heightM).toBeGreaterThan(240);
+  it("grows in steps with the outline that reaches farthest", () => {
+    expect(captureRadiusM(LAT, LON, [])).toBe(CAPTURE_RADIUS_M);
+    expect(captureRadiusM(LAT, LON, [reaching(80)])).toBe(CAPTURE_RADIUS_M);
+    expect(captureRadiusM(LAT, LON, [reaching(80), reaching(230)])).toBe(250);
+    expect(captureRadiusM(LAT, LON, [reaching(240)])).toBe(275);
   });
+});
 
-  it("does not vary with the coordinates given (no hidden scaling)", async () => {
-    const a = await aerialImageForContext(52.5, 13.4);
-    const b = await aerialImageForContext(48.1, 11.6);
-    const spanM = (capture: typeof a, lat: number): number =>
-      (capture.bbox[2] - capture.bbox[0]) *
-      111_320 *
-      Math.cos((lat * Math.PI) / 180);
-    expect(spanM(a, 52.5)).toBeCloseTo(spanM(b, 48.1), 0);
+describe("pruneExpiredTiles", () => {
+  it("shrinks the file once nothing expired is left", () => {
+    mocks.prune.mockReturnValue(0);
+    pruneExpiredTiles();
+    expect(reclaimCacheSpace).toHaveBeenCalled();
   });
 });

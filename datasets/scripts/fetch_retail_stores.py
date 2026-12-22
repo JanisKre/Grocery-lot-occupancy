@@ -42,7 +42,7 @@ OVERPASS_MIRRORS = [
     "https://overpass.openstreetmap.fr/api/interpreter",
     "https://overpass-api.de/api/interpreter",
 ]
-USER_AGENT = "groceries-predictor-research/0.1 (store locations)"
+USER_AGENT = "grocery-lot-occupancy-research/0.1 (store locations)"
 SAME_SITE_M = 100.0
 FIELDS = [
     "ticker", "banner", "name", "kind", "state", "postcode", "lat", "lon",

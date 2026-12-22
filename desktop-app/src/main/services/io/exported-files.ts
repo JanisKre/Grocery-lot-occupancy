@@ -2,8 +2,7 @@ import { shell } from "electron";
 
 /**
  * Files this app wrote through a save dialog in the current run. Only these
- * can be revealed in the file manager from the renderer ("Im Ordner
- * zeigen"): the renderer passes a path back, and an arbitrary path from an
+ * can be revealed in the file manager from the renderer: the renderer passes a path back, and an arbitrary path from an
  * untrusted renderer must never be opened or revealed.
  */
 const exported = new Set<string>();

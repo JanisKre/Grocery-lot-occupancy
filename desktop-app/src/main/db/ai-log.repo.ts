@@ -3,7 +3,6 @@ import {
   AI_LOG_PAGE_SIZE,
   type AiLogDetail,
   type AiLogEntry,
-  type AiLogKind,
   type AiLogPage,
   type AiLogStatus,
 } from "@shared/ai-log";
@@ -22,7 +21,6 @@ export interface AiLogPruning {
 
 interface Row {
   id: number;
-  kind: string | null;
   at: string;
   feature: string;
   provider: string;
@@ -33,7 +31,6 @@ interface Row {
   duration_ms: number;
   request_chars: number;
   response_chars: number;
-  image_count: number;
   error: string | null;
   resolved_model: string | null;
   input_tokens: number | null;
@@ -41,13 +38,12 @@ interface Row {
   cached_input_tokens: number | null;
   prompt_id: string | null;
   prompt_hash: string | null;
-  site_id: string | null;
   request?: string;
   response?: string;
 }
 
 const SUMMARY_COLUMNS =
-  "id, kind, at, feature, provider, model, endpoint_host, local, status, duration_ms, request_chars, response_chars, image_count, error, resolved_model, input_tokens, output_tokens, cached_input_tokens, prompt_id, prompt_hash, site_id";
+  "id, at, feature, provider, model, endpoint_host, local, status, duration_ms, request_chars, response_chars, error, resolved_model, input_tokens, output_tokens, cached_input_tokens, prompt_id, prompt_hash";
 
 /** Optional fields: present only when stored. */
 function optional<K extends string, V>(
@@ -60,7 +56,6 @@ function optional<K extends string, V>(
 function toEntry(row: Row): AiLogEntry {
   return {
     id: row.id,
-    kind: (row.kind ?? "model") as AiLogKind,
     at: row.at,
     feature: row.feature,
     provider: row.provider,
@@ -71,7 +66,6 @@ function toEntry(row: Row): AiLogEntry {
     durationMs: row.duration_ms,
     requestChars: row.request_chars,
     responseChars: row.response_chars,
-    imageCount: row.image_count,
     ...(row.error ? { error: row.error } : {}),
     ...optional("resolvedModel", row.resolved_model),
     ...optional("inputTokens", row.input_tokens),
@@ -79,7 +73,6 @@ function toEntry(row: Row): AiLogEntry {
     ...optional("cachedInputTokens", row.cached_input_tokens),
     ...optional("promptId", row.prompt_id),
     ...optional("promptHash", row.prompt_hash),
-    ...optional("siteId", row.site_id),
   };
 }
 
@@ -116,14 +109,14 @@ export function insertAiLogEntry(
 ): void {
   const db = getDb();
   db.prepare(
-    `INSERT INTO ai_log (kind, at, feature, provider, model, endpoint_host, local, status,
-       duration_ms, request_chars, response_chars, image_count, error,
+    `INSERT INTO ai_log (at, feature, provider, model, endpoint_host, local, status,
+       duration_ms, request_chars, response_chars, error,
        resolved_model, input_tokens, output_tokens, cached_input_tokens,
-       prompt_id, prompt_hash, site_id, request, response)
-     VALUES (@kind, @at, @feature, @provider, @model, @endpointHost, @local, @status,
-       @durationMs, @requestChars, @responseChars, @imageCount, @error,
+       prompt_id, prompt_hash, request, response)
+     VALUES (@at, @feature, @provider, @model, @endpointHost, @local, @status,
+       @durationMs, @requestChars, @responseChars, @error,
        @resolvedModel, @inputTokens, @outputTokens, @cachedInputTokens,
-       @promptId, @promptHash, @siteId, @request, @response)`,
+       @promptId, @promptHash, @request, @response)`,
   ).run({
     ...entry,
     local: entry.local ? 1 : 0,
@@ -135,7 +128,6 @@ export function insertAiLogEntry(
     cachedInputTokens: entry.cachedInputTokens ?? null,
     promptId: entry.promptId ?? null,
     promptHash: entry.promptHash ?? null,
-    siteId: entry.siteId ?? null,
   });
   pruneAiLog(pruning);
 }
@@ -190,7 +182,6 @@ export function clearAiLog(now: Date = new Date()): number {
   const db = getDb();
   const removed = db.prepare("DELETE FROM ai_log").run().changes;
   insertAiLogEntry({
-    kind: "model",
     at: now.toISOString(),
     feature: "aiLog:clear",
     provider: "app",
@@ -201,7 +192,6 @@ export function clearAiLog(now: Date = new Date()): number {
     durationMs: 0,
     requestChars: 0,
     responseChars: 0,
-    imageCount: 0,
     request: `Record book cleared by the user: ${removed} entries removed.`,
     response: "",
   });

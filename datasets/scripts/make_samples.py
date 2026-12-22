@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sample portfolios of US grocery stores for trying the app.
+"""Small store lists of US grocery stores for trying the app's import.
 
     python3 scripts/make_samples.py --from-overpass DIR   # rebuild data/grocery_stores_us_all.csv
     python3 scripts/make_samples.py                       # write data/grocery_stores_us_{n}.csv

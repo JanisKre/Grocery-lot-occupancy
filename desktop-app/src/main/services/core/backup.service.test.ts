@@ -2,6 +2,7 @@ import {
   existsSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -16,11 +17,10 @@ vi.mock("electron", () => ({
 vi.mock("./settings.service", () => ({ getSettings: () => ({}) }));
 
 import Database from "better-sqlite3";
-import { migrateDatabase, SCHEMA_VERSION } from "../../db/database";
+import { DATABASE_FILE, openDatabase, SCHEMA_VERSION } from "../../db/database";
 import {
   applyPendingRestore,
   checkBackupFile,
-  DATABASE_FILE,
   prepareRestore,
   RESTORE_PENDING_FILE,
   scheduleRestore,
@@ -34,32 +34,76 @@ afterEach(() => {
 });
 
 function tempDir(): string {
-  dir = mkdtempSync(join(tmpdir(), "drm-backup-"));
+  dir = mkdtempSync(join(tmpdir(), "glo-backup-"));
   return dir;
 }
 
-/** A database of this app at the current schema, with `portfolios` rows. */
-function appDatabase(path: string, portfolios = 1): void {
-  const db = new Database(path);
-  db.pragma("journal_mode = WAL");
-  migrateDatabase(db, 0, { openCache: () => new Database(":memory:") });
+/** A database of this app with `watchlists` rows. */
+function appDatabase(path: string, watchlists = 1): void {
+  const db = openDatabase(path);
   const insert = db.prepare(
-    "INSERT INTO sessions (id, name, created_at, updated_at, data) VALUES (?, ?, ?, ?, ?)",
+    "INSERT INTO watchlists (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)",
   );
-  for (let i = 0; i < portfolios; i++) {
-    insert.run(`p${i}`, `Portfolio ${i}`, "2026-12-01", "2026-12-01", "[]");
+  for (let i = 0; i < watchlists; i++) {
+    insert.run(`w${i}`, `Watchlist ${i}`, "2026-12-01", "2026-12-01");
   }
   db.close();
 }
 
+interface Event {
+  kind: string;
+  at: string;
+  tickers: string;
+}
+
+/** Adds rows of the settings and the study's record. */
+function fill(
+  path: string,
+  settings: Record<string, string>,
+  events: Array<[kind: string, at: string, tickers: string]>,
+): void {
+  const db = new Database(path);
+  for (const row of Object.entries(settings))
+    db.prepare("INSERT OR REPLACE INTO settings VALUES (?, ?)").run(...row);
+  for (const event of events)
+    db.prepare(
+      "INSERT INTO study_events (kind, at, tickers, app_version) VALUES (?, ?, ?, '1')",
+    ).run(...event);
+  db.close();
+}
+
+function contents(path: string): {
+  settings: Record<string, string>;
+  events: Event[];
+} {
+  const db = new Database(path, { readonly: true });
+  const settings = db
+    .prepare("SELECT key, value FROM settings")
+    .all() as Array<{ key: string; value: string }>;
+  const events = db
+    .prepare("SELECT kind, at, tickers FROM study_events ORDER BY at")
+    .all() as Event[];
+  db.close();
+  return {
+    settings: Object.fromEntries(settings.map((s) => [s.key, s.value])),
+    events,
+  };
+}
+
+const KEYS = {
+  "llm.apikey.openai": "enc:llm-secret",
+  "llm.apikey.openai.origin": "https://api.example",
+  "prices.apikey.eodhd": "enc:price-secret",
+};
+
 describe("checkBackupFile", () => {
-  it("accepts a database of this app and counts its portfolios", () => {
+  it("accepts a database of this app and counts its watchlists", () => {
     const path = join(tempDir(), "ok.db");
     appDatabase(path, 2);
     expect(checkBackupFile(path)).toEqual({
       ok: true,
       schemaVersion: SCHEMA_VERSION,
-      portfolios: 2,
+      watchlists: 2,
     });
   });
 
@@ -96,14 +140,6 @@ describe("checkBackupFile", () => {
       schemaVersion: SCHEMA_VERSION + 1,
     });
   });
-
-  it("accepts an older schema (migrated on the next start)", () => {
-    const path = join(tempDir(), "older.db");
-    const db = new Database(path);
-    migrateDatabase(db, 0, { toVersion: 2 });
-    db.close();
-    expect(checkBackupFile(path)).toMatchObject({ ok: true, schemaVersion: 2 });
-  });
 });
 
 describe("writeBackup", () => {
@@ -117,7 +153,131 @@ describe("writeBackup", () => {
     db.close();
     expect(existsSync(`${target}-wal`)).toBe(false);
     expect(existsSync(`${target}.partial`)).toBe(false);
-    expect(checkBackupFile(target)).toMatchObject({ ok: true, portfolios: 3 });
+    expect(checkBackupFile(target)).toMatchObject({ ok: true, watchlists: 3 });
+  });
+});
+
+describe("the keys", () => {
+  it("are not in a backup, not even in its free pages", async () => {
+    const root = tempDir();
+    const live = join(root, DATABASE_FILE);
+    appDatabase(live);
+    fill(live, { ...KEYS, language: '"de"' }, []);
+    const db = new Database(live);
+    const target = join(root, "backup.db");
+    await writeBackup(db, target);
+    db.close();
+    expect(contents(target).settings).toEqual({ language: '"de"' });
+    expect(readFileSync(target).includes("-secret")).toBe(false);
+    expect(contents(live).settings).toMatchObject(KEYS);
+  });
+
+  it("of this computer stay when a backup is restored", () => {
+    const root = tempDir();
+    const live = join(root, DATABASE_FILE);
+    appDatabase(live);
+    fill(live, { ...KEYS, language: '"de"' }, []);
+    const source = join(root, "chosen.db");
+    appDatabase(source);
+    // A backup of an earlier version, with the keys of another computer.
+    fill(
+      source,
+      { "llm.apikey.mistral": "enc:other-secret", language: '"fr"' },
+      [],
+    );
+    prepareRestore(source, root);
+    scheduleRestore(root);
+    expect(applyPendingRestore(root).applied).toBe(true);
+    expect(contents(live).settings).toEqual({ ...KEYS, language: '"fr"' });
+  });
+});
+
+describe("the study's record", () => {
+  const first = "2026-12-01T10:00:00.000Z";
+  const opened = "2026-12-05T10:00:00.000Z";
+  const elsewhere = "2026-12-03T10:00:00.000Z";
+
+  it("is the union of both after a restore, each entry once", () => {
+    const root = tempDir();
+    const live = join(root, DATABASE_FILE);
+    appDatabase(live);
+    fill(live, {}, [
+      ["first-pairing", first, '["KR"]'],
+      ["held-out-opened", opened, '["KR"]'],
+    ]);
+    const source = join(root, "chosen.db");
+    appDatabase(source, 3);
+    fill(source, {}, [
+      ["first-pairing", first, '["KR"]'],
+      ["first-pairing", elsewhere, '["WMT"]'],
+    ]);
+    prepareRestore(source, root);
+    scheduleRestore(root);
+    expect(applyPendingRestore(root).applied).toBe(true);
+    expect(checkBackupFile(live)).toMatchObject({ ok: true, watchlists: 3 });
+    expect(contents(live).events).toEqual([
+      { kind: "first-pairing", at: first, tickers: '["KR"]' },
+      { kind: "first-pairing", at: elsewhere, tickers: '["WMT"]' },
+      { kind: "held-out-opened", at: opened, tickers: '["KR"]' },
+    ]);
+  });
+
+  it("is taken over from and into files without its newest column", () => {
+    const jump = '{"role":"chain","day":"2024-03-04","percent":-31.5}';
+    for (const older of ["backup", "current", "none"]) {
+      const root = tempDir();
+      const live = join(root, DATABASE_FILE);
+      const source = join(root, "chosen.db");
+      appDatabase(live);
+      appDatabase(source);
+      const events = [["jump-confirmed", first, '["KR"]']] as [
+        string,
+        string,
+        string,
+      ][];
+      fill(live, {}, events);
+      if (older !== "none") {
+        const db = new Database(older === "backup" ? source : live);
+        db.exec("ALTER TABLE study_events DROP COLUMN jump");
+        db.pragma("user_version = 2");
+        db.close();
+      }
+      if (older !== "current") {
+        const db = new Database(live);
+        db.prepare(
+          "INSERT INTO study_events (kind, at, tickers, app_version, jump) VALUES ('jump-withdrawn', ?, '[\"KR\"]', '1', ?)",
+        ).run(opened, jump);
+        db.close();
+      }
+      prepareRestore(source, root);
+      scheduleRestore(root);
+      expect(applyPendingRestore(root).applied).toBe(true);
+      const restored = openDatabase(live);
+      const kept = restored
+        .prepare("SELECT kind, jump FROM study_events ORDER BY at")
+        .all();
+      restored.close();
+      expect(kept).toEqual([
+        { kind: "jump-confirmed", jump: null },
+        ...(older === "current" ? [] : [{ kind: "jump-withdrawn", jump }]),
+      ]);
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("does not keep a backup from replacing a damaged database", () => {
+    const root = tempDir();
+    const live = join(root, DATABASE_FILE);
+    writeFileSync(live, "damaged");
+    const source = join(root, "chosen.db");
+    appDatabase(source, 2);
+    prepareRestore(source, root);
+    scheduleRestore(root);
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(applyPendingRestore(root).applied).toBe(true);
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
+    expect(checkBackupFile(live)).toMatchObject({ watchlists: 2 });
   });
 });
 
@@ -130,7 +290,7 @@ describe("restore", () => {
 
     expect(prepareRestore(source, root)).toMatchObject({
       ok: true,
-      portfolios: 4,
+      watchlists: 4,
     });
     scheduleRestore(root);
     expect(existsSync(join(root, RESTORE_PENDING_FILE))).toBe(true);
@@ -145,9 +305,9 @@ describe("restore", () => {
       `${DATABASE_FILE}.backup-2026-12-14T10-00-00-000Z-before-restore`,
     );
     expect(checkBackupFile(join(root, DATABASE_FILE))).toMatchObject({
-      portfolios: 4,
+      watchlists: 4,
     });
-    expect(checkBackupFile(outcome.keptAs!)).toMatchObject({ portfolios: 1 });
+    expect(checkBackupFile(outcome.keptAs!)).toMatchObject({ watchlists: 1 });
     expect(existsSync(join(root, RESTORE_PENDING_FILE))).toBe(false);
   });
 
@@ -173,7 +333,7 @@ describe("restore", () => {
     const outcome = applyPendingRestore(root, SCHEMA_VERSION - 1);
     expect(outcome).toEqual({ applied: false, problem: "newer-schema" });
     expect(checkBackupFile(join(root, DATABASE_FILE))).toMatchObject({
-      portfolios: 1,
+      watchlists: 1,
     });
     expect(existsSync(join(root, RESTORE_PENDING_FILE))).toBe(false);
   });

@@ -2,17 +2,10 @@
 
 ## Project scope
 
-Groceries Predictor measures parking-lot occupancy at US grocery stores from
-aerial and satellite imagery and tests whether it predicts the chains' sales
-and share prices (README.md, "Research question").
-
-The desktop app is a copy of the Dealership Risk Mapping app
-(`/Users/janis/GitHub/DealerShipRiskMappingApp`, commit `e083064`). Its hail,
-NatCat, insurance and German-geodata modules (`services/hail/`,
-`services/analysis/risk/`, `services/geodata/`, `services/parcels/`, the
-state orthophoto registry) are still present and are being removed; do not
-extend them. The imagery, detection and image-series code
-(`services/imagery/`, `shared/stock-series.ts`) is the core to build on.
+Grocery Lot Occupancy measures parking-lot occupancy at US grocery and
+big-box stores from aerial and satellite imagery and tests whether it
+predicts the chains' sales and share prices (README.md, "Research
+question").
 
 It stays a local, single-user Electron application. The renderer is
 untrusted web content, the preload is a narrow typed bridge, and the main

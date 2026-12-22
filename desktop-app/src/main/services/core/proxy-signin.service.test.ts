@@ -8,7 +8,6 @@ import {
   setHttpTransport,
   type HttpTransport,
 } from "./http.service";
-import { withAbortSignal } from "../analysis/job-signal";
 import {
   ProxyAuthPrompter,
   type ProxyAuthCallback,
@@ -416,9 +415,9 @@ describe("proxy sign-in through fetchWithResilience", () => {
     vi.useFakeTimers();
     const { net, window } = install();
     const job = new AbortController();
-    const request = withAbortSignal(job.signal, () =>
-      fetchWithResilience("https://a.example/"),
-    );
+    const request = fetchWithResilience("https://a.example/", {
+      signal: job.signal,
+    });
     const assertion = expect(request).rejects.toMatchObject({
       name: "AbortError",
     });

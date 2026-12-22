@@ -19,15 +19,10 @@ export interface InferWindow {
   pixels: Uint8ClampedArray;
   width: number;
   height: number;
-  /** User's base confidence threshold; per-class offsets come from the manifest. */
+  /** Base confidence threshold; per-class offsets come from the manifest. */
   confidenceThreshold: number;
   /** Ground resolution of the crop (m/px), for the real-world size filter. */
   metersPerPixel: number;
-  /**
-   * Base thresholds to evaluate in one run (`inferWindowSweep`); the result
-   * then carries `kept` per candidate and `confidenceThreshold` is unused.
-   */
-  sweepThresholds?: number[];
 }
 
 /** Letterbox, inference and decoding of one window, before NMS. */
@@ -35,7 +30,7 @@ async function decodeWindow(
   runtime: typeof ort,
   session: ort.InferenceSession,
   manifest: VehicleModelManifest,
-  request: InferWindow,
+  request: Omit<InferWindow, "confidenceThreshold">,
   baseThreshold: number,
 ): Promise<{ candidates: VehicleCandidate[]; lb: Letterbox }> {
   const lb = letterbox(
@@ -66,8 +61,8 @@ async function decodeWindow(
 
 /**
  * Runs the model on one window: letterbox, inference, decoding, NMS, and back
- * to crop pixels. Shared by the utilityProcess worker and the boundary
- * benchmark, which runs it in-process under plain Node.
+ * to crop pixels. Used by the detection benchmark, which runs in-process
+ * under plain Node; the app itself uses `inferWindowSweep`.
  */
 export async function inferWindow(
   runtime: typeof ort,
@@ -97,7 +92,7 @@ export async function inferWindowSweep(
   runtime: typeof ort,
   session: ort.InferenceSession,
   manifest: VehicleModelManifest,
-  request: InferWindow,
+  request: Omit<InferWindow, "confidenceThreshold">,
   thresholds: readonly number[],
 ): Promise<SweepCandidate[]> {
   const { candidates, lb } = await decodeWindow(

@@ -1,33 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <!-- Source of icon.png, icon.icns and icon.ico: run `npm run icons` after
-       editing. website/public/favicon.svg and the two logo components
-       (website/src/components/logo.tsx, AppLogo.tsx in the renderer) repeat
-       the same drawing on the 64-unit grid; keep them in step. -->
-  <!-- macOS icons must not fill the full 1024x1024 canvas: leave a ~100px margin
-       (824x824 content area, per Apple's HIG) so the icon reads at the same visual
-       size as other dock/Finder icons instead of looking oversized next to them. -->
+       editing. components/common/AppLogo.tsx in the renderer repeats the
+       drawing on the 64-unit grid; keep the two in step. -->
+  <!-- macOS icons leave a margin of about 100 px (Apple's icon grid), so the
+       tile reads at the size of the other icons in the Dock. -->
   <g transform="translate(100, 100) scale(0.8046875)">
-    <!-- The logo is drawn on a 64-unit grid. -->
     <g transform="scale(16)">
-      <!-- Dark tile (macOS-style ~22% corner radius) with a faint edge so it
-           holds its shape on dark backgrounds. -->
-      <rect width="64" height="64" rx="14.375" fill="#0c1723"/>
-      <rect x="0.5" y="0.5" width="63" height="63" rx="13.875" fill="none" stroke="#ffffff" stroke-opacity="0.1"/>
+      <!-- Asphalt, with a faint edge so the tile holds on dark backgrounds. -->
+      <rect width="64" height="64" rx="14.375" fill="#171e21"/>
+      <rect x="0.5" y="0.5" width="63" height="63" rx="13.875" fill="none" stroke="#ffffff" stroke-opacity="0.12"/>
 
-      <!-- Hail: three stones with their fall trails ... -->
-      <g fill="none" stroke="#3186e9" stroke-opacity="0.5" stroke-width="6" stroke-linecap="round">
-        <path d="M16 18 26 33"/>
-        <path d="M27 11 43 35"/>
-        <path d="M42 14 50 26"/>
-      </g>
+      <!-- Three parking bays from above: four painted lines ... -->
       <g fill="#ffffff">
-        <circle cx="26" cy="33" r="4.5"/>
-        <circle cx="43" cy="35" r="4.5"/>
-        <circle cx="50" cy="26" r="4.5"/>
+        <rect x="7.3" y="11" width="2.4" height="42" rx="1.2"/>
+        <rect x="22.6" y="11" width="2.4" height="42" rx="1.2"/>
+        <rect x="37.9" y="11" width="2.4" height="42" rx="1.2"/>
+        <rect x="53.2" y="11" width="2.4" height="42" rx="1.2"/>
       </g>
-      <!-- ... above a car's roof line. A flat-topped outline on purpose: a
-           curved line under two stones reads as a sad face. -->
-      <path d="M9 54h6l8-9h14l6 9h12" fill="none" stroke="#3186e9" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- ... and the cars in them, which rise like bars. -->
+      <g fill="#37c2bb">
+        <rect x="11.6" y="37" width="9.1" height="16" rx="3"/>
+        <rect x="26.9" y="26" width="9.1" height="27" rx="3"/>
+        <rect x="42.2" y="13" width="9.1" height="40" rx="3"/>
+      </g>
+      <!-- Windscreens make the bars cars. -->
+      <g fill="#171e21" fill-opacity="0.7">
+        <rect x="13" y="40.6" width="6.3" height="3.6" rx="1"/>
+        <rect x="28.3" y="30" width="6.3" height="4" rx="1"/>
+        <rect x="43.6" y="17.4" width="6.3" height="4.4" rx="1"/>
+      </g>
     </g>
   </g>
 </svg>

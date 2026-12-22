@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { ManagedPolicy } from "@shared/policy";
 import { Lock } from "lucide-react";
 import { Alert, AlertDescription } from "@renderer/components/ui/alert";
+import { MISSING } from "@renderer/lib/format";
 import {
   Tooltip,
   TooltipContent,
@@ -10,7 +11,7 @@ import {
 } from "@renderer/components/ui/tooltip";
 
 /**
- * The machine-wide policy set by IT (docs/admin-guide.md). It is read once
+ * The machine-wide policy set by IT. It is read once
  * by the main process at start-up and never changes while the app runs, so
  * one request serves every settings card.
  */
@@ -62,34 +63,26 @@ export function ManagedLock({
       <TooltipTrigger asChild>
         <span className="inline-flex w-fit items-center">
           {children}
-          <span className="sr-only">{t("settings.managed.locked")}</span>
+          <span className="sr-only">{t("managed.locked")}</span>
         </span>
       </TooltipTrigger>
-      <TooltipContent>{t("settings.managed.locked")}</TooltipContent>
+      <TooltipContent>{t("managed.locked")}</TooltipContent>
     </Tooltip>
   );
 }
 
-/**
- * Top of the AI tab: what IT allows for AI on this computer. The settings
- * stay editable; a request the policy forbids is refused in the main
- * process with a message that says so.
- */
+/** What IT allows for AI on this computer, above the AI settings. */
 export function AiPolicyNotice(): React.JSX.Element | null {
   const { t } = useTranslation();
   const ai = useManagedPolicy().ai;
   if (!ai) return null;
-  const text =
-    ai.mode === "off"
-      ? t("settings.managed.aiOff")
-      : ai.mode === "local-only"
-        ? t("settings.managed.aiLocalOnly")
-        : t("settings.managed.aiAllowedHosts", {
-            hosts: (ai.allowedHosts ?? []).join(", ") || "–",
-          });
   return (
     <Alert icon={Lock}>
-      <AlertDescription>{text}</AlertDescription>
+      <AlertDescription>
+        {t(`managed.ai.${ai.mode}`, {
+          hosts: (ai.allowedHosts ?? []).join(", ") || MISSING,
+        })}
+      </AlertDescription>
     </Alert>
   );
 }

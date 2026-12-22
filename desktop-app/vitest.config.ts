@@ -7,7 +7,6 @@ export default defineConfig({
       "@shared": resolve(__dirname, "src/shared"),
       "@renderer": resolve(__dirname, "src/renderer/src"),
       "@studio": resolve(__dirname, "src/studio"),
-      "@datasets": resolve(__dirname, "../datasets/data"),
     },
   },
   test: {
@@ -29,18 +28,15 @@ export default defineConfig({
         "src/renderer/src/components/ui/**",
         "src/renderer/src/main.tsx",
         "src/studio/main.tsx",
-        // Web demo start-up and recording: run in a browser with the app.
-        "src/demo/{main,record}.ts",
-        "src/demo/scenes.tsx",
       ],
       // A ratchet against regression, set just below what was measured over
-      // all source files (see the CHANGELOG entry that set them): raise them
-      // when coverage rises, never lower them to make a change pass.
+      // all source files: raise them when coverage rises, never lower them to
+      // make a change pass.
       thresholds: {
-        lines: 63,
-        functions: 52,
-        statements: 61,
-        branches: 52,
+        lines: 75,
+        functions: 70,
+        statements: 74,
+        branches: 65,
       },
     },
   },

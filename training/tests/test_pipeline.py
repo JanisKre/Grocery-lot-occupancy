@@ -149,24 +149,24 @@ class Snapshot(unittest.TestCase):
     @unittest.skipUnless(shutil.which("git"), "git missing")
     def test_take_commits_label_files(self):
         common.RAW.mkdir(parents=True, exist_ok=True)
-        (common.RAW / "HE-osm1__0_0.json").write_text(json.dumps({"shapes": []}))
+        (common.RAW / "OH-osmw1__0_0.json").write_text(json.dumps({"shapes": []}))
         first = snapshot.take("unit 1")
         self.assertRegex(first, r"^[0-9a-f]{40}$")
         self.assertEqual(snapshot.current_id(), first)
-        (common.RAW / "HE-osm1__0_0.json").write_text(json.dumps({"shapes": [1]}))
+        (common.RAW / "OH-osmw1__0_0.json").write_text(json.dumps({"shapes": [1]}))
         self.assertNotEqual(snapshot.take("unit 2"), first)
 
 
 class Gold(unittest.TestCase):
     def test_perfect_assisted_labels_have_no_miss_and_no_bias(self):
-        g = {f"HE-osm{i}__0_0": [geometry.rect(0, 0, 10, 20), geometry.rect(30, 0, 40, 20)] for i in range(5)}
+        g = {f"OH-osmw{i}__0_0": [geometry.rect(0, 0, 10, 20), geometry.rect(30, 0, 40, 20)] for i in range(5)}
         r = gold.compare_passes(g, g)
         self.assertEqual(r["missRate"], 0)
         self.assertEqual(r["countBias"], 0)
         self.assertEqual(r["f1"], 1.0)
 
     def test_a_missed_vehicle_shows_as_miss_and_negative_bias(self):
-        g = {f"HE-osm{i}__0_0": [geometry.rect(0, 0, 10, 20), geometry.rect(30, 0, 40, 20)] for i in range(5)}
+        g = {f"OH-osmw{i}__0_0": [geometry.rect(0, 0, 10, 20), geometry.rect(30, 0, 40, 20)] for i in range(5)}
         t = {k: v[:1] for k, v in g.items()}
         r = gold.compare_passes(t, g)
         self.assertAlmostEqual(r["missRate"], 0.5)
@@ -174,8 +174,8 @@ class Gold(unittest.TestCase):
 
     def test_merge_accepts_shared_boxes_and_asks_about_the_rest(self):
         shared, only_a, only_b = geometry.rect(0, 0, 10, 20), geometry.rect(30, 0, 40, 20), geometry.rect(60, 0, 70, 20)
-        tiles, n = gold.merge_passes({"HE-osm1__0_0": [shared, only_a]}, {"HE-osm1__0_0": [shared, only_b]}, "a", gold.ASSISTED)
-        boxes = tiles["HE-osm1__0_0"]
+        tiles, n = gold.merge_passes({"OH-osmw1__0_0": [shared, only_a]}, {"OH-osmw1__0_0": [shared, only_b]}, "a", gold.ASSISTED)
+        boxes = tiles["OH-osmw1__0_0"]
         self.assertEqual(n, 2)
         self.assertEqual([(b["bucket"], b["proposedBy"]) for b in boxes], [("sure", "both"), ("check", "a"), ("check", gold.ASSISTED)])
 
@@ -187,7 +187,7 @@ class Gold(unittest.TestCase):
 
 class Lineage(unittest.TestCase):
     def test_research_only_sources(self):
-        self.assertEqual(licences.research_only(["state-dop", "dlr-3k", "osm-sites"]), ["dlr-3k"])
+        self.assertEqual(licences.research_only(["us-naip", "dlr-3k", "osm-sites"]), ["dlr-3k"])
 
     def test_unknown_base_weights_have_unknown_ancestry(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -205,15 +205,15 @@ def make_hub(folder: Path, *, lineage: list[str] | None = None, publishable: boo
     hub = folder / "hub"
     (hub / "eval").mkdir(parents=True)
     onnx = b"fake onnx"
-    (hub / "dealer_vehicles.onnx").write_bytes(onnx)
+    (hub / "lot_vehicles.onnx").write_bytes(onnx)
     manifest = {
-        "schemaVersion": 1, "name": "dealer_vehicles", "version": "2026-12-08-unit", "task": "obb", "imgsz": 640, "gsdM": 0.1,
+        "schemaVersion": 1, "name": "lot_vehicles", "version": "2026-12-08-unit", "task": "obb", "imgsz": 640, "gsdM": 0.1,
         "classes": {"0": "car"}, "vehicleClasses": {"0": "car"}, "sha256": hashlib.sha256(onnx).hexdigest(), "defaultConfidence": 0.3,
-        "trainingData": ["state orthophotos"],
+        "trainingData": ["aerial images"],
     }
-    (hub / "dealer_vehicles.json").write_text(json.dumps(manifest))
+    (hub / "lot_vehicles.json").write_text(json.dumps(manifest))
     (hub / "best.pt").write_bytes(b"weights")
-    (hub / "passport.json").write_text(json.dumps({"lineageSources": lineage if lineage is not None else ["state-dop", "osm-sites"], "weightsSha256": hashlib.sha256(b"weights").hexdigest()}))
+    (hub / "passport.json").write_text(json.dumps({"lineageSources": lineage if lineage is not None else ["us-naip", "osm-sites"], "weightsSha256": hashlib.sha256(b"weights").hexdigest()}))
     gates = [{"gate": "wape", "passed": publishable}]
     (hub / "eval" / "report.json").write_text(json.dumps({"version": "2026-12-08-unit", "publishable": publishable, "testPartial": False, "gates": gates}))
     for name in ("LICENSE", "NOTICE", "CITATION.cff"):
@@ -245,7 +245,7 @@ class HubPublish(unittest.TestCase):
         self.assertIn("not in SHA256SUMS: secret.txt", hub_publish.verify(hub))
 
     def test_research_only_lineage_is_refused(self):
-        problems = hub_publish.verify(make_hub(self.tmp, lineage=["state-dop", "dlr-3k"]))
+        problems = hub_publish.verify(make_hub(self.tmp, lineage=["us-naip", "dlr-3k"]))
         self.assertTrue(any("research-only" in p for p in problems))
 
     def test_unpublishable_report_is_refused(self):
@@ -276,10 +276,10 @@ class HubPublish(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 hub_publish.upload(hub, "owner/repo", "v1.0.0")
             with self.assertRaises(SystemExit):
-                hub_publish.upload(hub, "owner/repo", "model-dealer-vehicles-2026-12-08-unit")  # no HF_TOKEN
+                hub_publish.upload(hub, "owner/repo", "model-lot-vehicles-2026-12-08-unit")  # no HF_TOKEN
         with mock.patch.dict("os.environ", {"HF_TOKEN": "x"}):
             with self.assertRaises(SystemExit):
-                hub_publish.upload(hub, "owner/repo", "model-dealer-vehicles-other-version")
+                hub_publish.upload(hub, "owner/repo", "model-lot-vehicles-other-version")
 
 
 @unittest.skipUnless(HAS_TORCH, "torch/ultralytics missing")

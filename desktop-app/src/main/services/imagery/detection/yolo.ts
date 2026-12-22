@@ -1,13 +1,12 @@
-import { METRES_PER_DEGREE } from "@shared/geo";
+import { metresPerDegreeLon } from "@shared/geo";
 import {
   DETECTION_WINDOW_OVERLAP,
   VEHICLE_MAX_ASPECT_RATIO,
   VEHICLE_MAX_LENGTH_M,
   VEHICLE_MIN_WIDTH_M,
 } from "@shared/constants";
-import { DETECTION_MAX_RESOLUTION_M } from "@shared/imagery-sources";
 import type { VehicleModelManifest } from "@shared/model-manifest";
-import { keptAtIndex } from "@shared/vehicle-timeline";
+import { keptAtIndex } from "@shared/threshold-sweep";
 import type { VehicleClass } from "@shared/types";
 
 /**
@@ -32,37 +31,23 @@ export interface VehicleCandidate {
 
 // --- Ground resolution -------------------------------------------------------
 
-const METERS_PER_DEGREE = METRES_PER_DEGREE;
-
 /**
- * Meters per pixel of a stitched tile mosaic. Must use the mosaic's own
- * longitude span: the requested bbox is smaller than the mosaic (tiles are
- * snapped to whole tiles plus a margin), and dividing the bbox width by the
- * mosaic width underestimates the resolution by up to ~2x.
+ * Metres per pixel of a stitched tile mosaic, from the mosaic's own extent
+ * (tiles are whole, so it is larger than the area asked for).
  */
 export function mosaicMetersPerPixel(image: {
   width: number;
-  bbox: [number, number, number, number];
-  lonSpan?: number;
+  lonSpan: number;
+  originLat: number;
+  latSpan: number;
 }): number {
-  const [west, south, east, north] = image.bbox;
-  const lonSpan =
-    typeof image.lonSpan === "number" && image.lonSpan > 0
-      ? image.lonSpan
-      : east - west;
-  const lat = (north + south) / 2;
-  return (
-    (lonSpan * METERS_PER_DEGREE * Math.cos((lat * Math.PI) / 180)) /
-    image.width
-  );
+  const lat = image.originLat - image.latSpan / 2;
+  return (image.lonSpan * metresPerDegreeLon(lat)) / image.width;
 }
 
 // --- Thresholds and size plausibility ---------------------------------------
 
-/**
- * The user's confidence setting is the base; per-class offsets only shift it.
- * Raising the setting therefore always makes detection stricter.
- */
+/** The base threshold shifted by the model's offset for a class. */
 export function effectiveThreshold(base: number, offset = 0): number {
   return Math.min(0.99, Math.max(0.01, base + offset));
 }
@@ -569,17 +554,4 @@ export function resampleFactor(
   const factor = metersPerPixel / targetGsdM;
   if (Math.abs(factor - 1) < 0.05) return 1;
   return Math.min(2.5, Math.max(0.5, factor));
-}
-
-/**
- * Limitation for imagery coarser than the detector is trained on. Such scenes
- * stay blurry after resampling (and beyond the 2.5× cap, cars stay too small),
- * so the model under-counts; the result says so instead of failing silently.
- */
-export function coarseImageryLimitations(resolutionM: number): string[] {
-  if (!(resolutionM > DETECTION_MAX_RESOLUTION_M)) return [];
-  return [
-    `Imagery resolution ${resolutionM.toFixed(2)} m/px is coarser than the detector ` +
-      `supports (≤ ${DETECTION_MAX_RESOLUTION_M} m/px); the vehicle count is likely too low`,
-  ];
 }

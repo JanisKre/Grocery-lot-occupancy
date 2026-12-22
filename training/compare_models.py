@@ -1,6 +1,6 @@
 """Compare our vehicle models with public ones on the same validation sites.
 
-    caffeinate -i python compare_models.py                      # every model in MODELS
+    caffeinate -i python compare_models.py                      # every run of yours and the public models
     python compare_models.py --only round-02,dota-yolo11m        # a few
     python compare_models.py --sites data/sites-added-2026-11-19.txt   # report only on these
 
@@ -32,7 +32,7 @@ import stats
 from evaluate import bootstrap, count_metrics, detection_quality
 
 DOTA = "small vehicle,large vehicle"
-# Low thresholds too: public models under-count on these lots and do best near the bottom.
+# Low thresholds too: public models under-count on packed lots and do best near the bottom.
 THRESHOLDS = "0.02,0.05,0.1,0.15,0.2,0.25,0.3,0.35,0.45,0.55,0.65"
 
 
@@ -50,23 +50,14 @@ class Model:
 
 
 MODELS = [
-    Model("round-02", str(RUNS / "round-02/weights/best.pt"), "ours", "fine-tuned, shipped in v0.6.0 (DLR 3K lineage)", "AGPL-3.0 + DLR 3K research terms"),
-    Model("round-01", str(RUNS / "round-01/weights/best.pt"), "ours", "fine-tuned (DLR 3K lineage)", "AGPL-3.0 + DLR 3K research terms"),
-    Model("scratch-01", str(RUNS / "scratch-01/weights/best.pt"), "ours", "own labels only, from yolo11s-obb", "AGPL-3.0"),
-    Model("dealer-obb", str(RUNS / "dealer-obb/weights/best.pt"), "ours", "first model, DLR 3K + own labels", "AGPL-3.0 + DLR 3K research terms"),
+    *[
+        Model(p.parent.parent.name, str(p), "ours", "own run", "AGPL-3.0")
+        for p in sorted(RUNS.glob("*/weights/best.pt"))
+    ],
     *[
         Model(f"dota-{v}", f"{v}-obb.pt", "public", "Ultralytics, DOTA v1 (aerial, 15 classes)", "AGPL-3.0", classes=DOTA, sizes=[448, 640, 1024])
         for v in ("yolo11s", "yolo11m", "yolo11x", "yolo26s", "yolo26m", "yolo26x")
     ],
-    Model(
-        "visdrone-yolo26s",
-        str(Path.home() / "Library/Application Support/Electron/models/yolov26s_aerial_vehicles.onnx"),
-        "public",
-        "the app's default download before dealer models: YOLO26s on VisDrone (drone video)",
-        "AGPL-3.0 + VisDrone research terms",
-        classes="car,van,truck,bus",
-        extra=["--batch", "1", "--device", "cpu"],
-    ),
     Model("yoloe-11l", "yoloe-11l-seg.pt", "public", "Ultralytics YOLOE, open vocabulary (zero-shot text prompt)", "AGPL-3.0", prompt="car,van,truck", sizes=[640, 1024]),
 ]
 
@@ -154,7 +145,7 @@ def main() -> None:
     ap.add_argument("--sites", help="report only on these sites (one id per line), e.g. data/sites-added-<date>.txt")
     ap.add_argument("--no-test", action="store_true", help="ignore the test split: tune and report on val (optimistic)")
     ap.add_argument("--partial-test", action="store_true", help="score on the finished test sites although some are open (marked partial)")
-    ap.add_argument("--reference", default="round-02", help="model every other one is compared with, site by site (paired)")
+    ap.add_argument("--reference", default="dota-yolo11s", help="model every other one is compared with, site by site (paired)")
     args = ap.parse_args()
     global PARTIAL_TEST
     PARTIAL_TEST = args.partial_test

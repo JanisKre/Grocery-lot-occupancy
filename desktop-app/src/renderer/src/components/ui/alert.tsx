@@ -137,9 +137,10 @@ function AlertTitle({
 function AlertDescription({
   className,
   ...props
-}: React.ComponentProps<"p">): React.JSX.Element {
+}: React.ComponentProps<"div">): React.JSX.Element {
   return (
-    <p
+    // No paragraph: a notice may hold several, or a list.
+    <div
       data-slot="alert-description"
       className={cn(NOTICE_DESCRIPTION, className)}
       {...props}

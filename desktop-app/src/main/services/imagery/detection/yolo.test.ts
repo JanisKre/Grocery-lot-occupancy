@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { VEHICLE_MAX_LENGTH_M } from "@shared/constants";
 import {
-  LEGACY_VISDRONE_MANIFEST,
   parseVehicleModelManifest,
   type VehicleModelManifest,
 } from "@shared/model-manifest";
@@ -24,7 +23,6 @@ import {
   windowOffsets,
   windowStride,
   type VehicleCandidate,
-  coarseImageryLimitations,
 } from "./yolo";
 
 const tile2lon = (x: number, z: number): number => (x / 2 ** z) * 360 - 180;
@@ -43,9 +41,27 @@ function cand(p: Partial<VehicleCandidate>): VehicleCandidate {
   };
 }
 
+/** Axis-aligned boxes, with classes that are no vehicles in between. */
+const DETECT_MANIFEST: VehicleModelManifest = {
+  schemaVersion: 1,
+  name: "aerial_vehicles",
+  version: "test",
+  task: "detect",
+  outputFormat: "raw",
+  imgsz: 640,
+  gsdM: 0.1,
+  classes: Object.fromEntries(
+    Array.from({ length: 11 }, (_, i) => [String(i), `class ${i}`]),
+  ),
+  vehicleClasses: { "3": "car", "4": "van", "5": "truck", "8": "bus" },
+  classOffsets: { "5": 0.13 },
+  trainingData: [],
+  limitations: [],
+};
+
 const OBB_MANIFEST: VehicleModelManifest = {
   schemaVersion: 1,
-  name: "dealer_vehicles",
+  name: "lot_vehicles",
   version: "test",
   task: "obb",
   outputFormat: "raw",
@@ -59,52 +75,32 @@ const OBB_MANIFEST: VehicleModelManifest = {
 };
 
 describe("mosaicMetersPerPixel", () => {
-  // A 200 m request around 51°N at z20 snaps to whole tiles plus one margin
-  // tile per side — the mosaic is wider than the requested bbox.
   const z = 20;
-  const xMin = 547_000;
-  const tiles = 11;
-  const lonSpan = tile2lon(xMin + tiles, z) - tile2lon(xMin, z);
-  const width = tiles * 256;
-  const bboxWest = tile2lon(xMin + 1.3, z);
-  const bboxEast = tile2lon(xMin + tiles - 1.4, z);
-  const bbox: [number, number, number, number] = [
-    bboxWest,
-    50.99,
-    bboxEast,
-    51.01,
-  ];
+  const xMin = 282_000;
+  const image = (
+    zoom: number,
+    tiles: number,
+  ): Parameters<typeof mosaicMetersPerPixel>[0] => ({
+    width: tiles * 256,
+    lonSpan: tile2lon(xMin + tiles, zoom) - tile2lon(xMin, zoom),
+    originLat: 40.01,
+    latSpan: 0.02,
+  });
 
   it("matches the Web Mercator resolution of the zoom level", () => {
-    const expected = (156_543.034 * Math.cos((51 * Math.PI) / 180)) / 2 ** z;
-    expect(mosaicMetersPerPixel({ width, bbox, lonSpan })).toBeCloseTo(
-      expected,
-      4,
-    );
+    const expected = (156_543.034 * Math.cos((40 * Math.PI) / 180)) / 2 ** z;
+    expect(mosaicMetersPerPixel(image(z, 11))).toBeCloseTo(expected, 4);
   });
 
-  it("is not fooled by the requested bbox being smaller than the mosaic", () => {
-    const fromBbox = mosaicMetersPerPixel({ width, bbox });
-    const fromMosaic = mosaicMetersPerPixel({ width, bbox, lonSpan });
-    // The old bbox-based estimate under-reports resolution by ~25 % here,
-    // which made the 1.2 m width filter reject ordinary cars.
-    expect(fromBbox / fromMosaic).toBeLessThan(0.8);
-  });
-
-  it("halves resolution one zoom level down", () => {
-    const z19Span = tile2lon(xMin / 2 + 6, 19) - tile2lon(xMin / 2, 19);
-    const z19 = mosaicMetersPerPixel({
-      width: 6 * 256,
-      bbox,
-      lonSpan: z19Span,
-    });
-    const z20 = mosaicMetersPerPixel({ width, bbox, lonSpan });
-    expect(z19 / z20).toBeCloseTo(2, 2);
+  it("doubles one zoom level down", () => {
+    expect(
+      mosaicMetersPerPixel(image(19, 6)) / mosaicMetersPerPixel(image(20, 11)),
+    ).toBeCloseTo(2, 2);
   });
 });
 
 describe("effectiveThreshold", () => {
-  it("raises and lowers with the user setting", () => {
+  it("raises and lowers with the base", () => {
     expect(effectiveThreshold(0.4, 0.13)).toBeCloseTo(0.53);
     expect(effectiveThreshold(0.1, 0.13)).toBeCloseTo(0.23);
     expect(effectiveThreshold(0.4)).toBeGreaterThan(effectiveThreshold(0.2));
@@ -166,17 +162,17 @@ function rawTensor(rows: number[][]): { data: Float32Array; dims: number[] } {
 }
 
 describe("decodeYoloOutput", () => {
-  const legacyScores = (cls: number, s: number): number[] =>
+  const scores = (cls: number, s: number): number[] =>
     Array.from({ length: 11 }, (_, i) => (i === cls ? s : 0.01));
 
-  it("decodes the legacy VisDrone detect layout with per-class offsets", () => {
+  it("decodes the raw detect layout with per-class offsets", () => {
     const { data, dims } = rawTensor([
-      [100, 100, 45, 19, ...legacyScores(3, 0.3)], // car, passes 0.25
-      [200, 200, 45, 19, ...legacyScores(5, 0.3)], // truck needs 0.25 + 0.13
-      [300, 300, 45, 19, ...legacyScores(0, 0.9)], // pedestrian, ignored
+      [100, 100, 45, 19, ...scores(3, 0.3)], // car, passes 0.25
+      [200, 200, 45, 19, ...scores(5, 0.3)], // truck needs 0.25 + 0.13
+      [300, 300, 45, 19, ...scores(0, 0.9)], // pedestrian, ignored
     ]);
     const out = decodeYoloOutput(data, dims, {
-      manifest: LEGACY_VISDRONE_MANIFEST,
+      manifest: DETECT_MANIFEST,
       baseThreshold: 0.25,
       metersPerModelPixel: 0.1,
     });
@@ -184,12 +180,10 @@ describe("decodeYoloOutput", () => {
     expect(out[0]).toMatchObject({ cx: 100, classLabel: "car", angle: 0 });
   });
 
-  it("gets stricter when the user raises the threshold", () => {
-    const { data, dims } = rawTensor([
-      [100, 100, 45, 19, ...legacyScores(3, 0.3)],
-    ]);
+  it("gets stricter as the threshold rises", () => {
+    const { data, dims } = rawTensor([[100, 100, 45, 19, ...scores(3, 0.3)]]);
     const opts = {
-      manifest: LEGACY_VISDRONE_MANIFEST,
+      manifest: DETECT_MANIFEST,
       metersPerModelPixel: 0.1,
     };
     expect(
@@ -201,13 +195,11 @@ describe("decodeYoloOutput", () => {
   });
 
   it("drops implausibly small boxes in real-world meters", () => {
-    const { data, dims } = rawTensor([
-      [100, 100, 45, 19, ...legacyScores(3, 0.9)],
-    ]);
+    const { data, dims } = rawTensor([[100, 100, 45, 19, ...scores(3, 0.9)]]);
     // At 0.05 m/model-px the box is only 0.95 m wide.
     expect(
       decodeYoloOutput(data, dims, {
-        manifest: LEGACY_VISDRONE_MANIFEST,
+        manifest: DETECT_MANIFEST,
         baseThreshold: 0.2,
         metersPerModelPixel: 0.05,
       }),
@@ -270,7 +262,7 @@ describe("decodeYoloOutput", () => {
     const { data, dims } = rawTensor([[100, 100, 45, 19, 0.8, 0.1, 0.6]]);
     expect(() =>
       decodeYoloOutput(data, dims, {
-        manifest: LEGACY_VISDRONE_MANIFEST,
+        manifest: DETECT_MANIFEST,
         baseThreshold: 0.2,
         metersPerModelPixel: 0.1,
       }),
@@ -435,22 +427,6 @@ describe("window planning", () => {
         expect(covered, `window ${window}, vehicle at ${x}`).toBe(true);
       }
     }
-  });
-});
-
-describe("coarseImageryLimitations", () => {
-  it("flags imagery coarser than the detector supports", () => {
-    expect(coarseImageryLimitations(0.5)).toEqual([
-      expect.stringContaining(
-        "0.50 m/px is coarser than the detector supports",
-      ),
-    ]);
-  });
-
-  it("stays silent for orthophoto-grade imagery and unknown resolution", () => {
-    expect(coarseImageryLimitations(0.2)).toEqual([]);
-    expect(coarseImageryLimitations(0.25)).toEqual([]);
-    expect(coarseImageryLimitations(Number.NaN)).toEqual([]);
   });
 });
 

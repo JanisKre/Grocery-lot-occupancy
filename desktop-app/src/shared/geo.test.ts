@@ -3,7 +3,6 @@ import {
   degreesAround,
   EARTH_RADIUS_KM,
   EARTH_RADIUS_M,
-  equirectangularKm,
   haversineKm,
   haversineM,
   KM_PER_DEGREE,
@@ -14,7 +13,7 @@ import {
 describe("geo constants", () => {
   it("names the metres per degree the app has always used", () => {
     expect(METRES_PER_DEGREE).toBe(111_320);
-    // The literal 111.32 used in the hail code is the same double.
+    // The literal 111.32 used elsewhere is the same double.
     expect(KM_PER_DEGREE).toBe(111.32);
     // 2π × WGS 84 equatorial radius / 360, rounded to ten metres.
     expect((2 * Math.PI * 6_378_137) / 360).toBeCloseTo(111_319.49, 2);
@@ -94,33 +93,5 @@ describe("haversine", () => {
     ]) {
       expect(haversineM(a, b, c, d)).toBe(old(a, b, c, d));
     }
-  });
-});
-
-describe("equirectangularKm", () => {
-  it("stays within 0.2 % of the haversine for short distances in Europe", () => {
-    for (const [a, b, c, d] of [
-      [51, 13, 51.3, 13.4],
-      [48, 9, 48.8, 10.1],
-      [54, 8, 53.2, 9.5],
-    ]) {
-      const ratio = equirectangularKm(a, b, c, d) / haversineKm(a, b, c, d);
-      expect(Math.abs(ratio - 1)).toBeLessThan(0.002);
-    }
-  });
-
-  it("matches the formula it replaced in hail-events.service.ts, bit for bit", () => {
-    const old = (
-      lat1: number,
-      lon1: number,
-      lat2: number,
-      lon2: number,
-    ): number => {
-      const kx = 111.32 * Math.cos((((lat1 + lat2) / 2) * Math.PI) / 180);
-      return Math.hypot((lon2 - lon1) * kx, (lat2 - lat1) * 111.32);
-    };
-    expect(equirectangularKm(50.1, 8.6, 50.3, 9.1)).toBe(
-      old(50.1, 8.6, 50.3, 9.1),
-    );
   });
 });

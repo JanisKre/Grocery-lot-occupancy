@@ -1,155 +1,101 @@
 import { create } from "zustand";
-import type { ChatMessage, Conversation } from "@shared/types";
-import { deriveConversationTitle, isGreeting } from "@renderer/lib/chatAssist";
+import type { ChatMessage, ConversationSummary } from "@shared/types";
 
 /**
- * Store for the persisted chat history: a list of persisted conversations
- * (left) plus the messages of the active conversation (right). Persistence
- * runs over SQLite (`window.api.*Conversation*`); the store keeps only the
- * active conversation fully in memory.
+ * The assistant's conversations: the list of stored ones and the messages
+ * of the open one. The main process stores them; only the open conversation
+ * is held here in full.
  */
 
-/** Sentinel title for a not-yet-named (fresh) conversation. */
-export const NEW_CONVERSATION_TITLE = "New Conversation";
-
-interface ConversationMeta {
-  id: string;
-  name: string;
-  updatedAt: string;
-}
+/** Name of a conversation nobody asked anything in yet. */
+export const NEW_CONVERSATION = "";
 
 interface ConversationState {
-  list: ConversationMeta[];
+  list: ConversationSummary[];
   activeId: string | null;
   activeName: string;
-  /** Name was derived automatically and may still improve (e.g. "hallo"). */
-  activeNameAuto: boolean;
   activeCreatedAt: string | null;
   messages: ChatMessage[];
 
   loadList: () => Promise<void>;
-  selectConversation: (id: string) => Promise<void>;
-  newConversation: () => void;
-  appendMessage: (m: ChatMessage) => void;
-  replaceLast: (content: string) => void;
-  /** Drops everything after the last user message (for "regenerate"). */
-  truncateAfterLastUser: () => void;
-  renameConversation: (id: string, name: string) => Promise<void>;
-  persistActive: () => Promise<void>;
-  deleteConversation: (id: string) => Promise<void>;
+  select: (id: string) => Promise<void>;
+  startNew: () => void;
+  append: (message: ChatMessage) => void;
+  /** Drops the answers after the last question ("answer again"). */
+  dropLastAnswer: () => void;
+  /** Renames the open conversation. */
+  rename: (name: string) => Promise<void>;
+  /** Stores the open conversation. */
+  persist: () => Promise<void>;
+  remove: (id: string) => Promise<void>;
 }
 
-/** Title heuristic: the first real question (greetings skipped), ~40 chars. */
-function deriveTitle(messages: ChatMessage[]): string {
-  return deriveConversationTitle(messages, NEW_CONVERSATION_TITLE);
+/** The first question as the title, cut at a word. */
+export function titleOf(messages: readonly ChatMessage[]): string {
+  const question = messages.find((m) => m.role === "user")?.content ?? "";
+  const line = question.replace(/\s+/g, " ").trim();
+  if (line.length <= 48) return line;
+  return `${line.slice(0, 48).replace(/\s\S*$/, "")}…`;
 }
+
+const BLANK = {
+  activeId: null,
+  activeName: NEW_CONVERSATION,
+  activeCreatedAt: null,
+  messages: [] as ChatMessage[],
+};
 
 export const useConversationStore = create<ConversationState>((set, get) => ({
   list: [],
-  activeId: null,
-  activeName: NEW_CONVERSATION_TITLE,
-  activeNameAuto: true,
-  activeCreatedAt: null,
-  messages: [],
+  ...BLANK,
 
-  loadList: async () => {
-    const list = await window.api.listConversations();
-    set({ list });
-  },
-
-  selectConversation: async (id) => {
-    const conv = await window.api.loadConversation(id);
-    if (!conv) return;
+  loadList: async () => set({ list: await window.api.listConversations() }),
+  select: async (id) => {
+    const conversation = await window.api.loadConversation({ id });
+    if (!conversation) return;
     set({
-      activeId: conv.id,
-      activeName: conv.name,
-      // A greeting title ("hallo") is replaced once a real question follows.
-      activeNameAuto: isGreeting(conv.name),
-      activeCreatedAt: conv.createdAt,
-      messages: conv.messages,
+      activeId: conversation.id,
+      activeName: conversation.name,
+      activeCreatedAt: conversation.createdAt,
+      messages: conversation.messages,
     });
   },
-
-  newConversation: () => {
-    set({
-      activeId: crypto.randomUUID(),
-      activeName: NEW_CONVERSATION_TITLE,
-      activeNameAuto: true,
-      activeCreatedAt: new Date().toISOString(),
-      messages: [],
-    });
+  startNew: () => set({ ...BLANK, activeId: crypto.randomUUID() }),
+  append: (message) => set((s) => ({ messages: [...s.messages, message] })),
+  dropLastAnswer: () =>
+    set((s) => ({
+      messages: s.messages.slice(
+        0,
+        s.messages.map((m) => m.role).lastIndexOf("user") + 1,
+      ),
+    })),
+  rename: async (name) => {
+    if (!name.trim()) return;
+    set({ activeName: name.trim() });
+    await get().persist();
   },
-
-  appendMessage: (m) => set((s) => ({ messages: [...s.messages, m] })),
-
-  replaceLast: (content) =>
-    set((s) => {
-      if (s.messages.length === 0) return s;
-      const copy = [...s.messages];
-      copy[copy.length - 1] = { ...copy[copy.length - 1], content };
-      return { messages: copy };
-    }),
-
-  truncateAfterLastUser: () =>
-    set((s) => {
-      let last = s.messages.length - 1;
-      while (last >= 0 && s.messages[last].role !== "user") last--;
-      return { messages: s.messages.slice(0, last + 1) };
-    }),
-
-  renameConversation: async (id, name) => {
-    const trimmed = name.trim();
-    if (!trimmed) return;
-    if (id === get().activeId) {
-      set({ activeName: trimmed, activeNameAuto: false });
-      if (get().messages.length > 0) await get().persistActive();
-      return;
-    }
-    const conv = await window.api.loadConversation(id);
-    if (!conv) return;
-    await window.api.saveConversation({ ...conv, name: trimmed });
-    await get().loadList();
-  },
-
-  persistActive: async () => {
-    const { activeId, activeName, activeNameAuto, activeCreatedAt, messages } =
-      get();
+  persist: async () => {
+    const { activeId, activeName, activeCreatedAt, messages } = get();
     if (messages.length === 0) return;
     const now = new Date().toISOString();
-    const id = activeId ?? crypto.randomUUID();
-    // Title from the first real question; an automatic title keeps
-    // improving (a "hallo" opener is replaced by the next question).
-    const name =
-      activeName === NEW_CONVERSATION_TITLE || activeNameAuto
-        ? deriveTitle(messages)
-        : activeName;
-    const conversation: Conversation = {
-      id,
-      name,
+    const conversation = {
+      id: activeId ?? crypto.randomUUID(),
+      name: activeName || titleOf(messages),
       createdAt: activeCreatedAt ?? now,
       updatedAt: now,
       messages,
     };
     set({
-      activeId: id,
-      activeName: name,
+      activeId: conversation.id,
+      activeName: conversation.name,
       activeCreatedAt: conversation.createdAt,
     });
-    await window.api.saveConversation(conversation);
+    await window.api.saveConversation({ conversation });
     await get().loadList();
   },
-
-  deleteConversation: async (id) => {
-    await window.api.deleteConversation(id);
-    if (get().activeId === id) {
-      set({
-        activeId: null,
-        activeName: NEW_CONVERSATION_TITLE,
-        activeNameAuto: true,
-        activeCreatedAt: null,
-        messages: [],
-      });
-    }
+  remove: async (id) => {
+    await window.api.deleteConversation({ id });
+    if (get().activeId === id) set(BLANK);
     await get().loadList();
   },
 }));

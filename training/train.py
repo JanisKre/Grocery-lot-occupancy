@@ -1,9 +1,9 @@
-"""Fine-tune a DOTA-pretrained oriented-box YOLO on dealership tiles — locally on Apple silicon.
+"""Fine-tune a DOTA-pretrained oriented-box YOLO on aerial tiles of store parking lots — locally on Apple silicon.
 
     caffeinate -i python train.py                 # ~2–4 h on a MacBook Air M4 (16 GB)
     caffeinate -i python train.py --resume        # continue after an interruption
     python train.py --epochs 3 --fraction 0.1     # smoke test (minutes)
-    python train.py --name dealer-obb-pseudo      # experiment next to the current run, not over it
+    python train.py --name lot-obb-pseudo         # experiment next to the current run, not over it
     python train.py --recipe release --seed 1 --name cand-2026-12-s1   # a release candidate (see train_candidates.py)
 
 Recipes: `default` is the fine-tuning used for labelling rounds. `release` is how
@@ -37,7 +37,7 @@ from ultralytics import YOLO  # noqa: E402
 from common import DATA, DATASET_YAML, RUNS  # noqa: E402
 
 RUN_DIR = RUNS
-RUN_NAME = "dealer-obb"  # the run export.py and evaluate.py read by default
+RUN_NAME = "lot-obb"  # the run export.py and evaluate.py read by default
 
 RECIPES = {
     "default": {"epochs": 60, "patience": 15, "cos_lr": False},

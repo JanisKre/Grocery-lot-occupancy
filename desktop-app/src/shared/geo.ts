@@ -12,11 +12,8 @@
  *   rounded to ten metres. A degree of latitude is really 110,574 m at the equator and
  *   111,694 m at the poles (111,229 m at 51° N), so this is good to about
  *   0.5 % too; at lot scale (a few hundred metres) the error is well under
- *   the accuracy of the cadastre and the imagery. A degree of longitude is
+ *   the accuracy of the imagery. A degree of longitude is
  *   `METRES_PER_DEGREE × cos(latitude)` (`metresPerDegreeLon`).
- *
- * Changing either constant moves every tuned boundary threshold a little;
- * measure on the frozen benchmark first (docs/boundary-model.md).
  */
 
 /** Mean earth radius in metres (the sphere of the haversine distances). */
@@ -39,8 +36,7 @@ export function metresPerDegreeLon(lat: number): number {
 
 /**
  * Half the side of a square of `radiusM` around a point at `lat`, in
- * degrees of latitude and longitude: the search box of a WFS or WMS
- * request.
+ * degrees of latitude and longitude: the box of a search around it.
  */
 export function degreesAround(
   lat: number,
@@ -87,22 +83,4 @@ export function haversineKm(
   lon2: number,
 ): number {
   return EARTH_RADIUS_KM * centralAngle(lat1, lon1, lat2, lon2);
-}
-
-/**
- * Planar ("equirectangular") distance in kilometres at the mean latitude of
- * the two points, with `KM_PER_DEGREE`. Cheaper than the haversine (one
- * cosine, no inverse sine) and within about 0.2 % of it below 100 km in
- * Europe, most of which is the equatorial radius behind `KM_PER_DEGREE`
- * (0.11 % above the mean radius). Used where many short distances are
- * compared, such as linking radar hail cells into tracks.
- */
-export function equirectangularKm(
-  lat1: number,
-  lon1: number,
-  lat2: number,
-  lon2: number,
-): number {
-  const kx = KM_PER_DEGREE * Math.cos((((lat1 + lat2) / 2) * Math.PI) / 180);
-  return Math.hypot((lon2 - lon1) * kx, (lat2 - lat1) * KM_PER_DEGREE);
 }

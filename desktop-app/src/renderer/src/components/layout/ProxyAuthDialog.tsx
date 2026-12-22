@@ -26,7 +26,7 @@ type Prompt = Extract<ProxyAuthPush, { type: "open" }>;
  * Asks for proxy credentials when a proxy wants a user name and password
  * (Basic, Digest). The main process sends the challenge to the app window,
  * also when it is in the background, and answers Chromium once: with this
- * answer, with a refusal on "Abbrechen", or after its time-out or when
+ * answer, with a refusal on "Cancel", or after its time-out or when
  * every request that asked has ended (then it closes the prompt here).
  * The password lives in this component's state until the
  * answer is sent; "remember" keeps it in the main process's memory until

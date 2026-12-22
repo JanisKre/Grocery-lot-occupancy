@@ -2,8 +2,7 @@ import { z } from "zod";
 
 /**
  * Credential prompt for a proxy that asks for a user name and password
- * (Basic, Digest; docs/admin-guide.md, "Network, proxy and TLS
- * inspection"). The main process pushes the challenge to the app window
+ * (Basic, Digest). The main process pushes the challenge to the app window
  * (`proxy:authRequest`); the window answers once over
  * `proxy:authAnswer`. The password only passes through to Chromium's
  * callback: it is never stored on disk, logged or sent anywhere else.

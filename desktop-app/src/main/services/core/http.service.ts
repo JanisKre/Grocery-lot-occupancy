@@ -8,7 +8,7 @@
 
 import { EGRESS_BLOCKED } from "@shared/egress-hosts";
 import { PROXY_AUTH_MISSING } from "@shared/proxy-auth";
-import { currentAbortSignal } from "../analysis/job-signal";
+import { untilAborted } from "./abort";
 import { refusedEgressHost } from "./egress";
 
 export interface HttpRequestOptions {
@@ -16,9 +16,8 @@ export interface HttpRequestOptions {
   timeoutMs?: number;
   /**
    * Longest pause between two chunks of the response body once the headers
-   * are in. A server that sends headers and then stalls used to block an
-   * analysis for good, since the header timeout no longer applied. 0 turns
-   * it off. Default: the larger of 60 s and `timeoutMs`.
+   * are in: the header timeout no longer applies to a server that sends
+   * headers and then stalls. 0 turns it off. Default: the larger of 60 s and `timeoutMs`.
    */
   bodyIdleTimeoutMs?: number;
   retries?: number;
@@ -152,11 +151,11 @@ const DEFAULT_BODY_IDLE_MS = 60_000;
 const MAX_RETRY_AFTER_MS = 60_000;
 
 /**
- * User-Agent of every request: public services (Nominatim, Overpass, the
- * state geoportals) ask clients to identify themselves. Set once at start
+ * User-Agent of every request: public services (Nominatim, Overpass) ask
+ * clients to identify themselves. Set once at start
  * with the app version; requests that set their own keep it.
  */
-let userAgent = "GroceriesPredictor-Desktop";
+let userAgent = "GroceryLotOccupancy";
 export function setUserAgent(next: string): void {
   userAgent = next;
 }
@@ -175,9 +174,9 @@ interface HostPolicy {
 }
 
 /**
- * Fair-use limits of shared public services. A portfolio import analyses
- * several locations in parallel; without a shared gate those requests would
- * add up past the providers' usage policies and get the app rate-limited.
+ * Fair-use limits of shared public services. A job over a watchlist
+ * asks for many stores; without a shared gate those requests would add up
+ * past the providers' usage policies and get the app rate-limited.
  */
 const HOST_POLICIES: Record<string, HostPolicy> = {
   // Nominatim usage policy: an absolute maximum of 1 request per second.
@@ -187,51 +186,16 @@ const HOST_POLICIES: Record<string, HostPolicy> = {
   "lz4.overpass-api.de": { maxConcurrent: 2 },
   "overpass.kumi.systems": { maxConcurrent: 2 },
   "overpass.private.coffee": { maxConcurrent: 2 },
-  // Photon's public instance asks for moderate use; search sends two queries
-  // per keystroke pause (all places + dealerships only).
+  // Photon's public instance asks for moderate use; search sends a query per
+  // pause in typing.
   "photon.komoot.io": { maxConcurrent: 2 },
   // Esri World Imagery Wayback: tiles (incl. tilemap) and per-version
   // metadata. A capture already caps itself at TILE_FETCH_CONCURRENCY; this
-  // keeps parallel analyses from stacking up on the archive.
+  // keeps parallel captures from stacking up on the archive.
   "wayback.maptiles.arcgis.com": { maxConcurrent: 6 },
   "metadata.maptiles.arcgis.com": { maxConcurrent: 4 },
-  // DWD open data: station archives for the hail history, a few at a time.
-  "opendata.dwd.de": { maxConcurrent: 2 },
-  // State geoportals (orthophotos, cadastre WFS/WMS, address points) and
-  // the BKG index: each capture already caps its tile requests, this keeps
-  // three parallel analyses from stacking up on one state's server.
-  ...Object.fromEntries(
-    [
-      "sgx.geodatenzentrum.de",
-      "owsproxy.lgl-bw.de",
-      "wmtsod1.bayernwolke.de",
-      "geoservices.bayern.de",
-      "download1.bayernwolke.de",
-      "download2.bayernwolke.de",
-      "gdi.berlin.de",
-      "isk.geobasis-bb.de",
-      "inspire.brandenburg.de",
-      "geodienste.bremen.de",
-      "geodienste.hamburg.de",
-      "www.gds-srv.hessen.de",
-      "www.gds.hessen.de",
-      "inspire-hessen.de",
-      "www.geodaten-mv.de",
-      "opendata.lgln.niedersachsen.de",
-      "www.inspire.niedersachsen.de",
-      "www.wms.nrw.de",
-      "www.wfs.nrw.de",
-      "www.wcs.nrw.de",
-      "geo4.service24.rlp.de",
-      "geo5.service24.rlp.de",
-      "geoportal.saarland.de",
-      "geodienste.sachsen.de",
-      "www.geodatenportal.sachsen-anhalt.de",
-      "geodatenportal.sachsen-anhalt.de",
-      "service.gdi-sh.de",
-      "www.geoproxy.geoportal-th.de",
-    ].map((host) => [host, { maxConcurrent: 6 }]),
-  ),
+  // The price provider limits requests per minute and day.
+  "eodhd.com": { maxConcurrent: 1 },
 };
 
 class HostGate {
@@ -255,26 +219,48 @@ class HostGate {
   private readonly waiting: Array<() => void> = [];
 
   /** Resolves with a release function once a slot is free and paced. */
-  async acquire(): Promise<() => void> {
+  async acquire(signal?: AbortSignal): Promise<() => void> {
     const max = this.policy.maxConcurrent ?? Number.POSITIVE_INFINITY;
     if (this.active < max) this.active++;
     // A released slot is handed over directly, so `active` stays counted.
-    else await new Promise<void>((resolve) => this.waiting.push(resolve));
-
-    const interval = this.policy.minIntervalMs ?? 0;
-    const now = Date.now();
-    const startAt = Math.max(now, this.nextStartAt);
-    if (interval > 0) this.nextStartAt = startAt + interval;
-    if (startAt > now) await delay(startAt - now);
+    else await this.turn(signal);
 
     let released = false;
-    return () => {
+    const release = (): void => {
       if (released) return;
       released = true;
       const next = this.waiting.shift();
       if (next) next();
       else this.active--;
     };
+    const interval = this.policy.minIntervalMs ?? 0;
+    const now = Date.now();
+    const startAt = Math.max(now, this.nextStartAt);
+    if (interval > 0) this.nextStartAt = startAt + interval;
+    try {
+      if (startAt > now) await delay(startAt - now, signal);
+    } catch (error) {
+      release();
+      throw error;
+    }
+    return release;
+  }
+
+  /** Waits in line; a cancelled request leaves it. */
+  private async turn(signal?: AbortSignal): Promise<void> {
+    let take: () => void = () => undefined;
+    const slot = new Promise<void>((resolve) => (take = resolve));
+    this.waiting.push(take);
+    try {
+      await (signal ? untilAborted(slot, signal) : slot);
+    } catch (error) {
+      const place = this.waiting.indexOf(take);
+      if (place >= 0) this.waiting.splice(place, 1);
+      // The slot was handed over in the same moment: pass it on.
+      else if (this.waiting.length > 0) this.waiting.shift()!();
+      else this.active--;
+      throw error;
+    }
   }
 }
 
@@ -322,20 +308,9 @@ function ranOutOfTime(error: unknown): boolean {
 
 export async function fetchWithResilience(
   input: RequestInfo | URL,
-  requestInit: RequestInit = {},
+  init: RequestInit = {},
   options: HttpRequestOptions = {},
 ): Promise<Response> {
-  // A request made for a background job (a batch analysis) ends when the
-  // job is cancelled, also while it waits for a slot or a retry.
-  const jobSignal = currentAbortSignal();
-  const init: RequestInit = jobSignal
-    ? {
-        ...requestInit,
-        signal: requestInit.signal
-          ? AbortSignal.any([requestInit.signal, jobSignal])
-          : jobSignal,
-      }
-    : requestInit;
   init.signal?.throwIfAborted();
   // The one place every request passes: no caller can skip the host check.
   const refused = refusedEgressHost(requestUrl(input));
@@ -351,7 +326,7 @@ export async function fetchWithResilience(
   const gate = hostGateFor(input);
 
   for (let attempt = 0; attempt <= retries; attempt++) {
-    const release = gate ? await gate.acquire() : null;
+    const release = gate ? await gate.acquire(init.signal ?? undefined) : null;
     let retryAfterMs = 0;
     try {
       init.signal?.throwIfAborted();
@@ -653,15 +628,15 @@ async function fetchOnce(
     timedOut = true;
     controller.abort();
   });
-  const onCallerAbort = (): void => controller.abort(init.signal?.reason);
-
-  if (init.signal?.aborted) onCallerAbort();
-  else init.signal?.addEventListener("abort", onCallerAbort, { once: true });
+  // The caller's signal also ends the body, after this function returned.
+  const signal = init.signal
+    ? AbortSignal.any([controller.signal, init.signal])
+    : controller.signal;
 
   try {
     const response = await transport(
       input,
-      { ...init, signal: controller.signal },
+      { ...init, signal },
       { holdTimeout: () => timeout.hold() },
     );
     return withBodyIdleTimeout(response, controller, bodyIdleTimeoutMs);
@@ -672,7 +647,6 @@ async function fetchOnce(
     throw error;
   } finally {
     timeout.stop();
-    init.signal?.removeEventListener("abort", onCallerAbort);
   }
 }
 

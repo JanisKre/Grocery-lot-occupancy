@@ -1,8 +1,7 @@
 import { crc32, deflateRawSync, inflateRawSync } from "node:zlib";
 
 /**
- * Minimal ZIP reader and writer: DWD station archives (hail history) and
- * XLSX packages (spreadsheet import). The reader uses the central directory,
+ * Minimal ZIP reader and writer for XLSX packages (spreadsheet import). The reader uses the central directory,
  * so it does not depend on local-header sizes, and caps the inflated size so
  * a malformed or hostile archive cannot exhaust memory.
  */

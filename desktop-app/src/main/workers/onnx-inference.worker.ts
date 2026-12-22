@@ -1,23 +1,20 @@
 import * as ort from "onnxruntime-node";
 import type { VehicleModelManifest } from "@shared/model-manifest";
-import {
-  inferWindow,
-  inferWindowSweep,
-  type InferWindow,
-} from "../services/imagery/detection/onnx-infer";
+import type { WindowRequest } from "../services/imagery/detection/inference-pool";
+import { inferWindowSweep } from "../services/imagery/detection/onnx-infer";
 
 /**
  * ONNX inference in an Electron utilityProcess (its own Node process, keeping
  * the native onnxruntime-node out of the renderer and main threads).
  * Communication runs over `process.parentPort`:
  *   → Init:    { type: 'init', modelPath, manifest }
- *   → Request: { type: 'infer', id, pixels, width, height, confidenceThreshold, metersPerPixel, sweepThresholds? }
+ *   → Request: { type: 'infer', id, pixels, width, height, metersPerPixel, thresholds }
  *   ← Ready:   { type: 'ready' }  |  { type: 'error', error }
- *   ← Result:  { type: 'result', id, detections, inferenceMs }
+ *   ← Result:  { type: 'result', id, detections }  |  { type: 'result', id, error }
  * Result detections are in crop pixels (letterbox already undone).
  */
 
-interface InferRequest extends InferWindow {
+interface InferRequest extends WindowRequest {
   type: "infer";
   id: string;
 }
@@ -62,18 +59,9 @@ function runInference(req: InferRequest): void {
     });
     return;
   }
-  const t0 = performance.now();
-  const run = req.sweepThresholds
-    ? inferWindowSweep(ort, session, manifest, req, req.sweepThresholds)
-    : inferWindow(ort, session, manifest, req);
-  run
+  inferWindowSweep(ort, session, manifest, req, req.thresholds)
     .then((detections) => {
-      port.postMessage({
-        type: "result",
-        id: req.id,
-        detections,
-        inferenceMs: performance.now() - t0,
-      });
+      port.postMessage({ type: "result", id: req.id, detections });
     })
     .catch((err: unknown) => {
       port.postMessage({ type: "result", id: req.id, error: String(err) });

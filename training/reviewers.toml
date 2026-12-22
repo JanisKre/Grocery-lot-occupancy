@@ -4,8 +4,8 @@
 # provider's page. `model` must be one the provider currently serves — an empty
 # model is refused, so pick one from the provider's model list first.
 #
-# A reviewer whose base_url is not localhost sends the crops (open state
-# orthophotos of OSM sites) off the machine; vlm_review.py asks for
+# A reviewer whose base_url is not localhost sends the crops (aerial
+# images of stores) off the machine; vlm_review.py asks for
 # --allow-remote and logs every request.
 
 [reviewer.ollama-local]

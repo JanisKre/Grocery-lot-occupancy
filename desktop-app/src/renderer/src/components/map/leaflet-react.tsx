@@ -15,10 +15,12 @@
  */
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
 } from "react";
@@ -29,12 +31,6 @@ import {
   TILE_FALLBACK_LEVELS,
   type TileCoords,
 } from "./tileFallback";
-import {
-  wmtsGridOfTemplate,
-  wmtsTileParts,
-  type WmtsGridService,
-  type WmtsTilePart,
-} from "@shared/imagery-sources";
 
 const MapContext = createContext<L.Map | null>(null);
 const LayerContext = createContext<L.Layer | null>(null);
@@ -45,16 +41,27 @@ export function useMap(): L.Map {
   return map;
 }
 
-/** Subscribes the handlers to map events and returns the map. */
-export function useMapEvents(handlers: L.LeafletEventHandlerFnMap): L.Map {
+/**
+ * The part of the map in view, current from the first render on. A sibling's
+ * effect may move the map before this component has subscribed; the store
+ * hook compares once more after subscribing, so that move is not missed.
+ */
+export function useMapView(): { zoom: number; bounds: L.LatLngBounds } {
   const map = useMap();
-  useEffect(() => {
-    map.on(handlers);
-    return () => {
-      map.off(handlers);
-    };
-  }, [map, handlers]);
-  return map;
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      map.on("moveend", onChange);
+      return () => {
+        map.off("moveend", onChange);
+      };
+    },
+    [map],
+  );
+  useSyncExternalStore(
+    subscribe,
+    () => `${map.getZoom()} ${map.getBounds().toBBoxString()}`,
+  );
+  return { zoom: map.getZoom(), bounds: map.getBounds() };
 }
 
 type MapContainerProps = L.MapOptions & {
@@ -68,7 +75,7 @@ type MapContainerProps = L.MapOptions & {
 /**
  * Removes the map. Leaflet ends a zoom animation from a 250 ms timer that
  * `remove()` does not clear; leaving the page mid-zoom (e.g. right after
- * the view was fitted to the portfolio) then ran it against the removed
+ * the view was fitted to the stores) then ran it against the removed
  * panes and threw "reading '_leaflet_pos'". Ending the animation first
  * turns that timer into a no-op.
  */
@@ -105,6 +112,7 @@ export function MapContainer({
         : {}),
       ...initialOptions,
     });
+    instance.attributionControl?.setPrefix("Leaflet");
     setMap(instance);
     return () => {
       removeMap(instance);
@@ -185,114 +193,6 @@ class FallbackTileLayer extends L.TileLayer {
   }
 }
 
-/**
- * TileLayer for a WMTS on its own grid (Sachsen's orthophotos): each map
- * tile is a canvas drawn from the WMTS tiles it overlaps, placed exactly as
- * the main process places them for a capture (`wmtsTileParts`). Below the
- * server's pre-rendered levels the tile first shows its ancestor at the
- * deepest pre-rendered level, upscaled, and sharpens when its own parts
- * arrive.
- */
-class WmtsGridTileLayer extends L.TileLayer {
-  private readonly grid: WmtsGridService;
-
-  constructor(grid: WmtsGridService, options: L.TileLayerOptions) {
-    super("", options);
-    this.grid = grid;
-  }
-
-  protected override createTile(
-    coords: L.Coords,
-    done: L.DoneCallback,
-  ): HTMLElement {
-    const size = this.getTileSize();
-    const canvas = document.createElement("canvas");
-    canvas.width = size.x;
-    canvas.height = size.y;
-    const context = canvas.getContext("2d");
-    const scale = size.x / 256;
-    let finished = false;
-    const finish = (error?: Error): void => {
-      if (finished) return;
-      finished = true;
-      done(error, canvas);
-    };
-    let sharp = 0;
-
-    const own = wmtsTileParts(this.grid, coords.z, coords.x, coords.y);
-    if (own.length === 0) {
-      window.setTimeout(() => finish(new Error("Outside the WMTS grid")));
-      return canvas;
-    }
-    // The tile counts as loaded with its first picture, preview or not.
-    loadParts(own, (image, part) => {
-      context?.drawImage(
-        image,
-        part.dx * scale,
-        part.dy * scale,
-        size.x,
-        size.y,
-      );
-      sharp += 1;
-      finish();
-    }).then((drawn) => {
-      if (drawn === 0) finish(new Error("WMTS tile failed"));
-    });
-
-    const seeded = this.grid.seededMaxLevel;
-    const level = coords.z - this.grid.zoomOffset;
-    if (seeded != null && level > seeded) {
-      const factor = 2 ** (level - seeded);
-      const ax = Math.floor(coords.x / factor);
-      const ay = Math.floor(coords.y / factor);
-      // This tile's corner inside the ancestor, in ancestor pixels.
-      const ox = ((coords.x - ax * factor) * 256) / factor;
-      const oy = ((coords.y - ay * factor) * 256) / factor;
-      const preview = wmtsTileParts(
-        this.grid,
-        seeded + this.grid.zoomOffset,
-        ax,
-        ay,
-      );
-      void loadParts(preview, (image, part) => {
-        // A sharp part may already be there; the preview never covers it.
-        if (sharp > 0) return;
-        context?.drawImage(
-          image,
-          (part.dx - ox) * factor * scale,
-          (part.dy - oy) * factor * scale,
-          size.x * factor,
-          size.y * factor,
-        );
-        finish();
-      });
-    }
-    return canvas;
-  }
-}
-
-/** Loads the parts' images, calling `draw` for each that loads. */
-function loadParts(
-  parts: readonly WmtsTilePart[],
-  draw: (image: HTMLImageElement, part: WmtsTilePart) => void,
-): Promise<number> {
-  return Promise.all(
-    parts.map(
-      (part) =>
-        new Promise<number>((resolve) => {
-          const image = new Image();
-          image.decoding = "async";
-          image.onload = () => {
-            draw(image, part);
-            resolve(1);
-          };
-          image.onerror = () => resolve(0);
-          image.src = part.url;
-        }),
-    ),
-  ).then((loaded) => loaded.reduce((a, b) => a + b, 0));
-}
-
 export function TileLayer({
   url,
   opacity,
@@ -308,7 +208,7 @@ export function TileLayer({
   // Layers of earlier URLs, kept under the current one until it has drawn.
   const retiredRef = useRef(new Set<L.TileLayer>());
   // Options other than url, opacity and attribution are creation-time
-  // options; callers key the component when they change (see MapPage).
+  // options; callers key the component when they change (see BaseTiles).
   const [initialOptions] = useState(() => options);
   const attributionRef = useRef(attribution);
   attributionRef.current = attribution;
@@ -319,12 +219,9 @@ export function TileLayer({
       ...initialOptions,
       attribution: attributionRef.current,
     };
-    const grid = wmtsGridOfTemplate(url);
-    const layer = grid
-      ? new WmtsGridTileLayer(grid, layerOptions)
-      : ancestorFallback
-        ? new FallbackTileLayer(url, layerOptions)
-        : L.tileLayer(url, layerOptions);
+    const layer = ancestorFallback
+      ? new FallbackTileLayer(url, layerOptions)
+      : L.tileLayer(url, layerOptions);
     // Forwarded to the current handlers before the layer starts loading.
     const forwarded = Object.fromEntries(
       Object.keys(handlersRef.current ?? {}).map((type) => [
@@ -339,9 +236,8 @@ export function TileLayer({
     layer.on(forwarded);
     layer.addTo(map);
     layerRef.current = layer;
-    // Swapping the source must not blank the map while the new tiles load
-    // (state WMS services take seconds): the old layer goes once the new one
-    // is complete.
+    // Swapping the source must not blank the map while the new tiles load:
+    // the old layer goes once the new one is complete.
     const dropRetired = (): void => {
       for (const old of retired) old.remove();
       retired.clear();
@@ -508,29 +404,6 @@ interface PathProps {
   children?: ReactNode;
 }
 
-export function Circle({
-  center,
-  radius,
-  pathOptions,
-  eventHandlers,
-  interactive = true,
-  children,
-}: Readonly<
-  PathProps & { center: L.LatLngExpression; radius: number }
->): React.JSX.Element | null {
-  const layer = useLayer(
-    () => L.circle(center, { ...pathOptions, radius, interactive }),
-    interactive,
-  );
-  usePosition(layer, center);
-  useEffect(() => {
-    layer?.setRadius(radius);
-  }, [layer, radius]);
-  usePathStyle(layer, pathOptions);
-  useEventHandlers(layer, eventHandlers);
-  return <LayerChildren layer={layer}>{children}</LayerChildren>;
-}
-
 export function CircleMarker({
   center,
   radius = 10,
@@ -597,27 +470,6 @@ interface EditableLayerPm {
   disable: () => void;
   enable: (options?: unknown) => void;
   options?: unknown;
-}
-
-export function Polyline({
-  positions,
-  pathOptions,
-  eventHandlers,
-  interactive = true,
-  children,
-}: Readonly<
-  PathProps & { positions: L.LatLngExpression[] | L.LatLngExpression[][] }
->): React.JSX.Element | null {
-  const layer = useLayer(
-    () => L.polyline(positions, { ...pathOptions, interactive }),
-    interactive,
-  );
-  useEffect(() => {
-    layer?.setLatLngs(positions);
-  }, [layer, positions]);
-  usePathStyle(layer, pathOptions);
-  useEventHandlers(layer, eventHandlers);
-  return <LayerChildren layer={layer}>{children}</LayerChildren>;
 }
 
 export function Marker({

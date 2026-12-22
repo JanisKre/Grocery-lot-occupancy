@@ -10,16 +10,16 @@ import {
 describe("policyFilePath", () => {
   it("uses the machine-wide location of each platform", () => {
     expect(policyFilePath("darwin")).toBe(
-      "/Library/Application Support/Dealership Risk Mapping/policy.json",
+      "/Library/Application Support/Grocery Lot Occupancy/policy.json",
     );
     expect(policyFilePath("win32", { ProgramData: "D:\\ProgramData\\" })).toBe(
-      "D:\\ProgramData\\Dealership Risk Mapping\\policy.json",
+      "D:\\ProgramData\\Grocery Lot Occupancy\\policy.json",
     );
     expect(policyFilePath("win32", {})).toBe(
-      "C:\\ProgramData\\Dealership Risk Mapping\\policy.json",
+      "C:\\ProgramData\\Grocery Lot Occupancy\\policy.json",
     );
     expect(policyFilePath("linux")).toBe(
-      "/etc/dealership-risk-mapping/policy.json",
+      "/etc/grocery-lot-occupancy/policy.json",
     );
   });
 });
@@ -34,14 +34,13 @@ describe("parsePolicy", () => {
           mode: "allowed-hosts",
           allowedHosts: ["AI.Example.com", "*.corp.example"],
         },
-        agentGateway: false,
+        priceProvider: false,
         environmentKeys: false,
         geocoding: {
           nominatimUrl: "https://nominatim.corp.example/search",
           photonUrl: "http://localhost:2322/api",
           cacheDays: 7,
         },
-        openMeteo: "commercial-only",
         allowedHosts: ["tiles.corp.example"],
         proxy: { authServerAllowlist: "*.corp.example" },
       }),
@@ -57,20 +56,12 @@ describe("parsePolicy", () => {
     );
   });
 
-  it("accepts the proxy prompt switch and screening caps", () => {
-    const parsed = parsePolicy(
-      '{"proxy":{"prompt":false},"screeningRun":{"maxAiCalls":20,"maxImages":10,"maxConsecutiveFailures":2}}',
-    );
-    expect(parsed).toEqual({
+  it("accepts the proxy prompt switch and the price provider switch", () => {
+    expect(
+      parsePolicy('{"proxy":{"prompt":false},"priceProvider":false}'),
+    ).toEqual({
       ok: true,
-      policy: {
-        proxy: { prompt: false },
-        screeningRun: {
-          maxAiCalls: 20,
-          maxImages: 10,
-          maxConsecutiveFailures: 2,
-        },
-      },
+      policy: { proxy: { prompt: false }, priceProvider: false },
     });
   });
 
@@ -113,19 +104,9 @@ describe("parsePolicy", () => {
       "proxy.prompt",
     ],
     [
-      "a screening cap of zero",
-      '{"screeningRun":{"maxAiCalls":0}}',
-      "screeningRun.maxAiCalls",
-    ],
-    [
-      "a screening cap that is no whole number",
-      '{"screeningRun":{"maxImages":2.5}}',
-      "screeningRun.maxImages",
-    ],
-    [
-      "an unknown screening key",
-      '{"screeningRun":{"maxTokens":10}}',
-      "screeningRun",
+      "a price switch that is no boolean",
+      '{"priceProvider":"no"}',
+      "priceProvider",
     ],
   ])("rejects %s as a whole", (_label, text, path) => {
     const parsed = parsePolicy(text);

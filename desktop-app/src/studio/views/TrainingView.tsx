@@ -272,7 +272,7 @@ function ManualTraining({
 }): React.JSX.Element {
   const { t } = useTranslation();
   const [name, setName] = useState(
-    `dealer-obb-${new Date().toISOString().slice(5, 10).replace("-", "")}`,
+    `lot-obb-${new Date().toISOString().slice(5, 10).replace("-", "")}`,
   );
   const [model, setModel] = useState(status.baseModels[0] ?? "");
   const [epochsText, setEpochsText] = useState("60");

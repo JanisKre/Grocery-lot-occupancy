@@ -32,10 +32,8 @@ export function configureAiLog(
 /** What the record book files a request under, set by whoever asked. */
 interface AiCallContext {
   feature?: string;
-  /** Prompt template and version, e.g. `reviewPlan@1`. */
+  /** Prompt template and version, e.g. `watchlistChat@1`. */
   promptId?: string;
-  /** The location the request concerns. */
-  siteId?: string;
 }
 
 const callContext = new AsyncLocalStorage<AiCallContext>();
@@ -52,11 +50,6 @@ export function withAiFeature<T>(feature: string, fn: () => T): T {
 /** Files the AI calls made inside `fn` under a prompt template and version. */
 export function withAiPrompt<T>(promptId: string, fn: () => T): T {
   return withContext({ promptId }, fn);
-}
-
-/** Files the AI calls made inside `fn` under one location. */
-export function withAiSite<T>(siteId: string | undefined, fn: () => T): T {
-  return siteId ? withContext({ siteId }, fn) : fn();
 }
 
 export function currentAiFeature(): string {
@@ -101,7 +94,6 @@ export interface AiCallRecord {
   model: string;
   baseUrl: string;
   messages: ReadonlyArray<{ role: string; content: string }>;
-  imageCount?: number;
   startedAt: number;
   response?: string;
   error?: unknown;
@@ -109,8 +101,6 @@ export interface AiCallRecord {
   /** The model id the provider reported in its answer. */
   resolvedModel?: string;
   usage?: AiUsage;
-  /** Overrides the location of the surrounding context. */
-  siteId?: string;
   /**
    * Overrides the prompt template of the surrounding context (a stream's
    * body runs outside the context it was created in).
@@ -134,11 +124,9 @@ export function recordAiCall(call: AiCallRecord): void {
     );
     const error = errorText(call.error);
     const context = callContext.getStore() ?? {};
-    const siteId = call.siteId ?? context.siteId;
     const promptId = call.promptId ?? context.promptId;
     const promptHash = promptHashOf(call.messages);
     sink({
-      kind: "model",
       at: new Date(call.startedAt).toISOString(),
       feature: currentAiFeature().slice(0, 80),
       provider: call.provider,
@@ -149,7 +137,6 @@ export function recordAiCall(call: AiCallRecord): void {
       durationMs: Math.max(0, Date.now() - call.startedAt),
       requestChars,
       responseChars: response.length,
-      imageCount: call.imageCount ?? 0,
       ...(error ? { error } : {}),
       ...(call.resolvedModel
         ? { resolvedModel: call.resolvedModel.slice(0, 200) }
@@ -157,59 +144,8 @@ export function recordAiCall(call: AiCallRecord): void {
       ...usageFields(call.usage),
       ...(promptId ? { promptId: promptId.slice(0, 120) } : {}),
       ...(promptHash ? { promptHash } : {}),
-      ...(siteId ? { siteId: siteId.slice(0, 200) } : {}),
-      request: requestForLog(call.messages, call.imageCount ?? 0),
+      request: requestForLog(call.messages),
       response: clipForLog(response),
-    });
-  } catch (error) {
-    console.warn("Writing the AI record book failed:", error);
-  }
-}
-
-/** One tool call another agent made through the agent gateway. */
-export interface ToolCallRecord {
-  /** Route and tool, e.g. `gateway:mcp` and `get_location`. */
-  route: string;
-  tool: string;
-  /** The calling client as it names itself (MCP `clientInfo`, User-Agent). */
-  caller?: string;
-  /** Short summary of the arguments (ids and flags; never free text). */
-  argsSummary: string;
-  /** Characters of the result passed back. */
-  resultChars: number;
-  startedAt: number;
-  /** Host and port the gateway listens on. */
-  endpoint: string;
-  error?: string;
-}
-
-/**
- * Files a gateway tool call in the record book: which tool, with which
- * arguments, for whom, how much it passed on and how long it took. The
- * result itself is not stored, only its size.
- */
-export function recordToolCall(call: ToolCallRecord): void {
-  if (!sink) return;
-  try {
-    if (!enabled()) return;
-    const request = clipForLog(`${call.tool} ${call.argsSummary}`, 2_000);
-    sink({
-      kind: "tool",
-      at: new Date(call.startedAt).toISOString(),
-      feature: `${call.route}:${call.tool}`.slice(0, 80),
-      provider: "agent-gateway",
-      model: call.tool.slice(0, 200),
-      endpointHost: call.endpoint.slice(0, 255),
-      local: true,
-      status: call.error ? "error" : "ok",
-      durationMs: Math.max(0, Date.now() - call.startedAt),
-      requestChars: request.length,
-      responseChars: Math.max(0, Math.round(call.resultChars)),
-      imageCount: 0,
-      ...(call.error ? { error: call.error.slice(0, 500) } : {}),
-      ...(call.caller ? { resolvedModel: call.caller.slice(0, 200) } : {}),
-      request,
-      response: "",
     });
   } catch (error) {
     console.warn("Writing the AI record book failed:", error);

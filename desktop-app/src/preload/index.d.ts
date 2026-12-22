@@ -1,8 +1,8 @@
-import type { DrmApi } from "./index";
+import type { GloApi } from "./index";
 
 declare global {
   interface Window {
-    api: DrmApi;
+    api: GloApi;
   }
 }
 

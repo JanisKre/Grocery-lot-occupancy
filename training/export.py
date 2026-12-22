@@ -1,27 +1,25 @@
 """Export the trained model to ONNX and write the app's model manifest.
 
-    python export.py                 # runs/dealer-obb/weights/best.pt → export/
+    python export.py                 # runs/lot-obb/weights/best.pt → export/
     python export.py --install       # …and copy into the app's userData/models
 
-The manifest (`dealer_vehicles.json`) tells the app how to decode the output
+The manifest (`lot_vehicles.json`) tells the app how to decode the output
 and at which resolution to feed imagery; schema in
 desktop-app/src/shared/model-manifest.ts. The output layout is read from the
 exported graph itself, so raw and NMS-free (end2end) exports both work.
 
 Provenance: the manifest's `trainingData` comes from the run's passport
 (passport.py), i.e. from everything the weights inherited through their start
-weights — a fine-tune of a model trained with DLR 3K lists DLR 3K. A run without
-a passport is exported with "Unknown ancestry (no passport)" next to what its
-dataset folder holds; `--training-data` overrides both. The passport is copied
-next to the ONNX (`dealer_vehicles.passport.json`). `--out-dir` writes somewhere
-other than export/ (release_candidate.py uses one folder per candidate).
+weights. A run without a passport is exported with "Unknown ancestry (no passport)";
+`--training-data` overrides both. The passport is copied next to the ONNX
+(`lot_vehicles.passport.json`). `--out-dir` writes somewhere other than export/
+(release_candidate.py uses one folder per candidate).
 """
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
-import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -30,35 +28,14 @@ import onnxruntime as ort
 from ultralytics import YOLO
 
 import passport
-from common import APP_MODELS_DIR, DATA, EXPORT, RUNS, TARGET_GSD_M
+from common import APP_MODELS_DIR, EXPORT, RUNS, TARGET_GSD_M, sha256_file
 
-NAME = "dealer_vehicles"
+NAME = "lot_vehicles"
 # Model class name → the app's vehicle class
 APP_CLASS = {"vehicle": "car", "car": "car", "large_vehicle": "truck"}
 # Added to the user's base confidence threshold, per model class name
 CLASS_OFFSETS = {"large_vehicle": 0.05}
 DEFAULT_INSTALL_DIR = APP_MODELS_DIR
-
-
-def sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-
-def dataset_training_data() -> list[str]:
-    """Sources in the dataset folder now — only a fallback for runs without a passport."""
-    train = sorted((DATA / "dataset" / "images" / "train").glob("*.jpg"))
-    if not train:
-        raise SystemExit("no data/dataset/images/train — run make_dataset.py, or pass --training-data")
-    sources = []
-    if any(not p.name.startswith("DLR-") for p in train):
-        sources.append("Dealership orthophoto tiles (state DOPs)")
-    if any(p.name.startswith("DLR-") for p in train):
-        sources.append("DLR 3K Munich Vehicle")
-    return sources
 
 
 def run_of(weights: Path) -> str | None:
@@ -74,7 +51,7 @@ def training_data(weights: Path) -> tuple[list[str], Path | None]:
     if run and passport.load(run):
         return passport.manifest_training_data(passport.lineage(run)), passport.path_of(run)
     print("warning: no passport for these weights — their ancestry is unknown (passport.py backfill)")
-    return ["Unknown ancestry (no passport)", *dataset_training_data()], None
+    return passport.manifest_training_data(["unknown-ancestry"]), None
 
 
 def output_format(onnx_path: Path, task: str, nc: int) -> str:
@@ -89,9 +66,9 @@ def output_format(onnx_path: Path, task: str, nc: int) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--weights", default=str(RUNS / "dealer-obb" / "weights" / "best.pt"))
+    ap.add_argument("--weights", default=str(RUNS / "lot-obb" / "weights" / "best.pt"))
     ap.add_argument("--version", default=dt.date.today().isoformat())
-    ap.add_argument("--training-data", nargs="*", default=None, help="provenance for the manifest (default: read from data/dataset)")
+    ap.add_argument("--training-data", nargs="*", default=None, help="provenance for the manifest (default: from the run's passport)")
     ap.add_argument(
         "--default-conf",
         type=float,
@@ -129,11 +106,11 @@ def main() -> None:
         "classes": {str(i): n for i, n in names.items()},
         "vehicleClasses": {str(i): APP_CLASS[n] for i, n in names.items() if n in APP_CLASS},
         "classOffsets": {str(i): CLASS_OFFSETS[n] for i, n in names.items() if n in CLASS_OFFSETS},
-        "sha256": sha256(onnx_path),
+        "sha256": sha256_file(onnx_path),
         "trainingData": args.training_data if args.training_data is not None else lineage_data,
         "license": "AGPL-3.0 (Ultralytics); training data licences apply",
         "limitations": [
-            "Fine-tuned on a limited set of German dealership sites; validate on new regions before relying on counts",
+            "Fine-tuned on a limited set of US retail stores in the states with aerial images of 0.35 m per pixel or better; check the counts before relying on them elsewhere or on satellite images",
         ],
     }
     if args.default_conf is not None:

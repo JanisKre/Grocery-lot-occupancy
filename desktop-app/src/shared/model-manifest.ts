@@ -39,9 +39,8 @@ export const VehicleModelManifestSchema = z.object({
     .record(ClassIndexKey, z.number().min(-0.5).max(0.5))
     .default({}),
   /**
-   * Base confidence the model's counts were calibrated at on held-out sites.
-   * Used while the user's detection-confidence parameter is still the global
-   * default; a value the user chose always wins. Absent: the global default.
+   * Confidence the model's counts were calibrated at on held-out sites: the
+   * fixed threshold of every quarterly figure. Absent: the app's default.
    */
   defaultConfidence: z.number().min(0.05).max(0.95).optional(),
   sha256: z
@@ -55,49 +54,11 @@ export const VehicleModelManifestSchema = z.object({
 export type VehicleModelManifest = z.infer<typeof VehicleModelManifestSchema>;
 
 /**
- * Built-in description of the original VisDrone-trained model, used when no
- * sidecar manifest exists. VisDrone is low-altitude, often oblique drone
- * footage — not nadir orthophotos — which is a known accuracy limit.
- */
-export const LEGACY_VISDRONE_MANIFEST: VehicleModelManifest = {
-  schemaVersion: 1,
-  name: "yolov26s_aerial_vehicles",
-  version: "visdrone-2026-09-11",
-  task: "detect",
-  outputFormat: "raw",
-  imgsz: 640,
-  gsdM: 0.1,
-  classes: {
-    "0": "pedestrian",
-    "1": "people",
-    "2": "bicycle",
-    "3": "car",
-    "4": "van",
-    "5": "truck",
-    "6": "tricycle",
-    "7": "awning-tricycle",
-    "8": "bus",
-    "9": "motor",
-    "10": "others",
-  },
-  vehicleClasses: { "3": "car", "4": "van", "5": "truck", "8": "bus" },
-  // Large vehicles score high; requiring a bit more keeps building edges
-  // and containers from being counted as trucks.
-  classOffsets: { "3": 0, "4": 0.02, "5": 0.13, "8": 0.06 },
-  trainingData: ["VisDrone2019-DET (low-altitude, partly oblique drone video)"],
-  license: "AGPL-3.0 (Ultralytics)",
-  limitations: [
-    "Model trained on drone video, not nadir orthophotos; dense parking rows may be under-counted",
-  ],
-};
-
-/**
- * Evidence limitation on every count made with a model that is not the
+ * Limitation of every count made with a model that is not the
  * release model pinned in the app (@shared/model-release), typically one
  * the training studio installed (`training/export.py --install`). The file
  * matches the checksum in its own manifest, but no one except its maker
- * checked the model. The renderer shows it as "Eigenes Modell, nicht
- * geprüft".
+ * checked the model.
  */
 export const CUSTOM_MODEL_LIMITATION =
   "Custom vehicle model, not the app's release model; not verified";

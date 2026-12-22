@@ -43,11 +43,11 @@ function CommandDialog({
 
   return (
     <Dialog {...props}>
-      <DialogContent className="overflow-hidden p-0">
+      <DialogContent className="overflow-hidden p-0" showCloseButton={false}>
         <DialogHeader className="sr-only">
           <DialogTitle>{title ?? t("command.title")}</DialogTitle>
           <DialogDescription>
-            {description ?? t("command.description")}
+            {description ?? t("command.placeholder")}
           </DialogDescription>
         </DialogHeader>
         <Command
@@ -127,19 +127,6 @@ function CommandGroup({
   );
 }
 
-function CommandSeparator({
-  className,
-  ...props
-}: React.ComponentProps<typeof CommandPrimitive.Separator>): React.JSX.Element {
-  return (
-    <CommandPrimitive.Separator
-      data-slot="command-separator"
-      className={cn("bg-border -mx-1 h-px", className)}
-      {...props}
-    />
-  );
-}
-
 function CommandItem({
   className,
   ...props
@@ -180,6 +167,5 @@ export {
   CommandInput,
   CommandItem,
   CommandList,
-  CommandSeparator,
   CommandShortcut,
 };

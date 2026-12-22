@@ -7,16 +7,15 @@
  * re-exports all of them so `import … from "…/shared/types"` keeps working.
  * Add new types to the matching domain module, not here.
  */
-export * from "./types/evidence";
-export * from "./types/dealership";
-export * from "./types/boundary";
-export * from "./types/osm";
-export * from "./types/detection";
-export * from "./types/risk";
-export * from "./types/analysis";
-export * from "./types/risk-parameters";
-export * from "./types/session";
-export * from "./types/settings";
-export * from "./types/portfolio-metrics";
+export * from "./types/geometry";
+export * from "./types/store";
 export * from "./types/import-report";
+export * from "./types/catalogue";
+export * from "./types/detection";
+export * from "./types/jobs";
+export * from "./types/occupancy";
+export * from "./types/prices";
+export * from "./types/analysis";
+export * from "./types/exports";
+export * from "./types/settings";
 export * from "./types/chat";

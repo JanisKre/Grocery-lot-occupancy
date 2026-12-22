@@ -1,14 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AI_BLOCKED_BY_POLICY } from "@shared/policy";
 import {
-  agentGatewayAllowed,
   applyProxyPolicy,
   assertAiEndpointAllowed,
   environmentKeysAllowed,
   getPolicyStatus,
   loadPolicy,
   nominatimSearchUrl,
-  openMeteoPolicy,
+  priceProviderAllowed,
   setPolicyForTests,
   untrustedOwnership,
   updateChecksPolicy,
@@ -27,7 +26,7 @@ afterEach(() => {
 });
 
 describe("loadPolicy", () => {
-  it("treats a missing file as no policy (current behaviour)", () => {
+  it("treats a missing file as no policy", () => {
     const status = loadPolicy("/nowhere/policy.json", enoent);
     expect(status).toEqual({
       state: "none",
@@ -35,16 +34,15 @@ describe("loadPolicy", () => {
       policy: {},
     });
     expect(updateChecksPolicy()).toBeUndefined();
-    expect(agentGatewayAllowed()).toBe(true);
+    expect(priceProviderAllowed()).toBe(true);
     expect(environmentKeysAllowed()).toBe(true);
-    expect(openMeteoPolicy()).toBe("allowed");
   });
 
   it("ignores an invalid file as a whole and logs why", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const status = loadPolicy(
       "/etc/x/policy.json",
-      () => '{"updateChecks": false, "agentGatway": false}',
+      () => '{"updateChecks": false, "priceProvder": false}',
       ROOT_OWNED,
     );
     expect(status.state).toBe("invalid");
@@ -71,15 +69,14 @@ describe("loadPolicy", () => {
     const status = loadPolicy(
       "C:\\ProgramData\\x\\policy.json",
       () =>
-        '\uFEFF{"updateChecks": false, "agentGateway": false, "environmentKeys": false, "openMeteo": "off"}',
+        '\uFEFF{"updateChecks": false, "priceProvider": false, "environmentKeys": false}',
       ROOT_OWNED,
     );
     expect(status.state).toBe("active");
     expect(getPolicyStatus()).toBe(status);
     expect(updateChecksPolicy()).toBe(false);
-    expect(agentGatewayAllowed()).toBe(false);
+    expect(priceProviderAllowed()).toBe(false);
     expect(environmentKeysAllowed()).toBe(false);
-    expect(openMeteoPolicy()).toBe("off");
   });
 });
 

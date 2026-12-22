@@ -34,7 +34,7 @@ const FITS_16_GB_BYTES = 10 * 1024 ** 3;
 
 /**
  * Repositories whose name says the model's safety training was removed.
- * Hidden by default in a business app; one checkbox shows them.
+ * Hidden by default; one checkbox shows them.
  */
 const UNFILTERED_NAME =
   /uncensor|abliterat|obliterat|heretic|hellfire|nsfw|unfilter|jailbr[eo]a?k|lewd|erotic/iu;
@@ -92,7 +92,12 @@ export function HuggingFaceModelBrowser({
     setSearching(true);
     setSearchError(null);
     try {
-      setResults(await window.api.searchHfModels(query.trim(), nextSort));
+      setResults(
+        await window.api.searchHfModels({
+          query: query.trim(),
+          sort: nextSort,
+        }),
+      );
     } catch (err) {
       setSearchError(errorReason(err));
     } finally {
@@ -109,7 +114,7 @@ export function HuggingFaceModelBrowser({
     setFilesError(null);
     if (files[repoId]) return;
     try {
-      const info = await window.api.hfModelFiles(repoId);
+      const info = await window.api.hfModelFiles({ repoId });
       setFiles((prev) => ({ ...prev, [repoId]: info }));
     } catch (err) {
       setFilesError(errorReason(err));
@@ -151,7 +156,7 @@ export function HuggingFaceModelBrowser({
 
   return (
     <Disclosure
-      title={t("settings.hf.title")}
+      title={t("hf.title")}
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
@@ -160,9 +165,7 @@ export function HuggingFaceModelBrowser({
     >
       <div className="space-y-3">
         <p className="text-xs text-muted-foreground">
-          {t(
-            canInstall ? "settings.hf.description" : "settings.hf.otherRuntime",
-          )}
+          {t(canInstall ? "hf.description" : "hf.otherRuntime")}
         </p>
 
         <form
@@ -176,12 +179,12 @@ export function HuggingFaceModelBrowser({
             className="min-w-0 flex-1"
             value={query}
             maxLength={100}
-            placeholder={t("settings.hf.searchPlaceholder")}
+            placeholder={t("hf.searchPlaceholder")}
             onChange={(e) => setQuery(e.target.value)}
           />
           <Button type="submit" variant="outline" disabled={searching}>
             {searching ? <Loader2 className="animate-spin" /> : <Search />}
-            {t("settings.hf.search")}
+            {t("hf.search")}
           </Button>
         </form>
 
@@ -196,17 +199,13 @@ export function HuggingFaceModelBrowser({
           }}
         >
           {(["trending", "downloads", "likes"] as const).map((s) => (
-            // flex-none: in a narrow card the items shrank below their
-            // label and the text touched the borders (HF-01).
             <ToggleGroupItem key={s} value={s} className="flex-none px-3">
-              {t(`settings.hf.sort.${s}`)}
+              {t(`hf.sort.${s}`)}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
 
-        <p className="text-xs text-muted-foreground">
-          {t("settings.hf.fitHint")}
-        </p>
+        <p className="text-xs text-muted-foreground">{t("hf.fitHint")}</p>
 
         {pull && (
           <PullStatus
@@ -218,14 +217,12 @@ export function HuggingFaceModelBrowser({
 
         {searchError && (
           <p className="text-sm text-destructive">
-            {t("settings.hf.searchFailed", { error: searchError })}
+            {t("hf.searchFailed", { error: searchError })}
           </p>
         )}
 
         {shown?.length === 0 && (
-          <p className="text-xs text-muted-foreground">
-            {t("settings.hf.noResults")}
-          </p>
+          <p className="text-xs text-muted-foreground">{t("hf.noResults")}</p>
         )}
 
         {shown && shown.length > 0 && (
@@ -237,9 +234,7 @@ export function HuggingFaceModelBrowser({
                   summary={
                     <span className="flex items-center gap-2">
                       {isUnfilteredModel(m.id) && (
-                        <Badge variant="outline">
-                          {t("settings.hf.unfiltered")}
-                        </Badge>
+                        <Badge variant="outline">{t("hf.unfiltered")}</Badge>
                       )}
                       <span className="flex items-center gap-0.5">
                         <Download className="size-3.5" />
@@ -273,7 +268,7 @@ export function HuggingFaceModelBrowser({
               checked={showUnfiltered}
               onCheckedChange={(v) => setShowUnfiltered(v === true)}
             />
-            {t("settings.hf.showUnfiltered", { count: hidden })}
+            {t("hf.showUnfiltered", { count: hidden })}
           </label>
         )}
       </div>
@@ -296,7 +291,7 @@ function RepoFiles({
   if (error) {
     return (
       <p className="p-3 text-sm text-destructive">
-        {t("settings.hf.filesFailed", { error })}
+        {t("hf.filesFailed", { error })}
       </p>
     );
   }
@@ -312,14 +307,14 @@ function RepoFiles({
       <div className="flex flex-wrap gap-1.5 text-xs text-muted-foreground">
         {info.parameters != null && (
           <Badge variant="outline">
-            {t("settings.hf.parameters", {
+            {t("hf.parameters", {
               value: formatCount(info.parameters),
             })}
           </Badge>
         )}
         {info.contextLength != null && (
           <Badge variant="outline">
-            {t("settings.hf.context", {
+            {t("hf.context", {
               value: formatCount(info.contextLength),
             })}
           </Badge>
@@ -327,14 +322,12 @@ function RepoFiles({
         {info.gated && (
           <Badge variant="outline" className="gap-1">
             <Lock className="size-3.5" />
-            {t("settings.hf.gated")}
+            {t("hf.gated")}
           </Badge>
         )}
       </div>
       {info.quants.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
-          {t("settings.hf.noQuants")}
-        </p>
+        <p className="text-xs text-muted-foreground">{t("hf.noQuants")}</p>
       ) : (
         <ul className="space-y-1">
           {info.quants.map((q) => (
@@ -351,12 +344,10 @@ function RepoFiles({
                 {formatBytes(q.sizeBytes)}
               </span>
               {q.tag === RECOMMENDED_QUANT && (
-                <Badge variant="secondary">
-                  {t("settings.hf.recommended")}
-                </Badge>
+                <Badge variant="secondary">{t("hf.recommended")}</Badge>
               )}
               {q.sizeBytes != null && q.sizeBytes > FITS_16_GB_BYTES && (
-                <Badge variant="outline">{t("settings.hf.tooLarge16")}</Badge>
+                <Badge variant="outline">{t("hf.tooLarge16")}</Badge>
               )}
               <Button
                 size="xs"
@@ -365,7 +356,7 @@ function RepoFiles({
                 disabled={!canInstall}
                 onClick={() => onInstall(q.tag)}
               >
-                {t("settings.hf.install")}
+                {t("hf.install")}
               </Button>
             </li>
           ))}
@@ -391,15 +382,15 @@ function PullStatus({
         <div className="flex items-start justify-between gap-2">
           <p className="text-sm text-destructive">
             {pull.unreachable
-              ? t("settings.hf.ollamaUnreachable")
-              : t("settings.hf.pullFailed", {
+              ? t("hf.ollamaUnreachable")
+              : t("hf.pullFailed", {
                   error: errorReason(pull.message),
                 })}
           </p>
           <HintButton
             variant="ghost"
             size="icon-xs"
-            aria-label={t("ui.dismiss")}
+            aria-label={t("common.close")}
             onClick={onDismiss}
           >
             <X />
@@ -434,7 +425,7 @@ function PullStatus({
       </div>
       <Progress value={percent ?? 0} />
       <p className="text-muted-foreground">
-        {chunk?.status || t("settings.hf.starting")}
+        {chunk?.status || t("hf.starting")}
         {chunk?.totalBytes
           ? ` · ${formatBytes(chunk.completedBytes ?? 0)} / ${formatBytes(chunk.totalBytes)}`
           : ""}

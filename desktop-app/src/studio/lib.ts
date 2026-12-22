@@ -72,7 +72,7 @@ export function showError(e: unknown): void {
 export function currentRun(status: Status): string {
   const last = status.rounds[status.rounds.length - 1];
   if (last && status.weights.includes(last.run)) return last.run;
-  if (status.weights.includes("dealer-obb")) return "dealer-obb";
+  if (status.weights.includes("lot-obb")) return "lot-obb";
   return status.weights[status.weights.length - 1] ?? "";
 }
 
@@ -103,7 +103,7 @@ export function bestThreshold(e: Evaluation): Threshold {
 /**
  * Default threshold for the manifest: the smallest |bias| in the flat optimum,
  * i.e. among thresholds within ¾ vehicle of the best MAE
- * (docs/detection-benchmark.md, "Model default threshold"; 0.45 for the shipped model).
+ * (docs/detection-benchmark.md, "What was measured"; 0.30 for the release model).
  */
 export function suggestedThreshold(e: Evaluation): Threshold {
   const best = bestThreshold(e).mae;
@@ -141,7 +141,7 @@ export function suggestionSource(
  * or null once labelling can start. Shared by the overview and the Labeln tab.
  */
 export type SetupStep =
-  | { kind: "dealers"; title: string; text: string; label: string }
+  | { kind: "sites"; title: string; text: string; label: string }
   | {
       kind: "job";
       title: string;
@@ -157,10 +157,10 @@ export function setupStep(status: Status): SetupStep | null {
   if (status.sites.tiles === 0) {
     if (status.sites.sites === 0)
       return {
-        kind: "dealers",
-        title: t("setup.dealersTitle"),
-        text: t("setup.dealersText"),
-        label: t("setup.dealersLabel"),
+        kind: "sites",
+        title: t("setup.sitesTitle"),
+        text: t("setup.sitesText"),
+        label: t("setup.sitesLabel"),
       };
     return {
       kind: "job",

@@ -1,21 +1,20 @@
 import { cn } from "@renderer/lib/utils";
 
 /**
- * App icon: hail above a car's roof line on the dark tile. Same drawing as
- * resources/icon.svg, which is the source of the Dock and installer icons.
+ * The app's logo: three parking bays from above whose cars rise like bars.
+ * The same drawing as resources/icon.svg, the source of the Dock and
+ * installer icons.
  */
 export function AppLogo({
   className,
-}: {
-  className?: string;
-}): React.JSX.Element {
+}: Readonly<{ className?: string }>): React.JSX.Element {
   return (
     <svg
       aria-hidden
       viewBox="0 0 64 64"
       className={cn("size-8 shrink-0", className)}
     >
-      <rect width="64" height="64" rx="14.375" fill="#0c1723" />
+      <rect width="64" height="64" rx="14.375" fill="#171e21" />
       <rect
         x="0.5"
         y="0.5"
@@ -24,32 +23,24 @@ export function AppLogo({
         rx="13.875"
         fill="none"
         stroke="#ffffff"
-        strokeOpacity="0.1"
+        strokeOpacity="0.12"
       />
-      <g
-        fill="none"
-        stroke="#3186e9"
-        strokeOpacity="0.5"
-        strokeWidth="6"
-        strokeLinecap="round"
-      >
-        <path d="M16 18 26 33" />
-        <path d="M27 11 43 35" />
-        <path d="M42 14 50 26" />
-      </g>
       <g fill="#ffffff">
-        <circle cx="26" cy="33" r="4.5" />
-        <circle cx="43" cy="35" r="4.5" />
-        <circle cx="50" cy="26" r="4.5" />
+        <rect x="7.3" y="11" width="2.4" height="42" rx="1.2" />
+        <rect x="22.6" y="11" width="2.4" height="42" rx="1.2" />
+        <rect x="37.9" y="11" width="2.4" height="42" rx="1.2" />
+        <rect x="53.2" y="11" width="2.4" height="42" rx="1.2" />
       </g>
-      <path
-        d="M9 54h6l8-9h14l6 9h12"
-        fill="none"
-        stroke="#3186e9"
-        strokeWidth="4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <g fill="#37c2bb">
+        <rect x="11.6" y="37" width="9.1" height="16" rx="3" />
+        <rect x="26.9" y="26" width="9.1" height="27" rx="3" />
+        <rect x="42.2" y="13" width="9.1" height="40" rx="3" />
+      </g>
+      <g fill="#171e21" fillOpacity="0.7">
+        <rect x="13" y="40.6" width="6.3" height="3.6" rx="1" />
+        <rect x="28.3" y="30" width="6.3" height="4" rx="1" />
+        <rect x="43.6" y="17.4" width="6.3" height="4.4" rx="1" />
+      </g>
     </svg>
   );
 }

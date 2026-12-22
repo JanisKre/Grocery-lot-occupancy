@@ -3,7 +3,7 @@ import type { AiLogDetail } from "@shared/ai-log";
 import type { Settings } from "@shared/types";
 
 const mocks = vi.hoisted(() => ({
-  settings: { language: "en" } as Settings,
+  settings: { language: "en", imageryProvider: "esri" } as Settings,
   apiKey: null as string | null,
 }));
 
@@ -17,17 +17,12 @@ vi.mock("../core/policy.service", () => ({
 }));
 
 import {
-  JSON_TEMPERATURE,
-  captureAiModel,
-  chatComplete,
   chatCompleteStream,
+  LLM_TRUNCATED,
+  REASONING_HEADROOM_TOKENS,
+  REASONING_RETRY_TOKENS,
 } from "./llm-client";
-import {
-  configureAiLog,
-  withAiFeature,
-  withAiPrompt,
-  withAiSite,
-} from "./ai-log.service";
+import { configureAiLog } from "./ai-log.service";
 
 const fetchMock = vi.fn<typeof fetch>();
 let logged: Array<Omit<AiLogDetail, "id">> = [];
@@ -78,120 +73,43 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("OpenAI-compatible requests", () => {
-  beforeEach(() => {
-    mocks.settings = {
-      language: "en",
-      llm: { provider: "openai", model: "gpt-alias" },
-    };
-  });
+const QUESTION = [{ role: "user" as const, content: "q" }];
+const TEXT = sse([{ choices: [{ delta: { content: "ok" } }] }, "[DONE]"]);
 
-  it("files tokens, the reported model, prompt and location", async () => {
-    fetchMock.mockResolvedValueOnce(
-      json({
-        model: "gpt-alias-2026-10-01",
-        choices: [{ message: { content: "{}" }, finish_reason: "stop" }],
-        usage: {
-          prompt_tokens: 1500,
-          completion_tokens: 40,
-          prompt_tokens_details: { cached_tokens: 1024 },
-        },
-      }),
-    );
-    const { result, model } = await captureAiModel(() =>
-      withAiFeature("llm:evidenceMemo", () =>
-        withAiSite("site-1", () =>
-          withAiPrompt("evidenceMemo@1", () =>
-            chatComplete(
-              [
-                { role: "system", content: "rules" },
-                { role: "user", content: "facts" },
-              ],
-              100,
-            ),
-          ),
-        ),
-      ),
-    );
-    expect(result).toBe("{}");
-    expect(model).toBe("gpt-alias-2026-10-01");
-    expect(logged).toHaveLength(1);
-    expect(logged[0]).toMatchObject({
-      kind: "model",
-      feature: "llm:evidenceMemo",
-      model: "gpt-alias",
-      resolvedModel: "gpt-alias-2026-10-01",
-      inputTokens: 1500,
-      outputTokens: 40,
-      cachedInputTokens: 1024,
-      promptId: "evidenceMemo@1",
-      siteId: "site-1",
-      status: "ok",
-    });
-    expect(logged[0].promptHash).toMatch(/^[0-9a-f]{16}$/);
-  });
+function use(
+  provider: NonNullable<Settings["llm"]>["provider"],
+  model: string,
+  baseUrl?: string,
+): void {
+  mocks.settings = {
+    language: "en",
+    imageryProvider: "esri",
+    llm: { provider, model, ...(baseUrl ? { baseUrl } : {}) },
+  };
+}
 
-  it("sends no temperature to OpenAI's own API (reasoning models refuse it)", async () => {
-    fetchMock.mockResolvedValueOnce(
-      json({ choices: [{ message: { content: "x" } }] }),
-    );
-    await chatComplete([{ role: "user", content: "q" }], 10, [], {
-      temperature: JSON_TEMPERATURE,
-    });
-    expect(sentBody()).not.toHaveProperty("temperature");
-  });
-
-  it("never sends app-side message fields to the provider", async () => {
-    fetchMock.mockResolvedValueOnce(
-      json({ choices: [{ message: { content: "x" } }] }),
-    );
-    await chatComplete(
-      [
-        { role: "user", content: "q" },
-        { role: "assistant", content: "a", source: "app", model: "m" },
-        { role: "user", content: "q2" },
-      ],
-      10,
-    );
-    expect(sentBody().messages).toEqual([
-      { role: "user", content: "q" },
-      { role: "assistant", content: "a" },
-      { role: "user", content: "q2" },
-    ]);
-  });
+describe("OpenAI", () => {
+  beforeEach(() => use("openai", "gpt-alias"));
 
   it("asks once more after 429 and 503, and not a third time", async () => {
     vi.useFakeTimers();
     fetchMock
       .mockResolvedValueOnce(json({ error: "busy" }, 429))
       .mockResolvedValueOnce(json({ error: "busy" }, 503));
-    const done = chatComplete([{ role: "user", content: "q" }], 10).catch(
+    const done = drain(chatCompleteStream(QUESTION)).catch(
       (error: unknown) => error,
     );
     await vi.runAllTimersAsync();
-    const error = await done;
-    expect(error).toBeInstanceOf(Error);
-    expect((error as Error).message).toMatch(/^LLM 503/);
+    expect((await done) as Error).toMatchObject({
+      message: expect.stringMatching(/^LLM 503/) as string,
+    });
     expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
-  it("succeeds on the repeat after a 429", async () => {
-    vi.useFakeTimers();
-    fetchMock
-      .mockResolvedValueOnce(json({ error: "busy" }, 429))
-      .mockResolvedValueOnce(
-        json({ choices: [{ message: { content: "ok" } }] }),
-      );
-    const done = chatComplete([{ role: "user", content: "q" }], 10);
-    await vi.runAllTimersAsync();
-    await expect(done).resolves.toBe("ok");
   });
 
   it("passes the abort signal on and files the request as aborted", async () => {
     const controller = new AbortController();
     let seen: AbortSignal | null | undefined;
     fetchMock.mockImplementationOnce((_url, init) => {
-      // The HTTP layer combines the caller's signal with its timeout.
       seen = init?.signal;
       controller.abort();
       return Promise.reject(
@@ -199,13 +117,33 @@ describe("OpenAI-compatible requests", () => {
       );
     });
     await expect(
-      chatComplete([{ role: "user", content: "q" }], 10, [], {
-        signal: controller.signal,
-      }),
+      drain(chatCompleteStream(QUESTION, controller.signal)),
     ).rejects.toThrow();
     expect(seen?.aborted).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(logged[0].status).toBe("aborted");
+  });
+
+  it("sends the limit under the name OpenAI takes, with room to reason", async () => {
+    fetchMock.mockResolvedValueOnce(TEXT.clone());
+    await drain(chatCompleteStream(QUESTION, undefined, 50));
+    expect(sentBody().max_completion_tokens).toBe(
+      50 + REASONING_HEADROOM_TOKENS,
+    );
+    expect(sentBody()).not.toHaveProperty("max_tokens");
+    expect(sentBody()).not.toHaveProperty("temperature");
+  });
+
+  it("ends an answer with an error when the stream reports one", async () => {
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        { choices: [{ delta: { content: "Dr" } }] },
+        { error: { message: "rate limited" } },
+      ]),
+    );
+    await expect(drain(chatCompleteStream(QUESTION))).rejects.toThrow(
+      /rate limited/,
+    );
   });
 
   it("reads usage and model from a stream and returns the model", async () => {
@@ -225,7 +163,7 @@ describe("OpenAI-compatible requests", () => {
     );
     const result = await drain(
       chatCompleteStream([{ role: "user", content: "q" }], undefined, 50, {
-        promptId: "portfolioChat@2",
+        promptId: "watchlistChat@1",
       }),
     );
     expect(result).toEqual({ text: "Hey", model: "gpt-alias-2026-10-01" });
@@ -234,136 +172,91 @@ describe("OpenAI-compatible requests", () => {
       inputTokens: 300,
       outputTokens: 2,
       resolvedModel: "gpt-alias-2026-10-01",
-      promptId: "portfolioChat@2",
-    });
-  });
-
-  it("files a stream under the location it was started for", async () => {
-    fetchMock.mockResolvedValueOnce(
-      sse([{ choices: [{ delta: { content: "Ok" } }] }, "[DONE]"]),
-    );
-    await drain(
-      chatCompleteStream([{ role: "user", content: "q" }], undefined, 50, {
-        promptId: "explain/challenge@1",
-        siteId: "site-7",
-      }),
-    );
-    expect(logged[0]).toMatchObject({
-      promptId: "explain/challenge@1",
-      siteId: "site-7",
+      promptId: "watchlistChat@1",
     });
   });
 });
 
 describe("local and custom servers", () => {
-  it("get the low temperature of a JSON answer", async () => {
-    mocks.settings = {
-      language: "en",
-      llm: { provider: "local", model: "qwen3:1.7b" },
-    };
-    fetchMock.mockResolvedValueOnce(
-      json({ choices: [{ message: { content: "{}" } }] }),
-    );
-    await chatComplete([{ role: "user", content: "q" }], 10, [], {
-      temperature: JSON_TEMPERATURE,
-    });
-    expect(sentBody().temperature).toBe(JSON_TEMPERATURE);
+  it("get the exact limit as max_tokens", async () => {
+    use("custom", "m", "https://llm.example/v1");
+    fetchMock.mockResolvedValueOnce(TEXT.clone());
+    await drain(chatCompleteStream(QUESTION, undefined, 50));
+    expect(sentBody().max_tokens).toBe(50);
   });
 
   it("fall back to the configured model when none is reported", async () => {
-    mocks.settings = {
-      language: "en",
-      llm: { provider: "local", model: "qwen3:1.7b" },
-    };
-    fetchMock.mockResolvedValueOnce(sse(["[DONE]"]));
-    fetchMock.mockResolvedValueOnce(
-      sse([{ choices: [{ delta: { content: "a" } }] }, "[DONE]"]),
-    );
-    // First stream: nothing reported, nothing written.
-    await drain(chatCompleteStream([{ role: "user", content: "q" }])).catch(
-      () => undefined,
-    );
-    const second = await drain(
-      chatCompleteStream([{ role: "user", content: "q" }]),
-    );
-    expect(second.model).toBe("qwen3:1.7b");
+    use("local", "qwen3:1.7b");
+    fetchMock.mockResolvedValueOnce(TEXT.clone());
+    const { model } = await drain(chatCompleteStream(QUESTION));
+    expect(model).toBe("qwen3:1.7b");
     expect(logged.at(-1)).not.toHaveProperty("resolvedModel");
   });
 });
 
 describe("Claude", () => {
-  beforeEach(() => {
-    mocks.settings = {
-      language: "en",
-      llm: { provider: "claude", model: "claude-alias" },
-    };
+  const cutOff = [
+    { type: "content_block_start", content_block: { type: "thinking" } },
+    { type: "message_delta", delta: { stop_reason: "max_tokens" } },
+  ];
+  const written = [
+    { type: "content_block_delta", delta: { text: "Three." } },
+    { type: "message_delta", delta: { stop_reason: "end_turn" } },
+  ];
+  beforeEach(() => use("claude", "claude-alias"));
+
+  it("asks again with more room when cut off before the first character", async () => {
+    fetchMock
+      .mockResolvedValueOnce(sse(cutOff))
+      .mockResolvedValueOnce(sse(written));
+    const { text } = await drain(chatCompleteStream(QUESTION, undefined, 100));
+    expect(text).toBe("Three.");
+    expect(sentBody(0).max_tokens).toBe(100 + REASONING_HEADROOM_TOKENS);
+    expect(sentBody(1).max_tokens).toBe(
+      100 + REASONING_HEADROOM_TOKENS + REASONING_RETRY_TOKENS,
+    );
   });
 
-  it("caches the stable start of the system prompt and sends no temperature", async () => {
-    fetchMock.mockResolvedValueOnce(
-      json({
-        model: "claude-alias-snapshot",
-        content: [{ type: "text", text: "ok" }],
-        stop_reason: "end_turn",
-        usage: {
-          input_tokens: 20,
-          output_tokens: 3,
-          cache_creation_input_tokens: 0,
-          cache_read_input_tokens: 4000,
-        },
-      }),
-    );
-    await chatComplete(
-      [
-        { role: "system", content: "RULES+DATA|lookups" },
-        { role: "user", content: "q" },
-      ],
-      100,
-      [],
-      { cachePrefixChars: "RULES+DATA".length, temperature: 0.1 },
-    );
-    const body = sentBody();
-    expect(body.system).toEqual([
-      {
-        type: "text",
-        text: "RULES+DATA",
-        cache_control: { type: "ephemeral" },
-      },
-      { type: "text", text: "|lookups" },
-    ]);
-    expect(body).not.toHaveProperty("temperature");
-    expect(logged[0]).toMatchObject({
-      resolvedModel: "claude-alias-snapshot",
-      // Uncached rest + cache reads (+ cache writes) = the whole input.
-      inputTokens: 4020,
-      cachedInputTokens: 4000,
-      outputTokens: 3,
-    });
+  it("ends with an error when it is cut off twice without text", async () => {
+    fetchMock.mockImplementation(async () => sse(cutOff));
+    await expect(
+      drain(chatCompleteStream(QUESTION, undefined, 100)),
+    ).rejects.toThrow(LLM_TRUNCATED);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("keeps a plain system string without a stable prefix", async () => {
+  it("reports a refusal and an overloaded server instead of a short answer", async () => {
     fetchMock.mockResolvedValueOnce(
-      json({ content: [{ type: "text", text: "ok" }] }),
+      sse([{ type: "message_delta", delta: { stop_reason: "refusal" } }]),
     );
-    await chatComplete(
-      [
-        { role: "system", content: "rules" },
-        { role: "user", content: "q" },
-      ],
-      100,
+    await expect(drain(chatCompleteStream(QUESTION))).rejects.toThrow(
+      "declined",
     );
-    expect(sentBody().system).toBe("rules");
+    fetchMock.mockResolvedValueOnce(
+      sse([written[0], { type: "error", error: { message: "Overloaded" } }]),
+    );
+    await expect(drain(chatCompleteStream(QUESTION))).rejects.toThrow(
+      /Overloaded/,
+    );
   });
 
   it("repeats a request Anthropic answered with 529 (overloaded)", async () => {
     vi.useFakeTimers();
     fetchMock
       .mockResolvedValueOnce(json({ type: "error" }, 529))
-      .mockResolvedValueOnce(json({ content: [{ type: "text", text: "ok" }] }));
-    const done = chatComplete([{ role: "user", content: "q" }], 10);
+      .mockResolvedValueOnce(sse(written));
+    const done = drain(chatCompleteStream(QUESTION));
     await vi.runAllTimersAsync();
-    await expect(done).resolves.toBe("ok");
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect((await done).text).toBe("Three.");
+  });
+
+  it("keeps a plain system string without a stable prefix", async () => {
+    fetchMock.mockResolvedValueOnce(sse(written));
+    await drain(
+      chatCompleteStream([{ role: "system", content: "rules" }, ...QUESTION]),
+    );
+    expect(sentBody().system).toBe("rules");
+    expect(sentBody().messages).toEqual(QUESTION);
   });
 
   it("reads model and usage from the stream events", async () => {

@@ -3,7 +3,6 @@
   "include": [
     "src/renderer/src/**/*",
     "src/studio/**/*",
-    "src/demo/**/*",
     "src/shared/**/*",
     "src/preload/index.d.ts"
   ],

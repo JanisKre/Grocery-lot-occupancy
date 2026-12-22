@@ -9,10 +9,8 @@ import {
  * The servers the main process may send a request to.
  *
  * Every request of the main process and its workers goes through
- * `fetchWithResilience` (main/services/core/http.service.ts). Until now each
- * calling service checked its own address; a caller that forgot would have
- * sent whatever URL it was handed. The HTTP service therefore refuses a
- * request unless its host is one of:
+ * `fetchWithResilience` (main/services/core/http.service.ts), which refuses
+ * a request unless its host is one of:
  *
  * 1. this computer (loopback: local AI runtimes),
  * 2. a service built into the app, listed here by name, or
@@ -41,53 +39,18 @@ export const BUILT_IN_EGRESS_HOSTS: readonly string[] = [
   "lz4.overpass-api.de",
   "overpass.kumi.systems",
   "overpass.private.coffee",
-  // Esri World Imagery, its metadata and the Wayback archive; the BKG index.
+  // Esri World Imagery, its metadata and the Wayback archive.
   ...BASEMAP_IMAGE_HOSTS,
   "metadata.maptiles.arcgis.com",
-  // State geoportals: orthophotos, cadastre, address points, heights.
-  "owsproxy.lgl-bw.de",
-  "geoservices.bayern.de",
-  "wmtsod1.bayernwolke.de",
-  "download1.bayernwolke.de",
-  "download2.bayernwolke.de",
-  "gdi.berlin.de",
-  "isk.geobasis-bb.de",
-  "inspire.brandenburg.de",
-  "geodienste.bremen.de",
-  "geodienste.hamburg.de",
-  "www.gds-srv.hessen.de",
-  "www.gds.hessen.de",
-  "inspire-hessen.de",
-  "www.geodaten-mv.de",
-  "opendata.lgln.niedersachsen.de",
-  "www.inspire.niedersachsen.de",
-  "www.wms.nrw.de",
-  "www.wfs.nrw.de",
-  "www.wcs.nrw.de",
-  "geo4.service24.rlp.de",
-  "geo5.service24.rlp.de",
-  "geoportal.saarland.de",
-  "geodienste.sachsen.de",
-  "www.geodatenportal.sachsen-anhalt.de",
-  "geodatenportal.sachsen-anhalt.de",
-  "service.gdi-sh.de",
-  "www.geoproxy.geoportal-th.de",
-  // Hail: DWD open data and Open-Meteo (free and customer API).
-  "opendata.dwd.de",
-  "historical-forecast-api.open-meteo.com",
-  "customer-historical-forecast-api.open-meteo.com",
-  // Overture Maps dealer directory.
-  "stac.overturemaps.org",
-  "overturemaps-us-west-2.s3.us-west-2.amazonaws.com",
-  // The app's own releases, detection model and postcode outlines.
+  // The app's own releases and detection model.
   "api.github.com",
   "github.com",
   // AI providers with a fixed address, and the model catalogue.
   "api.openai.com",
   "api.anthropic.com",
-  "generativelanguage.googleapis.com",
-  "api.typesafe.ai",
   "huggingface.co",
+  // Share prices, with the user's own key.
+  "eodhd.com",
 ];
 
 /**
@@ -158,8 +121,8 @@ function collectHosts(value: unknown, out: Set<string>, depth: number): void {
 
 /**
  * The hosts of every address saved in the settings or the managed policy:
- * the AI endpoint, hail data connectors, MCP servers, the own tile and
- * Overpass servers, the policy's geocoders. Any setting whose whole value
+ * the AI endpoint, the own tile and Overpass servers, the policy's
+ * geocoders. Any setting whose whole value
  * is an http(s) URL counts, so a new address setting needs no entry here.
  * The settings validate these addresses when they are saved; this only
  * says which hosts were chosen.

@@ -1,4 +1,4 @@
-"""How much work would autolabel.py + review.py have left you on sites you already labelled?
+"""How much work would the suggestions of autolabel.py have left you on sites you already labelled?
 
     python autolabel.py --eval && python measure_autolabel.py
     python measure_autolabel.py --grid      # also try other bucket thresholds
@@ -9,9 +9,7 @@ validation sites (the model has not trained on them) and reports:
 * precision of every bucket - how often a `sure` box is wrong decides whether
   auto-accepting is safe
 * where your vehicles ended up - sure / check / candidate / not found at all
-* your work per tile: yes/no answers plus vehicles you would still add by hand,
-  next to what correcting today's suggestions in data/labels/ costs
-  (deleting wrong boxes plus drawing missed ones)
+* your work per tile: yes/no answers plus vehicles you would still add by hand
 """
 
 from __future__ import annotations
@@ -74,7 +72,7 @@ def report(tiles, buckets: Buckets, verbose: bool) -> dict:
         for name in ("sure", "check", "candidate"):
             n, tp = per_bucket[name], per_bucket_tp[name]
             print(f"{name:10} {n:6} {tp:8} {tp / max(1, n):10.1%}")
-        print(f"\nwhere your vehicles ended up:")
+        print("\nwhere your vehicles ended up:")
         for name in ("sure", "check", "candidate", "missed"):
             print(f"  {name:10} {gt_where[name]:6}  {gt_where[name] / max(1, gt_total):6.1%}")
         print(f"\nsure boxes with the wrong class (car / large_vehicle): {class_errors}")
@@ -82,43 +80,17 @@ def report(tiles, buckets: Buckets, verbose: bool) -> dict:
     return result
 
 
-def baseline(tiles, device: str) -> tuple[float, float, float]:
-    """Round 1 of today's workflow: correct prelabel.py's DOTA suggestions → deletions + drawings per tile."""
-    from ultralytics import YOLO
-
-    from prelabel import DOTA_TO_OURS
-
-    model = YOLO("yolo11s-obb.pt")
-    deletions = drawings = 0
-    for image, _, _, gt in tiles:
-        res = model.predict(str(image), imgsz=448, conf=0.15, device=device, verbose=False)[0]
-        sugg = []
-        if res.obb is not None:
-            for cls, poly in zip(res.obb.cls.cpu().numpy().astype(int), res.obb.xyxyxyxy.cpu().numpy()):
-                if cls in DOTA_TO_OURS:
-                    sugg.append(poly.tolist())
-        matched = match(sugg, [c for _, c in gt])
-        deletions += sum(1 for j in matched if j < 0)
-        drawings += len(gt) - sum(1 for j in matched if j >= 0)
-    n = len(tiles)
-    return deletions / n, drawings / n, (deletions + drawings) / n
-
-
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dir", default=str(AUTOLABEL_EVAL))
     ap.add_argument("--grid", action="store_true", help="try other bucket thresholds")
-    ap.add_argument("--device", default="mps")
     args = ap.parse_args()
 
     tiles = load(Path(args.dir))
     if not tiles:
         raise SystemExit("nothing to measure — run autolabel.py --eval first")
     r = report(tiles, BUCKETS, verbose=True)
-    d, a, total = baseline(tiles, args.device)
-    print("\nyour work per tile")
-    print(f"  with autolabel + review: {r['questions']:.1f} yes/no answers + {r['manual']:.1f} vehicles to add by hand")
-    print(f"  round 1 today (DOTA suggestions): {d:.1f} deletions + {a:.1f} vehicles to draw = {total:.1f} edits")
+    print(f"\nyour work per tile: {r['questions']:.1f} yes/no answers + {r['manual']:.1f} vehicles to add by hand")
     if not args.grid:
         return
     # Votes barely matter: a mean score ≥ 0.45 over 8 passes already needs most passes.

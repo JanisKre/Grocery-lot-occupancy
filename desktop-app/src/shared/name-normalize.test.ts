@@ -1,36 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { addressKey, businessNameKey } from "./name-normalize";
-import { dedupeDealerships } from "./dedupe";
+import {
+  addressKey,
+  businessNameKey,
+  normalisePlaceQuery,
+} from "./name-normalize";
 
-describe("name and address keys", () => {
-  it("folds umlauts and drops legal forms", () => {
-    expect(businessNameKey("Autohaus Müller GmbH")).toBe(
-      businessNameKey("Autohaus Mueller"),
+describe("businessNameKey", () => {
+  it("drops legal forms, punctuation and accents", () => {
+    expect(businessNameKey("The Kroger Co.")).toBe("the kroger");
+    expect(businessNameKey("Lowe's")).toBe(businessNameKey("LOWES"));
+    expect(businessNameKey("Costco Wholesale Corporation")).toBe(
+      "costco wholesale",
     );
-    expect(businessNameKey("Auto-Center Süd GmbH & Co. KG")).toBe(
-      "auto center sued",
+    expect(businessNameKey("Café Market, LLC")).toBe("cafe market");
+  });
+
+  it("keeps a query that is only a legal form", () => {
+    expect(normalisePlaceQuery("Co.")).toBe("Co.");
+  });
+});
+
+describe("addressKey", () => {
+  it("treats written-out and abbreviated street words alike", () => {
+    expect(addressKey("100 North Main Street, Mason, OH 45040-1234")).toBe(
+      addressKey("100 N Main St., Mason, OH 45040, USA"),
     );
   });
 
-  it("treats Straße, Strasse and Str. alike", () => {
-    expect(addressKey("Hauptstraße 5, 01067 Dresden")).toBe(
-      addressKey("Hauptstr. 5, 01067 Dresden"),
-    );
-  });
-
-  it("finds an import duplicate written two ways", () => {
-    const { duplicates } = dedupeDealerships([
-      {
-        id: "a",
-        name: "Autohaus Müller GmbH",
-        address: "Hauptstraße 5, 01067 Dresden",
-      },
-      {
-        id: "b",
-        name: "Autohaus Mueller",
-        address: "Hauptstr. 5, 01067 Dresden",
-      },
-    ]);
-    expect(duplicates).toEqual([expect.objectContaining({ duplicateOf: "a" })]);
+  it("keeps different houses apart", () => {
+    expect(addressKey("100 Main St")).not.toBe(addressKey("102 Main St"));
   });
 });

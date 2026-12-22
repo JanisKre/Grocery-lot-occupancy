@@ -1,6 +1,6 @@
 # Contributing & Development
 
-Quick guide for working on **Groceries Predictor**. The app is a local,
+Quick guide for working on **Grocery Lot Occupancy**. The app is a local,
 single-user Electron app; there is no backend deployment.
 
 By participating in this project, you agree to abide by the
@@ -61,7 +61,7 @@ npm run smoke       # starts the built app briefly where a display is available
 ## Commit messages
 
 Short, imperative, one topic per commit. Split up multiple changes.
-Example: `Add hail zone lookup to risk.service`.
+Example: `Add market series to the price import`.
 
 ## What doesn't belong in the repo
 

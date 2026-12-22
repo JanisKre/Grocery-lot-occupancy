@@ -33,13 +33,12 @@ import os
 import re
 import sys
 import tarfile
-import urllib.error
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from licences import research_only  # noqa: E402
 
-MODEL = "dealer_vehicles"
+MODEL = "lot_vehicles"
 REQUIRED = (f"{MODEL}.onnx", f"{MODEL}.json", "best.pt", "passport.json", "eval/report.json", "LICENSE", "NOTICE", "CITATION.cff", "README.md")
 MANIFEST_KEYS = ("schemaVersion", "name", "version", "task", "imgsz", "gsdM", "classes", "vehicleClasses")
 CARD_KEYS = ("license: agpl-3.0", "library_name: ultralytics")
@@ -254,7 +253,7 @@ def upload(hub: Path, repo_id: str, tag: str, use_oidc: bool = False) -> str:
     if not token:
         raise SystemExit("HF_TOKEN is not set")
     report = json.loads((hub / "eval" / "report.json").read_text())
-    if tag.removeprefix("model-dealer-vehicles-") != report["version"]:
+    if tag.removeprefix("model-lot-vehicles-") != report["version"]:
         raise SystemExit(f"tag {tag} does not belong to version {report['version']}")
     from huggingface_hub import HfApi  # noqa: PLC0415
 

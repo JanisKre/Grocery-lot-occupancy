@@ -1,9 +1,9 @@
 """Count statistics for model evaluation: plain Python, no numpy, deterministic.
 
-The unit is the site (all tiles of one dealership): sites are what the app counts,
+The unit is the site (all tiles of one store): sites are what the app counts,
 and tiles of one site are not independent. Every interval resamples whole sites.
 
-Definitions (docs/detection-benchmark.md, "Evaluation protocol (2026-12)"):
+Definitions (docs/detection-benchmark.md, "Evaluation protocol"):
 
 * error per site  e = predicted − labelled
 * MAE             mean |e| in vehicles

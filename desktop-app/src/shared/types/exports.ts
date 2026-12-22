@@ -1,0 +1,58 @@
+/** Tables and pictures that leave the app. */
+import { z } from "zod";
+import { KnowledgeSchema, ReturnWindowSchema } from "./analysis";
+import { LanguageSchema } from "./settings";
+import { IdSchema, TickerSchema } from "./store";
+
+export const ExportTableRequestSchema = z.object({
+  watchlistId: IdSchema,
+  format: z.enum(["csv", "xlsx"]),
+  /** One row per chain-quarter, per store or per counted image. */
+  rows: z.enum(["quarters", "stores", "images"]),
+  window: ReturnWindowSchema,
+  knowledge: KnowledgeSchema,
+  /**
+   * Also write counts from Esri images and every figure built on them; each
+   * such row then says "Esri Wayback: pilot only, not for publication".
+   */
+  includePilotOnly: z.boolean(),
+  includeNotes: z.boolean(),
+  /** Language of the headers and the save dialog. */
+  locale: LanguageSchema,
+});
+export type ExportTableRequest = z.infer<typeof ExportTableRequestSchema>;
+
+export const ExportTableResultSchema = z.object({
+  /** Null: the user cancelled the dialog, or nothing was left to write. */
+  path: z.string().nullable(),
+  rows: z.number().int().nonnegative(),
+  /** Rows left out because they rest on pilot-only images. */
+  withheld: z.number().int().nonnegative(),
+});
+export type ExportTableResult = z.infer<typeof ExportTableResultSchema>;
+
+/**
+ * Start of the error of `view:capture` when the picture would show
+ * pilot-only counts and `includePilotOnly` is false.
+ */
+export const EXPORT_PILOT_ONLY = "EXPORT_PILOT_ONLY";
+
+/**
+ * A picture of the card that carries `PICTURE_ATTRIBUTE` while the call
+ * runs. The other fields say what the card shows, for the lines printed
+ * below it: chain, window, images, prices, limitations.
+ */
+export const CaptureRequestSchema = z.object({
+  mode: z.enum(["save", "clipboard"]),
+  watchlistId: IdSchema,
+  /** The chain shown; null: all chains of the watchlist. */
+  ticker: TickerSchema.nullable(),
+  /** Only this store is shown; null: all stores of the chain or chains. */
+  storeId: IdSchema.nullable(),
+  /** Null: the card shows no returns or prices. */
+  window: ReturnWindowSchema.nullable(),
+  knowledge: KnowledgeSchema,
+  includePilotOnly: z.boolean(),
+  locale: LanguageSchema,
+});
+export type CaptureRequest = z.infer<typeof CaptureRequestSchema>;

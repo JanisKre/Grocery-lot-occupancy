@@ -1,40 +1,73 @@
-/** Portfolio file import: issues, report and parsed rows. */
+/** Store file import: issues, report and parsed rows. */
 import { z } from "zod";
 import { ImportColumnSchema } from "../import-fields";
-import { DealershipInputSchema } from "./dealership";
-
-// --- Import quality --------------------------------------------------------
+import { StoreInputSchema } from "./store";
 
 export const ImportIssueSchema = z.object({
+  /** Row of the file, 1-based; the header is row 1. */
   row: z.number().int().positive(),
-  message: z.string().min(1),
-  field: z.string().optional(),
+  code: z.enum([
+    "no-name",
+    "no-chain",
+    "no-location",
+    "bad-coordinates",
+    "bad-ticker",
+    "bad-state",
+    "too-long",
+  ]),
+  /** Errors skip the row, warnings drop the one value. */
   severity: z.enum(["error", "warning"]),
 });
 export type ImportIssue = z.infer<typeof ImportIssueSchema>;
 
-export const ImportReportSchema = z.object({
-  format: z.enum(["csv", "tsv", "xlsx"]),
-  totalRows: z.number().int().nonnegative(),
-  importedRows: z.number().int().nonnegative(),
-  skippedRows: z.number().int().nonnegative(),
-  duplicateRows: z.number().int().nonnegative(),
-  columnMapping: z.record(z.string(), z.string().nullable()),
-  /**
-   * Every column of the header row with a local type hint and the field it
-   * feeds. Missing in reports from before manual column assignment.
-   */
-  columns: z.array(ImportColumnSchema).max(500).optional(),
-  issues: z.array(ImportIssueSchema),
-  warnings: z.array(z.string()),
-  createdAt: z.string(),
+/**
+ * A row of the file. Without coordinates it has an address and must be
+ * geocoded (`geocode:search`) before it can become a store.
+ */
+export const ImportRowSchema = StoreInputSchema.omit({
+  lat: true,
+  lon: true,
+}).extend({
+  row: z.number().int().positive(),
+  lat: StoreInputSchema.shape.lat.nullable(),
+  lon: StoreInputSchema.shape.lon.nullable(),
 });
-export type ImportReport = z.infer<typeof ImportReportSchema>;
+export type ImportRow = z.infer<typeof ImportRowSchema>;
+
+/** Merged stores named in one answer. */
+export const MERGED_STORES_MAX = 100;
+
+const NamedPlaceSchema = z.object({
+  name: z.string(),
+  address: z.string().nullable(),
+  lat: z.number(),
+  lon: z.number(),
+});
+/** A store that was not added because the watchlist has it already. */
+export const MergedStoreSchema = NamedPlaceSchema.extend({
+  /** Its place in the list that was sent. */
+  index: z.number().int().nonnegative(),
+  of: NamedPlaceSchema,
+});
+export type MergedStore = z.infer<typeof MergedStoreSchema>;
 
 export const ImportResultSchema = z.object({
-  rows: z.array(DealershipInputSchema),
-  /** Source row of each entry in `rows` (1-based, the header is row 1). */
-  rowNumbers: z.array(z.number().int().positive()).optional(),
-  report: ImportReportSchema,
+  rows: z.array(ImportRowSchema),
+  /** Data rows in the file, the skipped ones included. */
+  totalRows: z.number().int().nonnegative(),
+  /** Rows that repeat an earlier row of the file (left out). */
+  duplicateRows: z.number().int().nonnegative(),
+  /** Which ones, and the row each repeats. The main process always sends it. */
+  repeats: z
+    .array(
+      z.object({
+        row: z.number().int().positive(),
+        of: z.number().int().positive(),
+      }),
+    )
+    .optional(),
+  /** Every column of the header with the field it feeds. */
+  columns: z.array(ImportColumnSchema).max(500),
+  issues: z.array(ImportIssueSchema),
 });
 export type ImportResult = z.infer<typeof ImportResultSchema>;

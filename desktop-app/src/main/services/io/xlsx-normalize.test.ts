@@ -1,11 +1,16 @@
-import { describe, expect, it } from "vitest";
-import { parseCsvWithReport, parseXlsxWithReport } from "./csv.service";
+import { describe, expect, it, vi } from "vitest";
+import { storeHeaderScore, storesFromRows } from "./store-import";
+import { readWorkbook } from "./table-text";
 import {
   normalizeRelationships,
   normalizeSpreadsheetXml,
   normalizeXlsx,
 } from "./xlsx-normalize";
 import { readZipEntries, writeZip } from "./zip";
+
+vi.mock("electron", () => ({
+  app: { isPackaged: false, getAppPath: () => process.cwd() },
+}));
 
 const MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 const REL =
@@ -45,7 +50,7 @@ function openXmlSdkWorkbook(): Buffer {
     ),
     file(
       "xl/workbook.xml",
-      `${BOM}<?xml version="1.0" encoding="utf-8"?><x:workbook xmlns:x="${MAIN}"><x:sheets><x:sheet name="Notes" sheetId="1" r:id="R2" xmlns:r="${REL}" /><x:sheet name="Dealerships" sheetId="2" r:id="R3" xmlns:r="${REL}" /></x:sheets></x:workbook>`,
+      `${BOM}<?xml version="1.0" encoding="utf-8"?><x:workbook xmlns:x="${MAIN}"><x:sheets><x:sheet name="Notes" sheetId="1" r:id="R2" xmlns:r="${REL}" /><x:sheet name="Stores" sheetId="2" r:id="R3" xmlns:r="${REL}" /></x:sheets></x:workbook>`,
     ),
     file(
       "xl/_rels/workbook.xml.rels",
@@ -60,9 +65,9 @@ function openXmlSdkWorkbook(): Buffer {
       sheet([
         `<x:row r="1">${s("A1", "Sample Dataset")}${s("B1", "Sample Dataset")}</x:row>`,
         `<x:row r="2">${s("A2", "Taken from OpenStreetMap")}</x:row>`,
-        `<x:row r="4">${s("A4", "ID")}${s("B4", "Dealership Name")}${s("C4", "Street")}${s("D4", "Postal Code")}${s("E4", "City")}${s("F4", "Latitude")}${s("G4", "Longitude")}${s("H4", "Website")}</x:row>`,
-        `<x:row r="5">${n("A5", 1)}${s("B5", "Autohaus Nord")}${s("C5", "Ring 1")}${s("D5", "01067")}${s("E5", "Dresden")}${n("F5", 51.05)}${n("G5", 13.74)}${s("H5", "www.autohaus-nord.example")}</x:row>`,
-        `<x:row r="7">${n("A7", 2)}${s("B7", "Autohaus Süd")}${s("C7", "Weg 2")}${s("D7", "04109")}${s("E7", "Leipzig")}${n("F7", 51.34)}${n("G7", 12.37)}</x:row>`,
+        `<x:row r="4">${s("A4", "ID")}${s("B4", "Store Name")}${s("C4", "Street")}${s("D4", "ZIP Code")}${s("E4", "City")}${s("F4", "State")}${s("G4", "Latitude")}${s("H4", "Longitude")}${s("I4", "Chain")}</x:row>`,
+        `<x:row r="5">${n("A5", 1)}${s("B5", "Kroger Mason")}${s("C5", "Main St 1")}${n("D5", 45040)}${s("E5", "Mason")}${s("F5", "OH")}${n("G5", 39.36)}${n("H5", -84.31)}${s("I5", "Kroger")}</x:row>`,
+        `<x:row r="7">${n("A7", 2)}${s("B7", "Kroger Lebanon")}${s("C7", "Broadway 2")}${s("D7", "45036")}${s("E7", "Lebanon")}${s("F7", "OH")}${n("G7", 39.43)}${n("H7", -84.21)}${s("I7", "Kroger")}</x:row>`,
       ]),
     ),
   ]);
@@ -118,48 +123,20 @@ describe("spreadsheets written with namespace prefixes", () => {
   });
 
   it("imports such a workbook: right sheet, header below a title, real row numbers", async () => {
-    const result = await parseXlsxWithReport(
-      openXmlSdkWorkbook().toString("base64"),
-    );
-    expect(result.rows.map((r) => r.name)).toEqual([
-      "Autohaus Nord",
-      "Autohaus Süd",
+    const matrix = await readWorkbook(openXmlSdkWorkbook(), storeHeaderScore);
+    const result = storesFromRows(matrix);
+    expect(result.rows).toMatchObject([
+      {
+        row: 5,
+        name: "Kroger Mason",
+        address: "Main St 1, Mason, OH 45040",
+        state: "OH",
+        postcode: "45040",
+        lat: 39.36,
+        lon: -84.31,
+      },
+      { row: 7, name: "Kroger Lebanon" },
     ]);
-    expect(result.rows[0]).toMatchObject({
-      address: "Ring 1, 01067 Dresden",
-      lat: 51.05,
-      lon: 13.74,
-      website: "https://www.autohaus-nord.example/",
-      websiteSource: "import",
-    });
-    expect(result.rowNumbers).toEqual([5, 7]);
-    expect(result.report).toMatchObject({
-      totalRows: 2,
-      importedRows: 2,
-      skippedRows: 0,
-    });
-    expect(result.report.columnMapping).toMatchObject({
-      name: "Dealership Name",
-      website: "Website",
-    });
-  });
-});
-
-describe("header row detection", () => {
-  it("skips title lines above the column names in CSV files too", () => {
-    const result = parseCsvWithReport(
-      [
-        "Portfolio export 2026",
-        "",
-        "Name;Adresse;Breite;Länge",
-        "Autohaus A;Ring 1, Dresden;51,05;13,74",
-      ].join("\n"),
-    );
-    expect(result.rows).toHaveLength(1);
-    expect(result.rows[0]).toMatchObject({
-      name: "Autohaus A",
-      address: "Ring 1, Dresden",
-    });
-    expect(result.report.issues).toEqual([]);
+    expect(result).toMatchObject({ totalRows: 2, issues: [] });
   });
 });

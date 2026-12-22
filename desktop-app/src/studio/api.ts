@@ -126,11 +126,9 @@ export interface Status {
     /** Error code why installing into the app is refused (sandbox), or null. */
     installBlocked: string | null;
     release: {
-      tag: string | null;
+      version: string | null;
       onnxSha256: string | null;
-      manifestSha256: string | null;
       file: string;
-      repository: string | null;
       /** Error code why pinning a release is refused (sandbox), or null. */
       blocked: string | null;
     };
@@ -148,8 +146,6 @@ export interface Status {
   minRoundSites: number;
   /** Sites whose tiles are all finished (what a round trains on). */
   finishedSites: number;
-  /** An uploaded dealer list (data/dealers.csv) exists. */
-  dealersCsv: boolean;
   /** Start weights the studio can download (yolo11s-obb.pt). */
   defaultBase: string;
 }
@@ -167,7 +163,6 @@ export interface QueueSite {
 export interface Queue {
   mode: LabelMode;
   sites: QueueSite[];
-  skipped: string[];
   locked: boolean;
 }
 
@@ -244,7 +239,7 @@ export const api = {
       `/api/label/tile/${encodeURIComponent(stem)}?mode=${mode}`,
       { boxes, done },
     ),
-  uploadDealers: (csv: string) =>
+  uploadStores: (csv: string) =>
     post<{ rows: number }>("/api/sites/upload", { csv }),
   imageUrl: (stem: string) => `/api/label/img/${encodeURIComponent(stem)}`,
   pinRelease: (source: "export" | "installed") =>

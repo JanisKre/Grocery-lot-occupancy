@@ -21,8 +21,8 @@ with at least MIN_SCORED answers and a 95 % Wilson lower bound of MIN_LOWER_BOUN
 found. Never on validation or test sites, and never a "yes": a reviewer's "yes"
 stays a hint you see in the studio.
 
-Remote reviewers send the crops (open state orthophotos of OSM dealership sites)
-to the provider: refused without --allow-remote.
+Remote reviewers send the crops (aerial images of stores) to the
+provider: refused without --allow-remote.
 """
 
 from __future__ import annotations
@@ -81,7 +81,7 @@ def cmd_list(_args) -> None:
 def cmd_ask(args) -> None:
     r = reviewers.load(args.reviewer)
     if not r.local and not args.allow_remote:
-        raise SystemExit(f"{r.id} sends the crops to {r.host}: pass --allow-remote if that is fine (open state orthophotos of OSM sites)")
+        raise SystemExit(f"{r.id} sends the crops to {r.host}: pass --allow-remote if that is fine (aerial images of stores)")
     src = AUTOLABEL_EVAL if args.eval else AUTOLABEL
     items = list(questions(src, tuple(args.buckets), r.id, args.redo))
     if args.sample and len(items) > args.sample:

@@ -1,87 +1,126 @@
-import { describe, expect, it, vi } from "vitest";
+import type BetterSqlite3 from "better-sqlite3";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PlaceSuggestionSchema } from "@shared/ipc-schema";
 
-vi.mock("../core/cache.service", () => ({
-  cached: async <T>(_key: string, _ttl: number, fetcher: () => Promise<T>) =>
-    fetcher(),
-  TTL: { geocode: 1 },
+/** Against a real in-memory cache database. */
+let memoryDb: BetterSqlite3.Database | null = null;
+vi.mock("../../db/cache-database", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../db/cache-database")>()),
+  getCacheDb: () => memoryDb,
 }));
-vi.mock("../core/http.service", () => ({ fetchWithResilience: vi.fn() }));
+const fetchMock = vi.hoisted(() => vi.fn());
+vi.mock("../core/http.service", () => ({ fetchWithResilience: fetchMock }));
 
-import { pickGeocodeHit, type GeocodeCandidate } from "./geocoding.service";
+const { openCacheDatabase } = await import("../../db/cache-database");
+const { setPolicyForTests } = await import("../core/policy.service");
+const { clearGeocodingCache, geocode, geocodeTtlMs, pruneGeocodingCache } =
+  await import("./geocoding.service");
 
-const ADDRESS = "Industriestraße 12, 01159 Dresden";
-const NAME = "Autohaus Musterfeld GmbH";
+const DAY = 24 * 60 * 60 * 1000;
+const NOW = Date.UTC(2026, 11, 14);
+const OWN = "https://geo.corp.example/search";
 
-function hit(patch: Partial<GeocodeCandidate>): GeocodeCandidate {
-  return { label: "hit", lat: 51.05, lon: 13.7, ...patch };
+function put(key: string, expiresAt: number): void {
+  memoryDb!
+    .prepare("INSERT INTO api_cache (key, value, expires_at) VALUES (?, ?, ?)")
+    .run(key, "[]", expiresAt);
 }
 
-describe("pickGeocodeHit", () => {
-  it("returns null without hits", () => {
-    expect(pickGeocodeHit([], { name: NAME, address: ADDRESS })).toBeNull();
+function keys(): unknown[] {
+  return memoryDb!
+    .prepare("SELECT key FROM api_cache ORDER BY key")
+    .pluck()
+    .all();
+}
+
+const answer = (hits: unknown[]): Response =>
+  new Response(JSON.stringify(hits), { status: 200 });
+
+beforeEach(() => {
+  memoryDb = openCacheDatabase(":memory:");
+  setPolicyForTests({ geocoding: { nominatimUrl: OWN } });
+});
+afterEach(() => {
+  memoryDb?.close();
+  memoryDb = null;
+  setPolicyForTests(null);
+  fetchMock.mockReset();
+});
+
+describe("geocoding cache retention", () => {
+  it("keeps answers 30 days unless the policy says otherwise", () => {
+    expect(geocodeTtlMs()).toBe(30 * DAY);
+    setPolicyForTests({ geocoding: { cacheDays: 7 } });
+    expect(geocodeTtlMs()).toBe(7 * DAY);
   });
 
-  it("prefers the dealership POI over the street Nominatim lists first", () => {
-    const street = hit({
-      label: "Industriestraße",
-      category: "highway",
-      type: "residential",
-      postcode: "01159",
-    });
-    const dealer = hit({
-      label: "Autohaus Musterfeld",
-      lat: 51.0505,
-      name: "Autohaus Musterfeld",
-      category: "shop",
-      type: "car",
-      postcode: "01159",
-      houseNumber: "12",
-    });
-    const pick = pickGeocodeHit([street, dealer], {
-      name: NAME,
-      address: ADDRESS,
-    });
-    expect(pick?.hit).toBe(dealer);
-    expect(pick?.ambiguity).toBeUndefined();
+  it("clears geocoding answers, nothing else", () => {
+    put("geocode:v1:main st 1", NOW + DAY);
+    put("overpass:abc", NOW + DAY);
+    expect(clearGeocodingCache()).toBe(1);
+    expect(keys()).toEqual(["overpass:abc"]);
   });
 
-  it("never picks a same-named branch in another postcode", () => {
-    const address = hit({ label: "Industriestraße 12", postcode: "01159" });
-    const branch = hit({
-      label: "Autohaus Musterfeld Leipzig",
-      lat: 51.34,
-      lon: 12.37,
-      name: "Autohaus Musterfeld",
-      category: "shop",
-      type: "car",
-      postcode: "04109",
-    });
-    const pick = pickGeocodeHit([address, branch], {
-      name: NAME,
-      address: ADDRESS,
-    });
-    expect(pick?.hit).toBe(address);
+  it("prunes expired answers and those beyond a shortened retention", () => {
+    setPolicyForTests({ geocoding: { cacheDays: 7 } });
+    put("geocode:v1:expired", NOW - 1);
+    put("geocode:v1:fresh", NOW + 3 * DAY);
+    put("geocode:v1:stored-under-30-days", NOW + 20 * DAY);
+    put("overpass:expired", NOW - 1);
+    expect(pruneGeocodingCache(NOW)).toBe(2);
+    expect(keys()).toEqual(["geocode:v1:fresh", "overpass:expired"]);
   });
+});
 
-  it("keeps Nominatim's order on a tie", () => {
-    const a = hit({ label: "a" });
-    const b = hit({ label: "b", lat: 51.0501 });
-    expect(pickGeocodeHit([a, b], { address: ADDRESS })?.hit).toBe(a);
-  });
-
-  it("flags distant hits that score alike as ambiguous", () => {
-    const a = hit({ label: "a", postcode: "01159" });
-    const b = hit({ label: "b", lat: 51.06, postcode: "01159" });
-    const pick = pickGeocodeHit([a, b], { address: ADDRESS });
-    expect(pick?.hit).toBe(a);
-    expect(pick?.ambiguity).toMatch(/geocoding ambiguous: 'b'/);
-  });
-
-  it("does not flag near-identical hits of the same place", () => {
-    const a = hit({ label: "a" });
-    const b = hit({ label: "b", lat: 51.0502 });
-    expect(pickGeocodeHit([a, b], { address: ADDRESS })?.ambiguity).toBe(
-      undefined,
+describe("geocode", () => {
+  it("asks the policy's instance for US addresses and caches the answer", async () => {
+    fetchMock.mockImplementation(async () =>
+      answer([
+        {
+          display_name: "Kroger, 100, Main Street, Mason, Ohio, 45040, USA",
+          lat: "39.36",
+          lon: "-84.31",
+          name: "Kroger",
+          category: "shop",
+          osm_type: "way",
+          osm_id: 42,
+          place_rank: 30,
+          address: {
+            house_number: "100",
+            road: "Main Street",
+            city: "Mason",
+            state: "Ohio",
+            postcode: "45040",
+          },
+        },
+        {
+          display_name: "Main Street, Mason",
+          lat: "39.35",
+          lon: "-84.3",
+          place_rank: 26,
+        },
+      ]),
     );
+    const hits = await geocode(" 100  Main St, Mason OH ");
+    expect(hits.map((h) => PlaceSuggestionSchema.parse(h))).toEqual(hits);
+    expect(hits[0]).toMatchObject({
+      name: "Kroger",
+      address: "100 Main Street, Mason, OH 45040",
+      state: "OH",
+      osm: "way/42",
+    });
+    expect(hits[0].approximate).toBeUndefined();
+    expect(hits[1]).toMatchObject({ approximate: true, state: null });
+    const url = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(url.origin).toBe("https://geo.corp.example");
+    expect(url.searchParams.get("countrycodes")).toBe("us");
+    await geocode("100 main st, mason oh");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails on an error status and asks nothing for an empty query", async () => {
+    fetchMock.mockResolvedValue(new Response("", { status: 500 }));
+    await expect(geocode("x")).rejects.toThrow("Nominatim 500");
+    expect(await geocode("  ")).toEqual([]);
   });
 });

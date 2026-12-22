@@ -5,7 +5,6 @@ import {
   parsePolicy,
   policyFilePath,
   type ManagedPolicy,
-  type OpenMeteoPolicyMode,
   type PolicyStatus,
 } from "@shared/policy";
 
@@ -16,7 +15,7 @@ import {
  * on Chromium's command line before the network stack starts. The app never
  * writes the file and never re-reads it while running; a changed policy
  * applies at the next start. Missing file: no policy. Unreadable or invalid
- * file: logged and ignored as a whole (current behaviour).
+ * file: logged and ignored as a whole.
  */
 
 let status: PolicyStatus | null = null;
@@ -32,7 +31,7 @@ export interface PolicyFileOwner {
 
 /**
  * Why a POSIX policy file must not be trusted, or null. The policy can
- * point address data at another geocoder and hand integrated credentials
+ * point address searches at another geocoder and hand integrated credentials
  * to listed servers, so only root may be able to write it: owned by root,
  * not writable by group or others. (Windows: the folder's ACL, see the
  * admin guide.)
@@ -122,7 +121,7 @@ export function getPolicy(): ManagedPolicy {
 
 /**
  * Throws when the policy forbids an AI request to `url`. Called right
- * before every request to an AI provider or decision engine.
+ * before every request to an AI provider.
  */
 export function assertAiEndpointAllowed(url: string): void {
   if (aiEndpointAllowed(getPolicy(), url)) return;
@@ -137,9 +136,9 @@ export function assertAiEndpointAllowed(url: string): void {
   );
 }
 
-/** false when the policy forbids the local agent gateway. */
-export function agentGatewayAllowed(): boolean {
-  return getPolicy().agentGateway !== false;
+/** false when the policy switches the share-price provider off. */
+export function priceProviderAllowed(): boolean {
+  return getPolicy().priceProvider !== false;
 }
 
 /** false when the policy forbids reading API keys from the environment. */
@@ -153,10 +152,6 @@ export function environmentKeysAllowed(): boolean {
  */
 export function updateChecksPolicy(): boolean | undefined {
   return getPolicy().updateChecks;
-}
-
-export function openMeteoPolicy(): OpenMeteoPolicyMode {
-  return getPolicy().openMeteo ?? "allowed";
 }
 
 export function nominatimSearchUrl(fallback: string): string {

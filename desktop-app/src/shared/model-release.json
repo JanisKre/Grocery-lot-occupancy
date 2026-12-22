@@ -1,14 +1,25 @@
 {
-  "repository": "JanisKre/DealerShipRiskMappingApp",
-  "tag": "model-dealer-vehicles-2026-11-19-round-02",
-  "files": [
-    {
-      "name": "dealer_vehicles.json",
-      "sha256": "990e0783bfaa48396fe52ae5c59dcc793b1beb1a77162866c1b841f477af6571"
-    },
-    {
-      "name": "dealer_vehicles.onnx",
-      "sha256": "aaff961deffabb967ce2595ffd5025506ebd599b19e455af1c85c492cad497d0"
-    }
-  ]
+  "url": "https://huggingface.co/JanisKre/dealer-vehicles-obb/resolve/f4c1457535e9882e799b40c903450b083b934ecf/dealer_vehicles.onnx",
+  "manifest": {
+    "schemaVersion": 1,
+    "name": "lot_vehicles",
+    "version": "2026-12-22.3",
+    "task": "obb",
+    "outputFormat": "raw",
+    "imgsz": 640,
+    "gsdM": 0.1,
+    "classes": { "0": "vehicle" },
+    "vehicleClasses": { "0": "car" },
+    "classOffsets": {},
+    "sha256": "f14906ac93c3605ad78bc69964fae4af791a16fe53afece95cebd5f62d660e93",
+    "trainingData": [
+      "Ultralytics YOLO OBB start weights, pretrained on DOTA v1",
+      "Orthophoto tiles of vehicle lots in Germany (state surveys, 0.1 m per pixel)"
+    ],
+    "license": "AGPL-3.0 (Ultralytics); training data licences apply",
+    "limitations": [
+      "Fine-tuned on vehicle lots in Germany at 0.1 m per pixel, where it counted about 4 % too few; not validated on US stores or on satellite images. Check counts by hand before relying on them."
+    ],
+    "defaultConfidence": 0.55
+  }
 }

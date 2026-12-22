@@ -279,7 +279,9 @@ export function ModelsView({
               {t("models.installedLabel")}{" "}
               <b className="text-foreground">{installed?.version ?? "–"}</b> ·{" "}
               {t("models.shippedLabel")}{" "}
-              <b className="text-foreground font-mono">{release.tag ?? "–"}</b>
+              <b className="text-foreground font-mono">
+                {release.version ?? "–"}
+              </b>
             </CardDescription>
           </div>
           {shipped ? (

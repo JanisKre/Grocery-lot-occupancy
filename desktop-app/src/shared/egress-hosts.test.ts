@@ -12,7 +12,7 @@ describe("isBuiltInEgressUrl", () => {
     expect(
       isBuiltInEgressUrl("https://nominatim.openstreetmap.org/search?q=a"),
     ).toBe(true);
-    expect(isBuiltInEgressUrl("https://GDI.Berlin.de/services/wfs")).toBe(true);
+    expect(isBuiltInEgressUrl("https://EODHD.com/api/eod/SPY.US")).toBe(true);
     expect(
       isBuiltInEgressUrl("https://wayback.maptiles.arcgis.com/arcgis/rest"),
     ).toBe(true);
@@ -56,17 +56,9 @@ describe("isBuiltInEgressUrl", () => {
 
 describe("configuredEgressHosts", () => {
   const settings = {
-    language: "de",
+    language: "en",
     llm: { provider: "custom", baseUrl: "https://ai.corp.example/v1" },
-    natCat: {
-      connectors: {
-        "swissre-catnet": { endpoint: "https://hazard.corp.example/api" },
-      },
-    },
-    mcpServers: [
-      { id: "a", name: "Docs", url: "https://mcp.corp.example/mcp" },
-    ],
-    wmsTileUrl: "https://tiles.corp.example/wmts/{z}/{x}/{y}.png",
+    customTileUrl: "https://tiles.corp.example/wmts/{z}/{x}/{y}.png",
     overpassUrl: "http://localhost:12345/api/interpreter",
     customImagery: { note: "see https://not-a-setting.example in the text" },
   };
@@ -77,9 +69,7 @@ describe("configuredEgressHosts", () => {
   it("collects the host of every saved address, however deeply nested", () => {
     expect(configuredEgressHosts(settings, policy).sort()).toEqual([
       "ai.corp.example",
-      "hazard.corp.example",
       "localhost",
-      "mcp.corp.example",
       "nominatim.corp.example",
       "tiles.corp.example",
     ]);
@@ -137,19 +127,15 @@ describe("isEgressAllowed", () => {
  * process: XML namespaces, identifiers, links shown to the user, examples.
  */
 const NOT_REQUESTED = new Set([
+  // XML namespaces.
   "www.w3.org",
-  "www.opengis.net",
-  "inspire.ec.europa.eu",
   "schemas.openxmlformats.org",
-  // A WFS stored-query identifier, sent as a parameter.
-  "repository.gdi-de.org",
-  // A2UI catalog identifiers.
-  "a2ui.org",
-  "dealership-risk-mapping.app",
-  // Links opened in the browser.
-  "janiskre.github.io",
-  "docs.overturemaps.org",
-  "www.munichre.com",
+  // Sources named in comments.
+  "www.nyse.com",
+  "fortune.com",
+  "sifma.org",
+  "fidelity.com",
+  "www.cbsnews.com",
   // Examples in comments.
   "nominatim.corp",
   "photon.corp",

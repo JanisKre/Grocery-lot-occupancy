@@ -41,8 +41,8 @@ export function RoundDialog({
   const { t } = useTranslation();
   const defaultBase = status.rounds.length
     ? status.rounds[status.rounds.length - 1].run
-    : status.weights.includes("dealer-obb")
-      ? "dealer-obb"
+    : status.weights.includes("lot-obb")
+      ? "lot-obb"
       : status.weights[0];
   const [base, setBase] = useState(defaultBase);
   const [epochsText, setEpochsText] = useState("15");

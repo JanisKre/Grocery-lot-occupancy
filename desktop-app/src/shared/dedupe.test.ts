@@ -1,150 +1,134 @@
 import { describe, expect, it } from "vitest";
-import type { DealershipInput } from "./types";
-import { dedupeDealerships, dedupeNewRows } from "./dedupe";
+import { dedupeStores, isSameStore } from "./dedupe";
 
-/** Minimal location dataset for dedupe tests. */
-function make(
-  id: string,
-  opts: {
-    name?: string;
-    address?: string;
-    lat?: number;
-    lon?: number;
-  } = {},
-): DealershipInput {
-  return {
-    id,
-    name: opts.name ?? "Example Dealership",
-    address: opts.address,
-    lat: opts.lat,
-    lon: opts.lon,
-  };
-}
+type Identity = Parameters<typeof isSameStore>[0];
 
-describe("dedupeDealerships", () => {
-  it("detects the same name + same address as a duplicate", () => {
-    const a = make("a", { address: "Main St. 1, Cologne" });
-    const b = make("b", { address: "Main St. 1, Cologne" });
-    const { unique, duplicates } = dedupeDealerships([a, b]);
-    expect(unique.map((d) => d.id)).toEqual(["a"]);
-    expect(duplicates).toEqual([{ row: b, duplicateOf: "a" }]);
+const store = (extra: Partial<Identity> = {}): Identity => ({
+  name: "Kroger",
+  chain: "Kroger",
+  lat: 39.1,
+  lon: -84.5,
+  state: null,
+  ...extra,
+});
+
+describe("isSameStore", () => {
+  it("goes by the OpenStreetMap object where both have one", () => {
+    expect(
+      isSameStore(store({ osm: "way/1" }), store({ osm: "way/1", lat: 40 })),
+    ).toBe(true);
+    expect(isSameStore(store({ osm: "way/1" }), store({ osm: "way/2" }))).toBe(
+      false,
+    );
   });
 
-  it("normalizes addresses independent of case/whitespace/punctuation", () => {
-    const a = make("a", { address: "Main St. 1,  Cologne" });
-    const b = make("b", { address: "main st 1 cologne" });
-    const { duplicates } = dedupeDealerships([a, b]);
-    expect(duplicates).toHaveLength(1);
+  it("matches the name within 150 m", () => {
+    expect(isSameStore(store(), store({ lat: 39.1005 }))).toBe(true); // 56 m
+    expect(isSameStore(store(), store({ lat: 39.109 }))).toBe(false); // 1 km
   });
 
-  it("detects the same name + nearby coordinates (<150m) as a duplicate", () => {
-    const a = make("a", { lat: 50.9375, lon: 6.9603 });
-    // ~50m offset to the northeast.
-    const b = make("b", { lat: 50.938, lon: 6.961 });
-    const { unique, duplicates } = dedupeDealerships([a, b]);
-    expect(unique.map((d) => d.id)).toEqual(["a"]);
-    expect(duplicates).toEqual([{ row: b, duplicateOf: "a" }]);
+  it("matches the address in the same town, however it is written", () => {
+    // A geocoder may be 1 km off.
+    const a = store({ address: "100 Main Street, Mason, OH 45040" });
+    const at = (address: string, extra: Partial<Identity> = {}): Identity =>
+      store({ lat: 39.109, address, ...extra });
+    for (const same of [
+      at("100 main st., Mason, OH 45040-1234"),
+      at("100 Main St", { postcode: "45040" }),
+      at("100 Main St, Mason", { postcode: "45040" }),
+    ])
+      expect(isSameStore(a, same)).toBe(true);
+    for (const other of [
+      at("100 Main St, Mason, OH 45041"),
+      at("200 Main St, Mason, OH 45040"),
+      at("100 Main St"),
+      store({ lat: 39.109 }),
+    ])
+      expect(isSameStore(a, other)).toBe(false);
+
+    const town = at("100 Main St, Mason", { state: "OH", lat: 39.1 });
+    expect(isSameStore(town, at("100 main st mason", { state: "OH" }))).toBe(
+      true,
+    );
+    expect(isSameStore(town, at("100 Main St, Mason", { state: "KY" }))).toBe(
+      false,
+    );
+    // Without a town or ZIP code nothing says that it is the same street.
+    const street = at("100 Main St", { state: "OH", lat: 39.1 });
+    expect(isSameStore(street, at("100 Main St", { state: "OH" }))).toBe(false);
   });
 
-  it("treats the same name + far-apart coordinates (>150m) as distinct", () => {
-    const a = make("a", { lat: 50.9375, lon: 6.9603 });
-    // ~1km away.
-    const b = make("b", { lat: 50.9465, lon: 6.9603 });
-    const { unique, duplicates } = dedupeDealerships([a, b]);
-    expect(unique.map((d) => d.id)).toEqual(["a", "b"]);
-    expect(duplicates).toEqual([]);
+  it("never matches entries far apart, not even at the same address", () => {
+    const address = "1 Main Street, Mason, OH 45040";
+    expect(isSameStore(store({ address }), store({ address, lat: 39.2 }))).toBe(
+      false,
+    );
   });
 
-  it("treats different names as distinct despite an identical address", () => {
-    const a = make("a", {
-      name: "Dealership North",
-      address: "Main St. 1, Cologne",
-    });
-    const b = make("b", {
-      name: "Dealership South",
-      address: "Main St. 1, Cologne",
-    });
-    const { unique, duplicates } = dedupeDealerships([a, b]);
-    expect(unique.map((d) => d.id)).toEqual(["a", "b"]);
-    expect(duplicates).toEqual([]);
+  it("keeps two house numbers a geocoder put on the same spot apart", () => {
+    const at = (address: string): Identity => store({ address });
+    expect(isSameStore(at("100 Main St"), at("900 Oak Ave"))).toBe(false);
+    expect(isSameStore(at("100 Main St"), at("Mason Center"))).toBe(true);
   });
 
-  it("treats the same name without any address/coordinates as a duplicate (fallback)", () => {
-    const a = make("a");
-    const b = make("b");
-    const { unique, duplicates } = dedupeDealerships([a, b]);
-    expect(unique.map((d) => d.id)).toEqual(["a"]);
-    expect(duplicates).toEqual([{ row: b, duplicateOf: "a" }]);
+  it("keeps two brands of one chain next to each other apart", () => {
+    const tjx = (name: string): Identity => store({ name, chain: "TJX" });
+    expect(isSameStore(tjx("Marshalls"), tjx("HomeGoods"))).toBe(false);
+    const walmart = store({ name: "Walmart Supercenter", chain: "Walmart" });
+    const sams = store({ name: "Sam's Club", chain: "Walmart" });
+    expect(isSameStore(walmart, sams)).toBe(false);
+    expect(isSameStore(store({ name: "Store 12" }), store())).toBe(true);
+    expect(
+      isSameStore(
+        store({ name: "a", banner: "TJ Maxx" }),
+        store({ name: "b", banner: "T.J. Maxx" }),
+      ),
+    ).toBe(true);
   });
 
-  it("treats the same name as distinct when only one side has an address", () => {
-    const a = make("a", { address: "Main St. 1, Cologne" });
-    const b = make("b");
-    const { unique, duplicates } = dedupeDealerships([a, b]);
-    expect(unique.map((d) => d.id)).toEqual(["a", "b"]);
-    expect(duplicates).toEqual([]);
-  });
-
-  it("always references the first original for multiple duplicates", () => {
-    const a = make("a", { address: "Main St. 1, Cologne" });
-    const b = make("b", { address: "Main St. 1, Cologne" });
-    const c = make("c", { address: "Main St. 1, Cologne" });
-    const { unique, duplicates } = dedupeDealerships([a, b, c]);
-    expect(unique.map((d) => d.id)).toEqual(["a"]);
-    expect(duplicates).toEqual([
-      { row: b, duplicateOf: "a" },
-      { row: c, duplicateOf: "a" },
-    ]);
-  });
-
-  it("returns an empty list for empty input", () => {
-    expect(dedupeDealerships([])).toEqual({ unique: [], duplicates: [] });
+  it("keeps neighbours of other chains apart, but knows a banner", () => {
+    expect(isSameStore(store(), store({ name: "Aldi", chain: "Aldi" }))).toBe(
+      false,
+    );
+    expect(
+      isSameStore(
+        store({ name: "Harris Teeter 12", banner: "Harris Teeter" }),
+        store({ name: "Harris Teeter", chain: "Harris Teeter" }),
+      ),
+    ).toBe(true);
   });
 });
 
-describe("dedupeNewRows", () => {
-  // Two lots of one dealer: different addresses, so not duplicates at
-  // import; once analysed, they lie < 150 m apart.
-  const newCars: DealershipInput = {
-    id: "e1",
-    name: "Autohaus Müller GmbH",
-    address: "Hauptstraße 1",
-    lat: 50,
-    lon: 8,
-  };
-  const usedCars: DealershipInput = {
-    id: "e2",
-    name: "Autohaus Müller",
-    address: "Hauptstraße 9",
-    lat: 50.0009,
-    lon: 8,
-  };
-
-  it("keeps every new row when two existing sites count as duplicates", () => {
-    const rows: DealershipInput[] = [
-      { id: "n1", name: "Autohaus Weber", address: "Ring 2, Köln" },
-      { id: "n2", name: "Autohaus Klein", address: "Weg 3, Bonn" },
+describe("dedupeStores", () => {
+  it("flags rows that repeat a stored one or an earlier row", () => {
+    const rows = [
+      store({ lat: 39.1004 }),
+      store({ lat: 41 }),
+      // Across the border of two latitude bands.
+      store({ lat: 40.99995 }),
     ];
-    const { unique, duplicates } = dedupeNewRows([newCars, usedCars], rows);
-    expect(unique.map((r) => r.id)).toEqual(["n1", "n2"]);
-    expect(duplicates).toEqual([]);
+    const { unique, duplicates } = dedupeStores([store()], rows);
+    expect(unique).toEqual([rows[1]]);
+    expect(duplicates).toEqual([
+      { index: 0, row: rows[0], of: store() },
+      { index: 2, row: rows[2], of: rows[1] },
+    ]);
   });
 
-  it("flags new rows that match an existing site or an earlier new row", () => {
-    const again: DealershipInput = { ...newCars, id: "n1" };
-    const twice: DealershipInput = {
-      id: "n2",
-      name: "Autohaus Weber",
-      address: "Ring 2, Köln",
-    };
-    const { unique, duplicates } = dedupeNewRows(
-      [newCars, usedCars],
-      [again, twice, { ...twice, id: "n3" }],
+  it("keeps the three stores at 1 Main Street of three states", () => {
+    const rows = [
+      store({ address: "1 Main Street", state: "IN", lat: 39.8, lon: -86.1 }),
+      store({ address: "1 Main Street", state: "GA", lat: 33.7, lon: -84.4 }),
+      store({ address: "1 Main Street", state: "OH", lat: 39.9, lon: -83 }),
+    ];
+    expect(dedupeStores([], rows).unique).toEqual(rows);
+  });
+
+  it("handles a list of thousands and an empty one", () => {
+    const many = Array.from({ length: 20_000 }, (_, i) =>
+      store({ lat: 30 + (i % 1_000) * 0.01, lon: -90 + i * 0.001 }),
     );
-    expect(unique.map((r) => r.id)).toEqual(["n2"]);
-    expect(duplicates).toEqual([
-      { row: again, duplicateOf: "e1" },
-      { row: { ...twice, id: "n3" }, duplicateOf: "n2" },
-    ]);
+    expect(dedupeStores([], many).unique).toHaveLength(20_000);
+    expect(dedupeStores([store()], [])).toEqual({ unique: [], duplicates: [] });
   });
 });

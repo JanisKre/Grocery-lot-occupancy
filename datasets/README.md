@@ -1,7 +1,7 @@
 # Datasets
 
 Two things live here: the store list of the study and the small sample
-portfolios that ship with the app. All store data come from OpenStreetMap
+store lists that ship with the app. All store data come from OpenStreetMap
 (ODbL 1.0, see [LICENSE](./LICENSE)).
 
 ## Study: firms, banners and stores
@@ -61,7 +61,7 @@ Limits:
 - Whether a store has its own customer lot, the condition that decides
   the sample, is not in this file.
 
-## App: sample portfolios
+## Small store lists for the import
 
 Store locations of Walmart (WMT), Kroger (KR) and Costco (COST), retrieved
 on 21 December 2026, in the app's import format.
@@ -69,7 +69,7 @@ on 21 December 2026, in the app's import format.
 | File | Stores |
 | --- | --- |
 | `data/grocery_stores_us_all.csv` | every mapped store tagged `brand=Walmart`, `Kroger` or `Costco` (6,256) |
-| `data/grocery_stores_us_{10,50,100,250,500}.csv` | sample portfolios that ship with the app |
+| `data/grocery_stores_us_{10,50,100,250,500}.csv` | small store lists to try the import with |
 
 The samples take the chains in turn, each in the order of the SHA-256 hash
 of the OSM object, so smaller sets are subsets of larger ones and every

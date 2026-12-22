@@ -264,9 +264,13 @@ export function OverviewView({
             </div>
             <div className="break-words">
               {shipped
-                ? t("overview.shippedWith", { tag: status.models.release.tag })
-                : status.models.release.tag
-                  ? t("overview.shipping", { tag: status.models.release.tag })
+                ? t("overview.shippedWith", {
+                    tag: status.models.release.version,
+                  })
+                : status.models.release.version
+                  ? t("overview.shipping", {
+                      tag: status.models.release.version,
+                    })
                   : t("overview.shippingNone")}
             </div>
           </CardContent>

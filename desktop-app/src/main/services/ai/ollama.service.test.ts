@@ -3,7 +3,7 @@ import type { OllamaPullChunk } from "@shared/ipc-schema";
 import type { Settings } from "@shared/types";
 
 const mocks = vi.hoisted(() => ({
-  settings: { language: "en" } as Settings,
+  settings: { language: "en", imageryProvider: "esri" } as Settings,
 }));
 
 vi.mock("../core/settings.service", () => ({
@@ -29,7 +29,7 @@ describe("Ollama pull", () => {
   beforeEach(() => {
     fetchMock.mockReset();
     vi.stubGlobal("fetch", fetchMock);
-    mocks.settings = { language: "en" };
+    mocks.settings = { language: "en", imageryProvider: "esri" };
     setPolicyForTests(null);
   });
 
@@ -111,6 +111,7 @@ describe("Ollama pull", () => {
   it("follows the local base URL but never leaves loopback", async () => {
     mocks.settings = {
       language: "en",
+      imageryProvider: "esri",
       llm: {
         provider: "local",
         model: "",
@@ -142,25 +143,5 @@ describe("Ollama pull", () => {
       total: undefined,
       error: undefined,
     });
-  });
-
-  it("pulls a listed open decision model into the Ollama set for the site questions", async () => {
-    mocks.settings = {
-      language: "en",
-      decisions: { engine: "ollama", ollamaBaseUrl: "http://127.0.0.1:11500" },
-    };
-    fetchMock.mockResolvedValueOnce(
-      new Response('{"status":"success"}\n', { status: 200 }),
-    );
-    const chunks: unknown[] = [];
-    await pullOllamaModel(
-      "d1:2b",
-      (c) => chunks.push(c),
-      new AbortController().signal,
-    );
-    expect(String(fetchMock.mock.calls[0][0])).toBe(
-      "http://127.0.0.1:11500/api/pull",
-    );
-    expect(chunks).toEqual([{ type: "done", model: "d1:2b" }]);
   });
 });

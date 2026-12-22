@@ -25,7 +25,7 @@ open-source project maintained outside of working hours, so please be patient.
 
 ## Scope & Design Notes
 
-Groceries Predictor is a **local, single-user Electron desktop app** —
+Grocery Lot Occupancy is a **local, single-user Electron desktop app** —
 there is no multi-tenant backend, no hosted server, and no user accounts.
 Relevant security properties already in place:
 
@@ -51,15 +51,14 @@ Relevant security properties already in place:
   the address in `LLM_BASE_URL`, else only to a proxy on this computer or
   the provider's official endpoint. A key saved before keys were bound is
   bound on first use only to the official endpoint or this computer;
-  under any other base URL it has to be entered once more AI, MCP and decision endpoints must
+  under any other base URL it has to be entered once more. AI endpoints must
   use HTTPS unless they run on this computer
-- MCP server tokens and the self-hosted SystemOne key are deleted when the
-  server's address changes or the server is removed. The chat calls a
-  connected server's tool only if the server marks it read-only **and**
-  the user ticked it in the settings
+- The key of the share-price provider is kept the same way. That provider
+  takes the key in the address, so its errors and the log never show the
+  address
 - Requests that carry a key or token (`Authorization`, `x-api-key`,
   `x-goog-api-key`) refuse redirects, so a redirect cannot forward the key
-  to another host. Responses of user-configured servers (MCP, own tile
+  to another host. Responses of user-configured servers (AI, own tile
   server) are size-limited while they stream
 - The main process and its workers send requests only to this computer,
   to the services built into the app, and to the addresses saved in the
@@ -70,12 +69,10 @@ Relevant security properties already in place:
   built-in hosts; a test fails when the code names a host that is not on
   it. Redirects of a listed service are followed (release assets, model
   files); requests that carry a key never follow one
-- The agent gateway token never reaches the window: the settings card
-  copies setup text with a placeholder that the main process fills in
 - Images: the window's CSP allows `img-src https:` (for a user's own tile
   server), but the main process lets window requests through only to the
-  basemap, state orthophoto/cadastre and Wayback hosts and the configured
-  tile server (`src/shared/renderer-image-hosts.ts`)
+  basemap and Wayback hosts and the configured tile server
+  (`src/shared/renderer-image-hosts.ts`)
 - Imported spreadsheets are read in a separate `utilityProcess` with a
   memory cap and a timeout
 - The user's own tile server is never contacted on this computer, on
@@ -85,35 +82,31 @@ Relevant security properties already in place:
 - The vehicle model is checked against the SHA-256 in its manifest before
   it is loaded, not only when it is downloaded; a file that fails is
   skipped
-- Untrusted text in AI prompts (portfolio data, imported columns, dealer
-  replies, MCP tool descriptions, lookup results) cannot close or open the
-  fences that mark it as data (`src/shared/prompt-fence.ts`)
-- AG-UI runs over the gateway are limited (two at once, 30 per ten
-  minutes), so a client with the token cannot run up the AI bill
+- Untrusted text in AI prompts (store names, notes, imported columns)
+  cannot close or open the fences that mark it as data
+  (`src/shared/prompt-fence.ts`). The assistant only reads the open
+  watchlist; it changes nothing and calls no tools outside the app
 - Databases, their backups and the logs are owner-only (`0600`/`0700`);
   export file names are cleaned before they reach the save dialog
 - "Delete all data" is confirmed once more in a native dialog of the main
   process
 - Release builds have no developer tools and a minimal menu (no "Toggle
   Developer Tools", no "Force Reload"); no page may attach a `<webview>`
-- The shareable read-only HTML export carries its own CSP: no script, no
-  network request
+- The returns of the held-out period stay in the main process until the user
+  opens it; the record of that cannot be changed, only removed together with
+  all data
+- Tables neutralise cells that a spreadsheet would run as a formula
 - The local model provider only accepts loopback URLs (`localhost`,
   `127.0.0.0/8`, `[::1]`) and never sends an API key, so a cloud token cannot
   reach whatever listens on a local port. Ollama pulls accept only
   `hf.co/<owner>/<repo>:<quant>` references, validated at the IPC boundary
-- Natural hazard API connectors send only the location's coordinates, require
-  HTTPS endpoints without embedded credentials, and keep one key per provider
-  in the OS keychain
 - Hugging Face model discovery sends only the search term to the public Hub
-  API (`huggingface.co`); no token or portfolio data is transmitted
+  API (`huggingface.co`); no token or watchlist data is transmitted
 - ONNX model inference runs in a separate `utilityProcess`, isolated from the
   main IPC event loop
-- The Overture Maps dealer directory is downloaded on explicit request only,
-  in its own `utilityProcess`. URLs taken from the remote STAC catalog are
-  accepted only over HTTPS from `stac.overturemaps.org` and the public
-  Overture S3 bucket; no portfolio data is sent. Location search sends the
-  typed text and the map centre to Photon (`photon.komoot.io`)
+- Address search sends the typed text and the map centre to Photon
+  (`photon.komoot.io`); lot outlines send the store's position to a public
+  Overpass server
 
 Hardening of the packaged app and its supply chain:
 
@@ -136,12 +129,12 @@ Hardening of the packaged app and its supply chain:
   themselves and only link to the release page
 - The local log file masks API keys (incl. Google `AIza…` and GitHub
   tokens), tokens, URL credentials and keys in query strings; diagnostics
-  exports contain no portfolios (the log can name analysed locations)
+  exports contain no watchlists (the log can name stores)
 - CodeQL (GitHub default setup) and the OpenSSF Scorecard run on every
   push to `main` and weekly; GitHub Actions are pinned to commit SHAs, and
   the repository only allows GitHub-owned actions and the Scorecard action,
   with SHA pinning enforced
-- Dependencies: CI, release and site builds install with `npm ci
+- Dependencies: CI and release builds install with `npm ci
   --ignore-scripts` from lockfiles and run `npm audit signatures` (registry
   signatures and provenance attestations) and `npm audit`; Dependabot
   offers version updates once they are a week old, except Electron, whose
@@ -165,8 +158,8 @@ Hardening of the packaged app and its supply chain:
   is published. Secret scanning with push protection, Dependabot security
   updates and private vulnerability reporting are switched on
 - Managed deployments: a root/administrator-owned policy file can switch AI
-  off or restrict it to listed hosts, forbid the agent gateway and API keys
-  from environment variables, stop update checks and replace the public
+  off or restrict it to listed hosts, forbid the share-price provider and API
+  keys from environment variables, stop update checks and replace the public
   geocoders ([admin guide](docs/admin-guide.md#policy-file)). On macOS and
   Linux the app ignores a policy file that is not owned by root or is
   writable by group or others; on Windows the folder's ACL must keep
@@ -177,7 +170,7 @@ Hardening of the packaged app and its supply chain:
   IPC call from the app's main frame, refused on cancel or after two
   minutes). A window in the background still asks: it is not focused by
   force, it flashes in the taskbar or bounces in the Dock, so a running
-  analysis can sign in. Without any app window the challenge is refused.
+  count can sign in. Without any app window the challenge is refused.
   The password is never
   stored on disk or logged; "remember for this session" keeps it in the
   main process's memory until quit. The policy's `proxy.prompt: false`
@@ -208,7 +201,7 @@ refs/tags/<tag>`; see docs/admin-guide.md). Once a certificate exists, set
   `win.signtoolOptions.publisherName` in `electron-builder.json` so
   electron-updater also checks the publisher.
 - The local database is not encrypted beyond the OS keychain secrets; it
-  holds portfolios and, while the AI record book is on, full AI prompts.
+  holds watchlists, prices and, while the AI log is on, full AI prompts.
   Full-disk encryption (FileVault, BitLocker) protects it at rest.
 
 - The local helper servers of the training pipeline (`training/studio.py`,

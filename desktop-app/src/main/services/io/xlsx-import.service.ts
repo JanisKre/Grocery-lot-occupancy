@@ -1,8 +1,9 @@
 import { utilityProcess } from "electron";
 import { join } from "node:path";
+import { appError } from "@shared/errors";
 import type { ColumnOverrides } from "@shared/import-fields";
 import type { ImportResult } from "@shared/types";
-import { parseXlsxWithReport } from "./csv.service";
+import { storesFromRows } from "./store-import";
 
 /**
  * XLSX import with the workbook read in its own process
@@ -12,10 +13,13 @@ import { parseXlsxWithReport } from "./csv.service";
  * memory ends the worker.
  */
 
-export const XLSX_READ_TIMEOUT_MS = 60_000;
-export const XLSX_WORKER_HEAP_MB = 1024;
+const XLSX_READ_TIMEOUT_MS = 60_000;
+const XLSX_WORKER_HEAP_MB = 1024;
 
-function readXlsxMatrixIsolated(xlsx: Buffer): Promise<string[][] | null> {
+type Answer =
+  { type: "result"; matrix: string[][] } | { type: "error"; error: string };
+
+function readWorkbookIsolated(xlsx: Buffer): Promise<string[][]> {
   return new Promise((resolve, reject) => {
     const proc = utilityProcess.fork(
       join(__dirname, "xlsx-import.worker.cjs"),
@@ -40,17 +44,10 @@ function readXlsxMatrixIsolated(xlsx: Buffer): Promise<string[][] | null> {
         ),
       XLSX_READ_TIMEOUT_MS,
     );
-    proc.on(
-      "message",
-      (
-        msg:
-          | { type: "result"; matrix: string[][] | null }
-          | { type: "error"; error: string },
-      ) => {
-        if (msg.type === "result") finish(() => resolve(msg.matrix));
-        else finish(() => reject(new Error(msg.error)));
-      },
-    );
+    proc.on("message", (msg: Answer) => {
+      if (msg.type === "result") finish(() => resolve(msg.matrix));
+      else finish(() => reject(new Error(msg.error)));
+    });
     proc.on("exit", (code) =>
       finish(() =>
         reject(
@@ -62,9 +59,18 @@ function readXlsxMatrixIsolated(xlsx: Buffer): Promise<string[][] | null> {
   });
 }
 
-export function parseXlsxIsolated(
+export async function parseStoreXlsx(
   base64: string,
   overrides?: ColumnOverrides,
 ): Promise<ImportResult> {
-  return parseXlsxWithReport(base64, overrides, readXlsxMatrixIsolated);
+  const xlsx = Buffer.from(base64, "base64");
+  const matrix = await readWorkbookIsolated(xlsx).catch((error: unknown) => {
+    // The reader speaks of ZIP archives; that goes to the log only.
+    console.warn("Reading a workbook failed:", error);
+    throw appError(
+      "IMPORT_FILE_INVALID",
+      "the file is damaged or no Excel workbook.",
+    );
+  });
+  return storesFromRows(matrix, overrides);
 }

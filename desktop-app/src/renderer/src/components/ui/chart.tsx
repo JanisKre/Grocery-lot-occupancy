@@ -3,7 +3,7 @@ import * as RechartsPrimitive from "recharts";
 import { cn } from "@renderer/lib/utils";
 
 /**
- * Slim chart wrapper (recharts v2). `ChartContainer` provides a
+ * Slim chart wrapper (recharts). `ChartContainer` provides a
  * ResponsiveContainer and injects one CSS variable `--color-<key>` per
  * series, so tooltips and legend use the same colours.
  */
@@ -59,7 +59,7 @@ ChartContainer.displayName = "ChartContainer";
 
 const ChartTooltip = RechartsPrimitive.Tooltip;
 
-/** Einfacher Tooltip-Inhalt im Card-Stil. */
+/** Tooltip content as a small card. */
 function ChartTooltipContent({
   active,
   payload,
@@ -90,9 +90,8 @@ function ChartTooltipContent({
 }
 
 /**
- * One look for every chart of the app (dashboard tiles, AI dashboards,
- * detail dialog): axis and bar labels in the smallest text size (text-xs),
- * a faint horizontal grid, the same hover cursor.
+ * One look for every chart: labels in the smallest text size (text-xs), a
+ * faint horizontal grid, the same hover cursor.
  */
 const CHART_FONT_SIZE = 12;
 const CHART_TICK = { fontSize: CHART_FONT_SIZE } as const;
@@ -121,7 +120,7 @@ function chartTextWidth(text: string, fontSize = CHART_FONT_SIZE): number {
 /**
  * Shortens an axis label with "…" at the end until it fits `maxWidth` px.
  * Recharts does not clip category labels itself: a long name ran past the
- * left edge of the chart and lost its beginning.
+ * left edge of the chart and loses its beginning.
  */
 function fitChartLabel(
   text: string,

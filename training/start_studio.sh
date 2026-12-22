@@ -65,7 +65,7 @@ if [[ $CHECK_ONLY == 1 ]]; then
     printf 'Missing:\n'
     printf '  - %s\n' "${missing[@]}"
   fi
-  [[ -d "${TRAINING_DATA_DIR:-$TRAINING/data}/raw" ]] || echo "No tiles yet: see 'Your own data' in training/README.md."
+  [[ -d "${TRAINING_DATA_DIR:-$TRAINING/data}/raw" ]] || echo "No tiles yet: see 'Quick start' in training/README.md."
   exit 0
 fi
 

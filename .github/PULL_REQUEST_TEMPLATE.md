@@ -8,7 +8,7 @@
 - [ ] `npm run lint` passes (0 warnings)
 - [ ] `npm run test` passes
 - [ ] I tested the change by running the app (`npm run dev`)
-- [ ] I updated relevant documentation (README, ARCHITECTURE, CHANGELOG)
+- [ ] I updated relevant documentation (README, ARCHITECTURE, docs)
 
 ## Related Issues
 

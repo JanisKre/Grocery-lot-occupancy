@@ -1,55 +1,37 @@
-import { randomUUID } from "crypto";
-import type { ChatMessage, Conversation } from "@shared/types";
-import { getDb } from "../db/database";
+import { z } from "zod";
+import {
+  ChatMessageSchema,
+  type Conversation,
+  type ConversationSummary,
+} from "@shared/types";
+import { getDb, safeJson } from "./database";
 
-/** Conversation persistence in SQLite. Messages are stored as a JSON blob. */
+/** Conversations with the assistant; messages are stored as JSON. */
 
-export function listConversations(): Array<{
-  id: string;
-  name: string;
-  updatedAt: string;
-}> {
+export function listConversations(): ConversationSummary[] {
   return getDb()
     .prepare(
-      "SELECT id, name, updated_at as updatedAt FROM conversations ORDER BY updated_at DESC",
+      `SELECT id, name, created_at AS createdAt, updated_at AS updatedAt
+         FROM conversations ORDER BY updated_at DESC`,
     )
-    .all() as Array<{ id: string; name: string; updatedAt: string }>;
+    .all() as ConversationSummary[];
 }
 
+/** Null: unknown, or its messages cannot be read. */
 export function loadConversation(id: string): Conversation | null {
   const row = getDb()
     .prepare(
-      "SELECT id, name, created_at, updated_at, data FROM conversations WHERE id = ?",
+      `SELECT id, name, created_at AS createdAt, updated_at AS updatedAt, data
+         FROM conversations WHERE id = ?`,
     )
-    .get(id) as
-    | {
-        id: string;
-        name: string;
-        created_at: string;
-        updated_at: string;
-        data: string;
-      }
-    | undefined;
+    .get(id) as (ConversationSummary & { data: string }) | undefined;
   if (!row) return null;
-  let messages: ChatMessage[];
-  try {
-    messages = JSON.parse(row.data) as ChatMessage[];
-  } catch {
-    return null;
-  }
-  if (!Array.isArray(messages)) return null;
-  return {
-    id: row.id,
-    name: row.name,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-    messages,
-  };
+  const { data, ...summary } = row;
+  const messages = z.array(ChatMessageSchema).safeParse(safeJson(data));
+  return messages.success ? { ...summary, messages: messages.data } : null;
 }
 
 export function saveConversation(conversation: Conversation): void {
-  const now = new Date().toISOString();
-  const id = conversation.id || randomUUID();
   getDb()
     .prepare(
       `INSERT INTO conversations (id, name, created_at, updated_at, data)
@@ -58,10 +40,10 @@ export function saveConversation(conversation: Conversation): void {
          name = @name, updated_at = @updatedAt, data = @data`,
     )
     .run({
-      id,
+      id: conversation.id,
       name: conversation.name,
-      createdAt: conversation.createdAt || now,
-      updatedAt: now,
+      createdAt: conversation.createdAt,
+      updatedAt: new Date().toISOString(),
       data: JSON.stringify(conversation.messages),
     });
 }

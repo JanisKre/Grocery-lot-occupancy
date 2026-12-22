@@ -1,24 +1,20 @@
 """Assemble the Ultralytics dataset from your corrected tiles, split by site.
 
-Only sites whose tiles are all ticked as done in X-AnyLabeling are used; their
-labels are read straight from the tool's JSON (no export step); boxes cut off
-at the tile edge are kept and clipped to the tile. Unticked
-tiles still hold raw suggestions, which miss about half of the vehicles and
-would teach the model to miss them too.
+Only sites whose tiles are all finished in the studio are used; boxes cut off at the
+tile edge are kept and clipped to the tile. Open tiles still hold raw suggestions,
+which miss vehicles and would teach the model to miss them too.
 
-Dealership sites are split into train/val per site — never per tile, since
-neighbouring tiles overlap and share vehicles. Public tiles
-(`data/public/images`) only go into train, so the validation score reflects
-dealership imagery. Hard-negative sites (select_negatives.py) are split like
-dealership sites.
+Sites are split into train/val per site — never per tile, since neighbouring tiles
+share vehicles. Stores harvested from the app because the model failed on them
+(harvest_app.py) only go into train.
 
-Resolution degradation (`--degrade`): the app upsamples DOP20 and Esri zoom-19
-imagery to 0.10 m/px, which looks softer than true 0.10 m imagery. Most state
-services are 0.2 m anyway, but NRW, Bremen and DLR 3K tiles are sharp. A share
-of those train tiles gets an extra copy (`<stem>__lr.jpg`, same labels) that
-is shrunk to 0.18–0.25 m/px and scaled back up the way the app does it
-(Lanczos down, bicubic up), then saved with Esri-like JPEG compression.
-Validation tiles stay untouched, so scores remain comparable.
+Resolution degradation (`--degrade`): the app counts on images of 0.25–0.35 m,
+scaled up to 0.10 m/px. The default source has that resolution already, so nothing is
+degraded there. Tiles from a sharper source of your own (0.15 m or better) are:
+a share of those train tiles gets an extra copy (`<stem>__lr.jpg`, same labels) that
+is shrunk to 0.18–0.35 m/px and scaled back up the way the app does it (Lanczos down,
+bicubic up), then saved with stronger JPEG compression. Validation tiles stay
+untouched, so scores remain comparable.
 
 Stable validation split: sites stay where they were in the previous dataset
 (data/val_sites.txt and the train images), so a model is never scored
@@ -26,7 +22,7 @@ on sites it trained on. Newly finished sites go to validation until it has at
 least MIN_VAL_SITES sites and the --val-share, the rest to train. --resplit
 draws a fresh random split (scores are then not comparable with older models).
 --grow-val keeps the previous validation sites and moves train sites over until
-the --val-share is reached, spread over the federal states. Train from the start
+the --val-share is reached, spread over the US states. Train from the start
 weights afterwards: models trained before have seen the moved sites.
 
 Test split: sites listed in data/test_sites.txt (select_sites.py --extend
@@ -41,9 +37,9 @@ Open questions are greyed out in the image copy, so the model learns neither
 "vehicle" nor "background" there. Validation stays 100 % your labels.
 
 Classes (`--classes`): by default every box becomes the one class
-`vehicle`. The app counts all vehicles alike (the hail EAL sums every class,
-size filter and NMS are class-agnostic), so a car / large-vehicle split only
-costs labelling time and adds class confusion. Labels keep their class in the
+`vehicle`. The app counts all vehicles alike (size filter and NMS are
+class-agnostic), so a car / large-vehicle split only costs labelling time and adds
+class confusion. Labels keep their class in the
 tile files; `--classes car-large` rebuilds the old two-class dataset.
 
     python make_dataset.py --val-share 0.2 --seed 7 --degrade 0.5
@@ -83,11 +79,10 @@ from common import (
     TILE_PX,
     VAL_SITES,
     test_sites,
+    train_only_sites,
     val_sites as stored_val_sites,
     write_text_atomic,
     corrected_labels,
-    is_negative_site,
-    label_path,
     native_gsd,
     reviewed_sites,
     site_of,
@@ -101,8 +96,8 @@ MIN_VAL_SITES = 15
 # Seam crops: a box enters a crop when at least this share of it is inside.
 SEAM_MIN_VISIBLE = 0.25
 # Tiles at least this sharp natively get degraded copies.
-SHARP_GSD_M = 0.13
-DEGRADED_GSD_M = (0.18, 0.25)
+SHARP_GSD_M = 0.15
+DEGRADED_GSD_M = (0.18, 0.35)
 DEGRADED_JPEG_QUALITY = (60, 85)
 
 
@@ -115,12 +110,6 @@ def merge_classes(labels_dir: Path) -> None:
     for path in labels_dir.rglob("*.txt"):
         lines = [line.split(maxsplit=1) for line in path.read_text().splitlines() if line.strip()]
         path.write_text("".join(f"0 {rest[1]}\n" for rest in lines if len(rest) == 2))
-
-
-def place(img: Path, label: Path, split: str) -> None:
-    for src, dst in ((img, DATASET / "images" / split / img.name), (label, DATASET / "labels" / split / f"{img.stem}.txt")):
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dst)
 
 
 def add_degraded(img: Path, rng: random.Random) -> None:
@@ -213,17 +202,18 @@ def split_sites(sites: list[str], val_share: float, seed: int, resplit: bool, gr
     `grow` also moves previous train sites into validation when new sites alone do not
     reach the target, one state at a time (states with the fewest validation sites
     first, then the imagery resolution least covered, ties drawn with `seed`), so
-    every federal state and resolution ends up in validation."""
+    every state and resolution ends up in validation."""
     target = min(len(sites) // 2, max(MIN_VAL_SITES, round(len(sites) * val_share)))
     prev_val, prev_train = (set(), set()) if resplit else previous_split()
+    train_only = train_only_sites()
     val = {s for s in sites if s in prev_val}
-    new = sorted(s for s in sites if s not in prev_val and s not in prev_train)
+    new = sorted(s for s in sites if s not in prev_val | prev_train | train_only)
     rng = random.Random(seed)
     rng.shuffle(new)
     while len(val) < target and new:
         val.add(new.pop())
     if grow:
-        pool = sorted(s for s in sites if s in prev_train and not is_negative_site(s))
+        pool = sorted(s for s in sites if s in prev_train - train_only)
         rng.shuffle(pool)
         while len(val) < target and pool:
             in_val = {st: sum(site_state(v) == st for v in val) for st in {site_state(s) for s in pool}}
@@ -269,7 +259,6 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--val-share", type=float, default=0.2)
     ap.add_argument("--seed", type=int, default=7)
-    ap.add_argument("--no-public", action="store_true")
     ap.add_argument("--degrade", type=float, default=0.5, help="share of sharp train tiles that get a degraded copy (0 = off)")
     ap.add_argument("--resplit", action="store_true", help="new random train/val split instead of keeping the previous one")
     ap.add_argument("--grow-val", action="store_true", help="move train sites into val until --val-share is reached (models trained before have seen them)")
@@ -290,11 +279,9 @@ def main() -> None:
     test = sorted(reviewed & held_out)
     sites = sorted(reviewed - held_out)
     if len(sites) < 5:
-        raise SystemExit(f"only {len(sites)} sites fully ticked — finish at least 5 (better 40+) first ('Kachel fertig' on every tile of a site in the studio, or label.py)")
+        raise SystemExit(f"only {len(sites)} sites finished — finish at least 5 (better 40+) first ('Kachel fertig' on every tile of a site in the studio)")
 
     own = sorted(p for p in RAW.glob("*.jpg") if site_of(p) in reviewed)
-    public_dir = DATA / "public" / "images"
-    public = [] if args.no_public else sorted(p for p in public_dir.glob("*.jpg") if label_path(p).exists())
 
     prev_train = set() if args.resplit else previous_split()[1]
     val_sites = split_sites(sites, args.val_share, args.seed, args.resplit, args.grow_val)
@@ -308,12 +295,10 @@ def main() -> None:
     for img in own:
         site = site_of(img)
         split = "test" if site in held_out else "val" if site in val_sites else "train"
-        # Your corrections: X-AnyLabeling JSON → YOLO-OBB (edge-cut boxes kept, clipped to the tile).
+        # Your labels → YOLO-OBB (edge-cut boxes kept, clipped to the tile).
         write_obb_labels(DATASET / "labels" / split / f"{img.stem}.txt", corrected_labels(img))
         (DATASET / "images" / split).mkdir(parents=True, exist_ok=True)
         shutil.copy2(img, DATASET / "images" / split / img.name)
-    for img in public:
-        place(img, label_path(img), "train")
 
     degrade_rng = random.Random(args.seed)
     degraded = 0
@@ -346,7 +331,7 @@ def main() -> None:
     shutil.rmtree(old, ignore_errors=True)
     yaml.write_text(f"path: {FINAL_DATASET}\ntrain: images/train\nval: images/val\n{test_line}names:\n{names}\n")
     print(f"{len(sites) + len(test)} sites → {len(sites) - n_val} train / {n_val} val / {len(test)} test ({len(held_out) - len(test)} test sites not finished yet)")
-    print(f"tiles: {n_train} train ({len(public)} public, {degraded} degraded copies, {pseudo_tiles} pseudo-labelled), {n_val_tiles} val, {boxes} vehicles → {yaml}")
+    print(f"tiles: {n_train} train ({degraded} degraded copies, {pseudo_tiles} pseudo-labelled), {n_val_tiles} val, {boxes} vehicles → {yaml}")
     if pseudo_tiles:
         print(f"pseudo-labels: {pseudo_boxes} vehicles from autolabel.py, train only")
     if seam_crops:

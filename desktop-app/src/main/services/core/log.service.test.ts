@@ -11,7 +11,7 @@ import {
 
 const dirs: string[] = [];
 function tempDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "drm-log-"));
+  const dir = mkdtempSync(join(tmpdir(), "glo-log-"));
   dirs.push(dir);
   return dir;
 }
@@ -54,7 +54,7 @@ describe("redactSecrets", () => {
   });
 
   it("leaves ordinary text alone", () => {
-    const text = "Analysed 12 locations in 3.2 s (hail zone 2)";
+    const text = "Counted 12 images in 3.2 s (store 2)";
     expect(redactSecrets(text)).toBe(text);
   });
 });

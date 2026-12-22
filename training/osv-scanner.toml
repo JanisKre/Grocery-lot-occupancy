@@ -1,0 +1,7 @@
+# Exceptions for OSV-Scanner, which OpenSSF Scorecard runs over requirements.lock.txt.
+# Each entry needs a reason and an expiry date, after which it counts again.
+
+[[IgnoredVulns]]
+id = "GHSA-rr9w-vmjp-9cg9"
+ignoreUntil = 2027-03-22
+reason = "Pillow <= 13.0.0, no fixed release as of 2026-12-22. Only ImageMath division and modulo are affected; neither the training scripts nor the installed packages use ImageMath. Remove this entry when a fixed Pillow is pinned."

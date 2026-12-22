@@ -14,6 +14,8 @@ Retrieved on 22 December 2026.
 | `data/banners.csv` | 87 | Per firm the OSM `brand` values that are its stores, the `shop` or `amenity` values that count as a store, and where a brand name is shared with other shops the `brand:wikidata` id a store must carry |
 | `data/retail_stores_us_all.csv` | 68,932 | One row per store: ticker, banner, name, kind, state, postcode, latitude, longitude, OSM object, retrieval date |
 | `data/retail_stores_us_counts.csv` | 87 | Stores per firm and banner |
+| `data/source_chains.csv` | 42 | Per chain: OSM banners, name pattern in the SNAP register, All The Places run and spider |
+| `data/store_source_comparison.csv` | 42 | Counts of the comparison below |
 
 ```bash
 python3 scripts/fetch_retail_stores.py           # one Overpass query per firm, cached in cache/
@@ -47,8 +49,9 @@ Limits:
 
 - **OSM is incomplete and uneven.** Kroger's banners give 2,581 of roughly
   2,700 supermarkets and Walmart's count is close to the company's, but
-  Dollar General has 11,389 of roughly 20,000 stores mapped. Company
-  store counts are from general knowledge, not from the filings.
+  Dollar General has 11,389 mapped against 20,532 in its own store
+  locator ("How complete is the list?" below). Kroger's store count is from
+  general knowledge, not from the filings.
 - **Banners without a brand tag are missing**: Baker's, Gerbes, Jay C,
   Pay Less and Metro Market (Kroger, together about 35 stores found by
   name), Balducci's and Kings (Albertsons), DG Market as a name.
@@ -60,6 +63,67 @@ Limits:
   lot. 32 % of the rows carry no state tag.
 - Whether a store has its own customer lot, the condition that decides
   the sample, is not in this file.
+
+## How complete is the list?
+
+Compared on 22 December 2026 with two other sources
+(`scripts/compare_store_sources.py`, about 30 seconds, cached in `cache/`):
+
+- **SNAP**: the USDA register of food retailers authorised at any time from
+  2005 to 2025, with authorisation and end date. It holds 18 of
+  the 38 firms: grocers, dollar and drug stores, and Big Lots.
+- **All The Places** (ATP, CC0): stores from the chains' own locators. Runs
+  are often empty or partial, so the run is pinned per chain in
+  `data/source_chains.csv`.
+
+A store counts as found if OSM has one of the same chain within 500 m; each
+store is used once.
+
+| Chain | OSM | ATP | ATP stores found in OSM | In SNAP and ATP, not in OSM |
+| --- | --- | --- | --- | --- |
+| Walmart | 4,607 | 4,435 | 4,432 (100 %) | 1 |
+| Target | 2,008 | 2,027 | 2,001 (99 %) | 10 |
+| Kroger banners | 2,581 | 2,403 | 2,234 (93 %) | 135 |
+| Albertsons banners | 2,205 | 2,214 | 2,148 (97 %) | 53 |
+| Costco | 642 | 655 | 632 (96 %) | 6 |
+| CVS | 5,901 | 8,985 | 5,436 (61 %) | 1,604 |
+| Walgreens | 6,772 | 7,848 | 6,212 (79 %) | 1,271 |
+| Sprouts | 422 | 519 | 414 (80 %) | 68 |
+| Dollar Tree | 5,516 | 9,129 | 5,232 (57 %) | 2,327 |
+| Dollar General | 11,389 | 20,532 | 10,937 (53 %) | 8,763 |
+| Family Dollar | 4,269 | 7,080 | 3,514 (50 %) | 3,299 |
+| Ollie's | 318 | 719 | 307 (43 %) | – |
+| Five Below | 1,126 | 2,068 | 1,103 (53 %) | – |
+| Tractor Supply | 1,608 | 2,478 | 1,581 (64 %) | – |
+| HomeGoods | 498 | 942 | 429 (46 %) | – |
+
+All 42 chains are in `data/store_source_comparison.csv`. Over the 39 with
+ATP locations, 60,330 of 89,800 stores (67 %) are found in OSM, and 17,785
+are in both other sources but not in OSM; 8,763 of those are Dollar General.
+
+Closings: at 11,423 sites the last SNAP record ended in 2017 or later and no
+current source has the chain there any more. 4,973 OSM stores have no
+counterpart in the other sources, among them all 992 of Rite Aid and 521 of
+682 of Big Lots; 1,778 of the 4,973 stand at one of the closed SNAP sites.
+
+What the figures do not say:
+
+- **An end date is not proof of a closing.** A store can also leave SNAP or
+  change owner. An authorisation date is not an opening date.
+- "Not in OSM" means not in this list: a store mapped without a brand tag
+  counts as missing. A live check of this was not possible (the Overpass
+  servers did not answer).
+- 500 m is a choice. TJ Maxx, Marshalls and HomeGoods reach clearly higher
+  shares at 1,000 m (columns `*_1000m`), so their gap is overstated.
+- Lowe's has no coordinates in ATP (1,751 stores against 1,746 in OSM).
+  Weis and Rite Aid have no ATP spider; Bed Bath & Beyond and At Home are
+  not compared.
+- The pinned ATP runs are from January to December 2026, not one day.
+
+The SNAP page states no licence. The store-level results therefore stay in
+`cache/compare/` (`missing_in_osm.csv`, `osm_unconfirmed.csv`,
+`snap_closed.csv`), outside the repository, and are not merged into the OSM
+list. Only the counts are committed. The study's store list is unchanged.
 
 ## Small store lists for the import
 

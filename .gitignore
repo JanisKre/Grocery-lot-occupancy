@@ -19,5 +19,5 @@ coverage/
 research/**/cache/
 __pycache__/
 
-# Overpass answers of datasets/scripts/fetch_retail_stores.py
+# Downloads of datasets/scripts/ and store-level results that must not be published
 datasets/cache/

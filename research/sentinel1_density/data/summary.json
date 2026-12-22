@@ -1,0 +1,140 @@
+{
+  "window": [
+    "2017-01-01",
+    "2026-09-30"
+  ],
+  "quarters": 39,
+  "retrieved_on": "2026-12-22",
+  "acquisitions_in_window": 171630,
+  "orbit_state": {
+    "ascending": 122307,
+    "descending": 49323
+  },
+  "platform": {
+    "SENTINEL-1A": 127890,
+    "SENTINEL-1B": 28453,
+    "SENTINEL-1D": 4411,
+    "SENTINEL-1C": 10876
+  },
+  "local_solar_hour": {
+    "6": 49288,
+    "7": 35,
+    "17": 6,
+    "18": 122301
+  },
+  "acquisitions_per_year": {
+    "2017": 15263,
+    "2018": 15754,
+    "2019": 18369,
+    "2020": 19405,
+    "2021": 19317,
+    "2022": 13421,
+    "2023": 13392,
+    "2024": 11780,
+    "2025": 30255,
+    "2026": 14674
+  },
+  "evening_orbit_by_year": {
+    "2017": {
+      "mean_passes_per_quarter": 6.5,
+      "share_store_quarters_with_3": 0.996
+    },
+    "2018": {
+      "mean_passes_per_quarter": 6.7,
+      "share_store_quarters_with_3": 0.958
+    },
+    "2019": {
+      "mean_passes_per_quarter": 8.1,
+      "share_store_quarters_with_3": 0.998
+    },
+    "2020": {
+      "mean_passes_per_quarter": 8.3,
+      "share_store_quarters_with_3": 0.998
+    },
+    "2021": {
+      "mean_passes_per_quarter": 8.2,
+      "share_store_quarters_with_3": 0.993
+    },
+    "2022": {
+      "mean_passes_per_quarter": 6.3,
+      "share_store_quarters_with_3": 0.92
+    },
+    "2023": {
+      "mean_passes_per_quarter": 6.4,
+      "share_store_quarters_with_3": 0.929
+    },
+    "2024": {
+      "mean_passes_per_quarter": 5.5,
+      "share_store_quarters_with_3": 0.885
+    },
+    "2025": {
+      "mean_passes_per_quarter": 8.1,
+      "share_store_quarters_with_3": 0.968
+    },
+    "2026": {
+      "mean_passes_per_quarter": 7.8,
+      "share_store_quarters_with_3": 0.972
+    }
+  },
+  "evening_orbit_all": {
+    "mean_passes_per_quarter": 7.17,
+    "mean_passes_per_year": 28.7,
+    "share_store_quarters_with_3": 0.961,
+    "share_store_quarters_with_none": 0.028
+  },
+  "all_ascending_orbits_mean_passes_per_quarter": 9.78,
+  "stores_by_number_of_ascending_orbits": {
+    "1": 134,
+    "2": 151,
+    "3": 15
+  },
+  "gap_in_evening_passes_across_2021-12-23": {
+    "stores": 296,
+    "median_days": 12.0,
+    "longest_days": 1541,
+    "stores_over_48_days": 30,
+    "stores_over_90_days": 21,
+    "stores_over_180_days": 19
+  },
+  "chains": {
+    "costco": {
+      "stores": 100,
+      "stores_with_evening_orbit": 100,
+      "median_evening_passes_per_quarter": 7.0,
+      "median_quarters_with_3_passes": 38.5,
+      "median_quarters_paired_a_year_apart": 36.0,
+      "median_gap_days": 12.0,
+      "median_longest_gap_days": 48.0,
+      "stores_longest_gap_over_90_days": 21,
+      "stores_longest_gap_over_365_days": 9,
+      "stores_under_30_paired_quarters": 13,
+      "paired_quarters_p10": 25
+    },
+    "kroger": {
+      "stores": 100,
+      "stores_with_evening_orbit": 100,
+      "median_evening_passes_per_quarter": 7.0,
+      "median_quarters_with_3_passes": 39.0,
+      "median_quarters_paired_a_year_apart": 37.0,
+      "median_gap_days": 12.0,
+      "median_longest_gap_days": 48.0,
+      "stores_longest_gap_over_90_days": 3,
+      "stores_longest_gap_over_365_days": 1,
+      "stores_under_30_paired_quarters": 2,
+      "paired_quarters_p10": 36
+    },
+    "walmart": {
+      "stores": 100,
+      "stores_with_evening_orbit": 100,
+      "median_evening_passes_per_quarter": 7.0,
+      "median_quarters_with_3_passes": 39.0,
+      "median_quarters_paired_a_year_apart": 36.0,
+      "median_gap_days": 12.0,
+      "median_longest_gap_days": 60.0,
+      "stores_longest_gap_over_90_days": 23,
+      "stores_longest_gap_over_365_days": 9,
+      "stores_under_30_paired_quarters": 10,
+      "paired_quarters_p10": 33
+    }
+  }
+}

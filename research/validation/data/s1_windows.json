@@ -1,0 +1,66 @@
+{
+  "closed_days": {
+    "costco": {
+      "stores": 100,
+      "passes_on_closed_days": 658,
+      "stores_with_one": 100,
+      "by_day": {
+        "Christmas": 85,
+        "Easter": 110,
+        "Independence Day": 96,
+        "Labor Day": 120,
+        "Memorial Day": 138,
+        "Thanksgiving": 109
+      }
+    },
+    "kroger": {
+      "stores": 100,
+      "passes_on_closed_days": 137,
+      "stores_with_one": 83,
+      "by_day": {
+        "Christmas": 137
+      }
+    },
+    "walmart": {
+      "stores": 100,
+      "passes_on_closed_days": 183,
+      "stores_with_one": 92,
+      "by_day": {
+        "Christmas": 101,
+        "Thanksgiving": 82
+      }
+    }
+  },
+  "strikes": {
+    "stores": 117,
+    "2022": {
+      "window": [
+        "2022-01-12",
+        "2022-01-21"
+      ],
+      "passes": 0,
+      "stores_with_one": 0,
+      "passes_with_same_orbit_a_year_earlier": 0,
+      "stores_with_such_a_pass": 0
+    },
+    "2025": {
+      "window": [
+        "2025-02-06",
+        "2025-02-17"
+      ],
+      "passes": 212,
+      "stores_with_one": 117,
+      "passes_with_same_orbit_a_year_earlier": 117,
+      "stores_with_such_a_pass": 117
+    },
+    "evening_passes_around_2022": {
+      "last_before": {
+        "2021-12-19": 89,
+        "2021-12-14": 28
+      },
+      "first_from_strike_start": {
+        "2022-07-24": 117
+      }
+    }
+  }
+}

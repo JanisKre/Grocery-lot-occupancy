@@ -1,0 +1,39 @@
+ticker,cik,firm,segment,grocery,listed
+WMT,104169,Walmart,food_consumables,yes,whole window
+KR,56873,Kroger,food_consumables,yes,whole window
+COST,909832,Costco,food_consumables,yes,whole window
+TGT,27419,Target,food_consumables,yes,whole window
+ACI,1646972,Albertsons,food_consumables,yes,from 2020
+BJ,1531152,BJ's Wholesale Club,food_consumables,yes,from 2018
+SFM,1575515,Sprouts Farmers Market,food_consumables,yes,whole window
+GO,1771515,Grocery Outlet,food_consumables,yes,from 2019
+DG,29534,Dollar General,food_consumables,yes,whole window
+DLTR,935703,Dollar Tree,food_consumables,yes,whole window
+WMK,105418,Weis Markets,food_consumables,yes,whole window
+IMKTA,50493,Ingles Markets,food_consumables,yes,whole window
+NGVC,1547459,Natural Grocers,food_consumables,yes,whole window
+SFS,1563407,Smart & Final,food_consumables,yes,until 2019
+BIG,768835,Big Lots,food_consumables,no,until 2024
+OLLI,1639300,Ollie's Bargain Outlet,food_consumables,no,whole window
+FIVE,1177609,Five Below,food_consumables,no,whole window
+CVS,64803,CVS Health,food_consumables,no,whole window
+WBA,1618921,Walgreens Boots Alliance,food_consumables,no,until 2025
+RAD,84129,Rite Aid,food_consumables,no,until 2023
+KSS,885639,Kohl's,apparel_department,no,whole window
+M,794367,Macy's,apparel_department,no,whole window
+DDS,28917,Dillard's,apparel_department,no,whole window
+JCP,1166126,J. C. Penney,apparel_department,no,until 2020
+TJX,109198,TJX Companies,apparel_department,no,whole window
+ROST,745732,Ross Stores,apparel_department,no,whole window
+BURL,1579298,Burlington Stores,apparel_department,no,whole window
+HD,354950,Home Depot,home_hardlines,no,whole window
+LOW,60667,Lowe's,home_hardlines,no,whole window
+TSCO,916365,Tractor Supply,home_hardlines,no,whole window
+FND,1507079,Floor & Decor,home_hardlines,no,from 2017
+BBY,764478,Best Buy,home_hardlines,no,whole window
+DKS,1089063,Dick's Sporting Goods,home_hardlines,no,whole window
+ASO,1817358,Academy Sports + Outdoors,home_hardlines,no,from 2020
+BBBY,886158,Bed Bath & Beyond,home_hardlines,no,until 2023
+HOME,1646228,At Home,home_hardlines,no,until 2021
+MIK,1593936,Michaels,home_hardlines,no,until 2021
+WOOF,1826470,Petco,home_hardlines,no,from 2021

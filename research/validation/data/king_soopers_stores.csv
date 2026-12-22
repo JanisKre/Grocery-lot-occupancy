@@ -1,0 +1,118 @@
+chain,ticker,osm_type,osm_id,name,shop,street,city,state,lat,lon
+king_soopers,KR,node,25757229,King Soopers,supermarket,Table Mesa Drive,Boulder,CO,39.9834044,-105.251465
+king_soopers,KR,node,480467716,King Soopers,supermarket,South University Boulevard,Highlands Ranch,CO,39.5423024,-104.9443021
+king_soopers,KR,node,515271070,King Soopers,supermarket,Colorado Boulevard,Thornton,CO,39.9446405,-104.9378994
+king_soopers,KR,node,515271078,King Soopers,supermarket,,,,39.9147961,-104.94357
+king_soopers,KR,node,522136000,King Soopers,supermarket,South Sheridan Boulevard,Denver,CO,39.6546824,-105.0512763
+king_soopers,KR,node,535843793,King Soopers,supermarket,Youngfield Street,Wheat Ridge,CO,39.7641939,-105.1398719
+king_soopers,KR,node,559833080,King Soopers,supermarket,South Holly Street,Centennial,CO,39.5676085,-104.9208442
+king_soopers,KR,node,566510046,King Soopers,supermarket,South Yosemite Street,Greenwood Village,CO,39.6266082,-104.884064
+king_soopers,KR,node,595869720,King Soopers,supermarket,West Littleton Boulevard,,,39.6121539,-104.989793
+king_soopers,KR,node,636435544,King Soopers,supermarket,West Belleview Avenue,Littleton,CO,39.6231939,-105.1074892
+king_soopers,KR,node,652828092,King Soopers,supermarket,Red Cedar Drive,Highlands Ranch,CO,39.5252617,-104.9402413
+king_soopers,KR,node,803051248,King Soopers,supermarket,,,,39.6800543,-105.0211609
+king_soopers,KR,node,1272751961,King Soopers,supermarket,East Hampden Avenue,Aurora,CO,39.6550819,-104.7761461
+king_soopers,KR,node,1572278817,King Soopers,supermarket,South Wadsworth Boulevard,Lakewood,CO,39.6815267,-105.0831167
+king_soopers,KR,node,1832746538,King Soopers,supermarket,,,,39.6934027,-105.3585855
+king_soopers,KR,node,2039303252,King Soopers,supermarket,,,,39.6908658,-105.052162
+king_soopers,KR,node,2199853964,King Soopers,supermarket,Wadsworth Boulevard,Arvada,CO,39.8434157,-105.0837616
+king_soopers,KR,node,2418587267,King Soopers,supermarket,South University Boulevard,,,39.6536485,-104.9605814
+king_soopers,KR,node,2424874067,King Soopers,supermarket,East Hampden Avenue,,,39.6519817,-104.914211
+king_soopers,KR,node,2512351531,King Soopers,supermarket,Lagae Road,Castle Pines,CO,39.468588,-104.879621
+king_soopers,KR,node,2560866432,King Soopers,supermarket,East South Boulder Road,Louisville,CO,39.9881152,-105.124166
+king_soopers,KR,node,2706636926,King Soopers,supermarket,Quail Street,Lakewood,CO,39.7420445,-105.1252846
+king_soopers,KR,node,2989080481,King Soopers,supermarket,East Colfax Avenue,,,39.7414919,-104.8124266
+king_soopers,KR,node,2990467654,King Soopers,supermarket,Peoria Street,Aurora,,39.7264622,-104.849623
+king_soopers,KR,node,2999446659,King Soopers,supermarket,Chestnut Place,Denver,CO,39.7572583,-104.9987602
+king_soopers,KR,node,3272006887,King Soopers,supermarket,35th Avenue,Greeley,CO,40.4047974,-104.7333591
+king_soopers,KR,node,3409765677,King Soopers,supermarket,South Kipling Parkway,Lakewood,CO,39.6905264,-105.1194557
+king_soopers,KR,node,3458645657,King Soopers,supermarket,East 9th Avenue,Denver,CO,39.731112,-104.9735305
+king_soopers,KR,node,3540637874,King Soopers,supermarket,East Mississippi Avenue,Aurora,CO,39.6951053,-104.810967
+king_soopers,KR,node,3562373934,King Soopers,supermarket,West 38th Avenue,Wheat Ridge,CO,39.7703558,-105.0541795
+king_soopers,KR,node,3730737454,King Soopers,supermarket,Youngfield Street,Wheat Ridge,CO,39.7637846,-105.1399381
+king_soopers,KR,node,4266907827,King Soopers,supermarket,,,,40.1988484,-105.103984
+king_soopers,KR,node,6322950302,King Soopers,supermarket,Sheridan Boulevard,Arvada,CO,39.8109899,-105.0516725
+king_soopers,KR,node,6415620400,King Soopers,supermarket,,,,40.4248259,-105.0752633
+king_soopers,KR,node,7447507452,King Soopers,supermarket,,,,40.3923081,-104.6947179
+king_soopers,KR,node,8117998927,King Soopers,supermarket,West 58th Avenue,Arvada,CO,39.8031376,-105.1065995
+king_soopers,KR,node,12197237033,King Soopers,supermarket,,,,39.5819162,-105.1307828
+king_soopers,KR,node,13765060380,King Soopers,supermarket,High Note Avenue,Lone Tree,CO,39.5192398,-104.8428829
+king_soopers,KR,node,13806660503,King Soopers,supermarket,Prospector Lane,Parker,CO,39.4592202,-104.7625073
+king_soopers,KR,way,30454958,King Soopers,supermarket,North Ridge Road,Castle Rock,CO,39.3758664,-104.8274022
+king_soopers,KR,way,37183320,King Soopers,supermarket,,,,39.5588923,-104.9077855
+king_soopers,KR,way,44028499,King Soopers,supermarket,South Holly Street,Greenwood Village,CO,39.6076992,-104.9207487
+king_soopers,KR,way,44769012,King Soopers,supermarket,,,,39.5785089,-104.9613363
+king_soopers,KR,way,45452735,King Soopers,supermarket,West Alameda Parkway,Lakewood,CO,39.708747,-105.1373146
+king_soopers,KR,way,46209186,King Soopers,supermarket,,,,39.6557787,-104.9894708
+king_soopers,KR,way,48113280,King Soopers,supermarket,Firestone Boulevard,Firestone,CO,40.1590584,-104.9395952
+king_soopers,KR,way,51442447,King Soopers,supermarket,West Alameda Avenue,Lakewood,CO,39.7094141,-105.0850888
+king_soopers,KR,way,55412422,King Soopers,supermarket,South College Avenue,Fort Collins,CO,40.5250907,-105.0734782
+king_soopers,KR,way,58436071,King Soopers,supermarket,Speer Boulevard,Denver,CO,39.7375539,-104.9979513
+king_soopers,KR,way,78431417,King Soopers,supermarket,Quebec Street,Denver,CO,39.7565478,-104.9013612
+king_soopers,KR,way,83135771,King Soopers,supermarket,West 64th Avenue,Arvada,CO,39.8112447,-105.1364764
+king_soopers,KR,way,83511150,King Soopers,supermarket,East Lincoln Avenue,Parker,CO,39.5360084,-104.790695
+king_soopers,KR,way,87329413,King Soopers,supermarket,West 64th Avenue,Arvada,CO,39.8106341,-105.1718987
+king_soopers,KR,way,92725310,King Soopers,supermarket,South Golden Road,Golden,CO,39.7394015,-105.1929688
+king_soopers,KR,way,98396982,King Soopers,supermarket,Spine Road,,,40.07179,-105.2007624
+king_soopers,KR,way,113048109,King Soopers,supermarket,East 104th Avenue,Thornton,CO,39.8837601,-104.9760824
+king_soopers,KR,way,130069119,King Soopers,supermarket,Conifer Road,Conifer,CO,39.5443034,-105.2921341
+king_soopers,KR,way,131426308,King Soopers,supermarket,East 62nd Avenue,Commerce City,CO,39.8087035,-104.9305572
+king_soopers,KR,way,134952073,King Soopers,supermarket,30th Street,Boulder,CO,40.0158025,-105.2518237
+king_soopers,KR,way,138638876,King Soopers,supermarket,Wadsworth Parkway,Westminster,CO,39.8766671,-105.0982583
+king_soopers,KR,way,143798148,King Soopers,supermarket,US Highway 287,Broomfield,CO,39.9330587,-105.088053
+king_soopers,KR,way,154075819,King Soopers,supermarket,South Colorado Boulevard,Denver,CO,39.6667413,-104.9368989
+king_soopers,KR,way,167529416,King Soopers,supermarket,South Hover Street,Longmont,CO,40.1505546,-105.1341074
+king_soopers,KR,way,174716668,King Soopers,supermarket,South College Avenue,Fort Collins,CO,40.5541556,-105.0789582
+king_soopers,KR,way,191816658,King Soopers,supermarket,Cheyenne Meadows Road,,CO,38.7759482,-104.8120439
+king_soopers,KR,way,192046384,King Soopers,supermarket,South Havana Street,Aurora,CO,39.6958646,-104.8680329
+king_soopers,KR,way,192181626,King Soopers,supermarket,Leetsdale Drive,Glendale,CO,39.7079956,-104.932591
+king_soopers,KR,way,192330848,King Soopers,supermarket,Sheridan Boulevard,Arvada,CO,39.8435073,-105.0564579
+king_soopers,KR,way,208774603,King Soopers,supermarket,West Uintah Street,Colorado Springs,CO,38.848951,-104.8471529
+king_soopers,KR,way,208774611,King Soopers,supermarket,Centennial Boulevard,Colorado Springs,CO,38.8772109,-104.8488859
+king_soopers,KR,way,208774618,King Soopers,supermarket,Austin Bluffs Parkway,Colorado Springs,CO,38.8921062,-104.7610168
+king_soopers,KR,way,208775584,King Soopers,supermarket,South Academy Boulevard,Colorado Springs,CO,38.7904162,-104.760652
+king_soopers,KR,way,208929371,King Soopers,supermarket,Stetson Hills Boulevard,,CO,38.9122322,-104.7159343
+king_soopers,KR,way,208929386,King Soopers,supermarket,Hartsel Drive,,CO,38.9399942,-104.760544
+king_soopers,KR,way,208929454,King Soopers,supermarket,North Academy Boulevard,,CO,38.9310463,-104.7968849
+king_soopers,KR,way,208929565,King Soopers,supermarket,North Union Boulevard,Colorado Springs,CO,38.9645507,-104.7550757
+king_soopers,KR,way,219063436,King Soopers,supermarket,Sheridan Boulevard,Edgewater,CO,39.7448674,-105.0561088
+king_soopers,KR,way,219971942,King Soopers,supermarket,West 136th Avenue,Broomfield,CO,39.9447299,-105.0143574
+king_soopers,KR,way,220186783,King Soopers,supermarket,Green Valley Ranch Boulevard,,CO,39.7853443,-104.7700778
+king_soopers,KR,way,220973177,King Soopers,supermarket,East Bromley Lane,Brighton,CO,39.9704138,-104.8160868
+king_soopers,KR,way,223616275,King Soopers,supermarket,South Parker Road,Parker,CO,39.4797176,-104.7606504
+king_soopers,KR,way,232381185,King Soopers,supermarket,Dell Range Boulevard,Cheyenne,WY,41.1613129,-104.7646872
+king_soopers,KR,way,266752370,King Soopers,supermarket,South 1st Street,Bennett,CO,39.7430292,-104.4357963
+king_soopers,KR,way,276160472,King Soopers,supermarket,Krameria Street,,CO,39.7375538,-104.9177402
+king_soopers,KR,way,281754236,King Soopers,supermarket,South Taft Hill Road,Fort Collins,CO,40.5741125,-105.1169453
+king_soopers,KR,way,295257938,King Soopers,supermarket,Federal Boulevard,Westminster,CO,39.8830809,-105.0276239
+king_soopers,KR,way,298218455,King Soopers,supermarket,,,,39.5684336,-105.0814638
+king_soopers,KR,way,326482958,King Soopers,supermarket,,,,40.4195409,-104.7924736
+king_soopers,KR,way,365784037,King Soopers,supermarket,East Smoky Hill Road,Centennial,CO,39.615274,-104.758493
+king_soopers,KR,way,369320448,King Soopers,supermarket,Sheridan Boulevard,Broomfield,CO,39.9170454,-105.055286
+king_soopers,KR,way,377541627,King Soopers,supermarket,,,,39.058042,-104.8431122
+king_soopers,KR,way,439892313,King Soopers,supermarket,West 29th Street,Pueblo,CO,38.2974917,-104.6065373
+king_soopers,KR,way,458736046,King Soopers,supermarket,Highway 7,Erie,CO,40.0023153,-105.0099979
+king_soopers,KR,way,461420524,King Soopers,supermarket,South Federal Boulevard,Englewood,CO,39.6251321,-105.0237086
+king_soopers,KR,way,483144672,King Soopers,supermarket,West Highlands Ranch Parkway,Highlands Ranch,CO,39.5365814,-105.0135533
+king_soopers,KR,way,487310083,King Soopers,supermarket,South Buckley Road,Aurora,CO,39.6393429,-104.7934558
+king_soopers,KR,way,501066527,King Soopers,supermarket,North College Avenue,Fort Collins,CO,40.6118184,-105.0733029
+king_soopers,KR,way,516254234,King Soopers,supermarket,Candelas Parkway,Arvada,CO,39.8616501,-105.1676687
+king_soopers,KR,way,521133247,King Soopers,supermarket,Constitution Avenue,Colorado Springs,CO,38.8662547,-104.6803216
+king_soopers,KR,way,521940243,King Soopers,supermarket,Promenade Parkway,Castle Rock,CO,39.4150544,-104.8797657
+king_soopers,KR,way,544822170,King Soopers,supermarket,,,,40.3798216,-105.0996409
+king_soopers,KR,way,547125618,King Soopers,supermarket,Pace Street,,CO,40.186577,-105.0758931
+king_soopers,KR,way,553112846,King Soopers,supermarket,East Martin Luther King Jr Boulevard,Denver,,39.7594947,-104.8664909
+king_soopers,KR,way,597148767,King Soopers,supermarket,South Monaco Street Parkway,Denver,CO,39.7007567,-104.9111842
+king_soopers,KR,way,624969972,King Soopers,supermarket,South Pierce Street,Columbine,CO,39.5935113,-105.0720327
+king_soopers,KR,way,628064082,King Soopers,supermarket,Cottonwood Drive,Parker,CO,39.5600568,-104.7828324
+king_soopers,KR,way,672212654,King Soopers,supermarket,North 50th Avenue,Brighton,CO,39.9886895,-104.7498869
+king_soopers,KR,way,672686409,King Soopers,supermarket,East Iliff Avenue,Aurora,CO,39.6718027,-104.7896416
+king_soopers,KR,way,672729439,King Soopers,supermarket,South Buckley Road,Aurora,CO,39.672625,-104.791499
+king_soopers,KR,way,718047785,King Soopers,supermarket,South Peoria Street,Aurora,CO,39.6610841,-104.8444418
+king_soopers,KR,way,788758978,King Soopers,supermarket,Main Street,Windsor,CO,40.481443,-104.9276351
+king_soopers,KR,way,946612238,King Soopers,supermarket,West Northern Avenue,Pueblo,CO,38.2427811,-104.6458653
+king_soopers,KR,way,962411899,King Soopers,supermarket,South Parker Road,Aurora,CO,39.6002262,-104.80287
+king_soopers,KR,way,1046990001,King Soopers,supermarket,,,,39.5726437,-104.9910203
+king_soopers,KR,way,1265437034,King Soopers,supermarket,South Timberline Road,Fort Collins,CO,40.5519261,-105.0380548
+king_soopers,KR,way,1303025601,King Soopers,supermarket,West 84th Avenue,Federal Heights,CO,39.8503786,-105.0047412
+king_soopers,KR,way,1524498487,King Soopers,supermarket,East Arkansas Avenue,Denver,CO,39.6921258,-104.9380192

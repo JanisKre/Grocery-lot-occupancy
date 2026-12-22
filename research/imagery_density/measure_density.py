@@ -19,7 +19,8 @@ Only metadata is read: no image tile is downloaded and nothing is counted.
 Every answer is cached on disk, so a rerun sends no request twice.
 
 Usage:  python3 measure_density.py [--stores data/stores_sample.csv] [--workers 8]
-Output: data/scenes.csv (one row per store and scene), data/store_status.csv
+                                   [--out data/scenes.csv] [--status data/store_status.csv]
+Output: one row per store and scene (--out), one row per store (--status)
 """
 
 from __future__ import annotations
@@ -301,6 +302,7 @@ def main() -> None:
     ap.add_argument("--stores", default=str(DATA / "stores_sample.csv"))
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--out", default=str(DATA / "scenes.csv"))
+    ap.add_argument("--status", default=str(DATA / "store_status.csv"))
     args = ap.parse_args()
 
     releases = load_releases()
@@ -330,7 +332,7 @@ def main() -> None:
         w = csv.DictWriter(f, fieldnames=SCENE_FIELDS)
         w.writeheader()
         w.writerows(rows)
-    with (DATA / "store_status.csv").open("w", newline="") as f:
+    with open(args.status, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["chain", "osm", "ok", "scenes", "error"])
         w.writeheader()
         w.writerows(sorted(status, key=lambda r: (r["chain"], r["osm"])))

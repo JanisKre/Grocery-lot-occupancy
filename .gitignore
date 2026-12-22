@@ -18,3 +18,6 @@ coverage/
 # Research: HTTP and Overpass caches are rebuilt by the scripts
 research/**/cache/
 __pycache__/
+
+# Overpass answers of datasets/scripts/fetch_retail_stores.py
+datasets/cache/

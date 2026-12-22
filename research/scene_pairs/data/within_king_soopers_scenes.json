@@ -1,0 +1,32 @@
+{
+  "file": "king_soopers_scenes.csv",
+  "stores": 117,
+  "usable_max_m": 0.35,
+  "window": [
+    "2017-01-01",
+    "2026-09-30"
+  ],
+  "bands": {
+    "≤ 1 km": {
+      "ordered_pairs": 4,
+      "usable_images": 22,
+      "shared_with_the_other_store": 22,
+      "share_shared": 1.0,
+      "median_share_per_pair": 1.0
+    },
+    "1–5 km": {
+      "ordered_pairs": 244,
+      "usable_images": 1164,
+      "shared_with_the_other_store": 924,
+      "share_shared": 0.794,
+      "median_share_per_pair": 0.8
+    },
+    "5–15 km": {
+      "ordered_pairs": 1812,
+      "usable_images": 8645,
+      "shared_with_the_other_store": 4268,
+      "share_shared": 0.494,
+      "median_share_per_pair": 0.5
+    }
+  }
+}

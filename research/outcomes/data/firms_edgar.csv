@@ -1,0 +1,39 @@
+ticker,cik,edgar_name,edgar_tickers,sic,sic_description,fiscal_year_end,segment_by_sic,segment_in_firms_csv,retrieved_on
+WMT,104169,Walmart Inc.,WMT,5331,Retail-Variety Stores,0131,food_consumables,food_consumables,2026-12-22
+KR,56873,KROGER CO,KR,5411,Retail-Grocery Stores,0130,food_consumables,food_consumables,2026-12-22
+COST,909832,COSTCO WHOLESALE CORP /NEW,COST,5331,Retail-Variety Stores,0830,food_consumables,food_consumables,2026-12-22
+TGT,27419,TARGET CORP,TGT,5331,Retail-Variety Stores,0201,food_consumables,food_consumables,2026-12-22
+ACI,1646972,"Albertsons Companies, Inc.",ACI,5411,Retail-Grocery Stores,0227,food_consumables,food_consumables,2026-12-22
+BJ,1531152,"BJ's Wholesale Club Holdings, Inc.",BJ,5331,Retail-Variety Stores,0130,food_consumables,food_consumables,2026-12-22
+SFM,1575515,"Sprouts Farmers Market, Inc.",SFM,5411,Retail-Grocery Stores,1228,food_consumables,food_consumables,2026-12-22
+GO,1771515,Grocery Outlet Holding Corp.,GO,5411,Retail-Grocery Stores,0102,food_consumables,food_consumables,2026-12-22
+DG,29534,DOLLAR GENERAL CORP,DG,5331,Retail-Variety Stores,0129,food_consumables,food_consumables,2026-12-22
+DLTR,935703,"DOLLAR TREE, INC.",DLTR,5331,Retail-Variety Stores,0130,food_consumables,food_consumables,2026-12-22
+WMK,105418,WEIS MARKETS INC,WMK,5411,Retail-Grocery Stores,1226,food_consumables,food_consumables,2026-12-22
+IMKTA,50493,INGLES MARKETS INC,IMKTA,5411,Retail-Grocery Stores,0926,food_consumables,food_consumables,2026-12-22
+NGVC,1547459,"Natural Grocers by Vitamin Cottage, Inc.",NGVC,5411,Retail-Grocery Stores,0930,food_consumables,food_consumables,2026-12-22
+SFS,1563407,"Smart & Final Stores, Inc.",,5411,Retail-Grocery Stores,1229,food_consumables,food_consumables,2026-12-22
+BIG,768835,FORMER BL STORES INC,,5331,Retail-Variety Stores,0131,food_consumables,food_consumables,2026-12-22
+OLLI,1639300,"Ollie's Bargain Outlet Holdings, Inc.",OLLI,5331,Retail-Variety Stores,0130,food_consumables,food_consumables,2026-12-22
+FIVE,1177609,"FIVE BELOW, INC",FIVE,5331,Retail-Variety Stores,0130,food_consumables,food_consumables,2026-12-22
+CVS,64803,CVS HEALTH Corp,CVS,5912,Retail-Drug Stores and Proprietary Stores,1231,food_consumables,food_consumables,2026-12-22
+WBA,1618921,"Walgreens Boots Alliance, Inc.",,5912,Retail-Drug Stores and Proprietary Stores,0831,food_consumables,food_consumables,2026-12-22
+RAD,84129,"NEW RITE AID, LLC",,5912,Retail-Drug Stores and Proprietary Stores,0302,food_consumables,food_consumables,2026-12-22
+KSS,885639,KOHLS Corp,KSS,5311,Retail-Department Stores,0129,apparel_department,apparel_department,2026-12-22
+M,794367,"Macy's, Inc.",M,5311,Retail-Department Stores,0201,apparel_department,apparel_department,2026-12-22
+DDS,28917,"DILLARD'S, INC.",DDS|DDT,5311,Retail-Department Stores,0130,apparel_department,apparel_department,2026-12-22
+JCP,1166126,"Old COPPER Company, Inc.",,5311,Retail-Department Stores,0201,apparel_department,apparel_department,2026-12-22
+TJX,109198,TJX COMPANIES INC /DE/,TJX,5651,Retail-Family Clothing Stores,0201,apparel_department,apparel_department,2026-12-22
+ROST,745732,"ROSS STORES, INC.",ROST,5651,Retail-Family Clothing Stores,0201,apparel_department,apparel_department,2026-12-22
+BURL,1579298,"Burlington Stores, Inc.",BURL,5311,Retail-Department Stores,0201,apparel_department,apparel_department,2026-12-22
+HD,354950,"HOME DEPOT, INC.",HD,5211,Retail-Lumber & Other Building Materials Dealers,0131,home_hardlines,home_hardlines,2026-12-22
+LOW,60667,LOWES COMPANIES INC,LOW,5211,Retail-Lumber & Other Building Materials Dealers,0131,home_hardlines,home_hardlines,2026-12-22
+TSCO,916365,TRACTOR SUPPLY CO /DE/,TSCO,5200,"Retail-Building Materials, Hardware, Garden Supply",1228,home_hardlines,home_hardlines,2026-12-22
+FND,1507079,"Floor & Decor Holdings, Inc.",FND,5211,Retail-Lumber & Other Building Materials Dealers,1231,home_hardlines,home_hardlines,2026-12-22
+BBY,764478,BEST BUY CO INC,BBY,5731,"Retail-Radio, Tv & Consumer Electronics Stores",0130,home_hardlines,home_hardlines,2026-12-22
+DKS,1089063,"DICK'S SPORTING GOODS, INC.",DKS,5940,Retail-Miscellaneous Shopping Goods Stores,0130,home_hardlines,home_hardlines,2026-12-22
+ASO,1817358,"Academy Sports & Outdoors, Inc.",ASO,5940,Retail-Miscellaneous Shopping Goods Stores,0131,home_hardlines,home_hardlines,2026-12-22
+BBBY,886158,"20230930-DK-Butterfly-1, Inc.",,5700,"Retail-Home Furniture, Furnishings & Equipment Stores",0228,home_hardlines,home_hardlines,2026-12-22
+HOME,1646228,At Home Group Inc.,,5700,"Retail-Home Furniture, Furnishings & Equipment Stores",0129,home_hardlines,home_hardlines,2026-12-22
+MIK,1593936,"Michaels Companies, Inc.",,5945,"Retail-Hobby, Toy & Game Shops",0130,home_hardlines,home_hardlines,2026-12-22
+WOOF,1826470,"Petco Health & Wellness Company, Inc.",WOOF,5990,"Retail-Retail Stores, NEC",0130,home_hardlines,home_hardlines,2026-12-22

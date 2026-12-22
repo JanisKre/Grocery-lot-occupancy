@@ -1,0 +1,73 @@
+{
+  "closed_days": {
+    "costco": {
+      "stores_measured": 100,
+      "usable_images": 505,
+      "on_closed_days": 9,
+      "by_day": {
+        "Easter": 3,
+        "Independence Day": 2,
+        "Labor Day": 1,
+        "Thanksgiving": 3
+      },
+      "scaled_to_all_stores": 58
+    },
+    "kroger": {
+      "stores_measured": 100,
+      "usable_images": 423,
+      "on_closed_days": 0,
+      "by_day": {},
+      "scaled_to_all_stores": 0
+    },
+    "walmart": {
+      "stores_measured": 100,
+      "usable_images": 445,
+      "on_closed_days": 0,
+      "by_day": {},
+      "scaled_to_all_stores": 0
+    }
+  },
+  "strikes": {
+    "stores": 117,
+    "usable_images_2017_to_2026_09": 503,
+    "usable_per_store_and_year": 0.44,
+    "2022": {
+      "window": [
+        "2022-01-12",
+        "2022-01-21"
+      ],
+      "up_to_0.35_m": {
+        "images": 0,
+        "stores": 0,
+        "with_reference_a_year_apart": 0,
+        "scenes": {}
+      },
+      "up_to_0.50_m": {
+        "images": 16,
+        "stores": 16,
+        "with_reference_a_year_apart": 0,
+        "scenes": {
+          "2022-01-20 WV02 0.5 m": 16
+        }
+      }
+    },
+    "2025": {
+      "window": [
+        "2025-02-06",
+        "2025-02-17"
+      ],
+      "up_to_0.35_m": {
+        "images": 0,
+        "stores": 0,
+        "with_reference_a_year_apart": 0,
+        "scenes": {}
+      },
+      "up_to_0.50_m": {
+        "images": 0,
+        "stores": 0,
+        "with_reference_a_year_apart": 0,
+        "scenes": {}
+      }
+    }
+  }
+}

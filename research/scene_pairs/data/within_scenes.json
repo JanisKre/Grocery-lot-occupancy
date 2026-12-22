@@ -1,0 +1,32 @@
+{
+  "file": "scenes.csv",
+  "stores": 300,
+  "usable_max_m": 0.35,
+  "window": [
+    "2017-01-01",
+    "2026-09-30"
+  ],
+  "bands": {
+    "≤ 1 km": {
+      "ordered_pairs": 4,
+      "usable_images": 23,
+      "shared_with_the_other_store": 22,
+      "share_shared": 0.957,
+      "median_share_per_pair": 1.0
+    },
+    "1–5 km": {
+      "ordered_pairs": 18,
+      "usable_images": 58,
+      "shared_with_the_other_store": 46,
+      "share_shared": 0.793,
+      "median_share_per_pair": 1.0
+    },
+    "5–15 km": {
+      "ordered_pairs": 136,
+      "usable_images": 484,
+      "shared_with_the_other_store": 264,
+      "share_shared": 0.545,
+      "median_share_per_pair": 0.5
+    }
+  }
+}

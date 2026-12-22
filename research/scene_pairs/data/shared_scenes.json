@@ -1,0 +1,50 @@
+{
+  "pairs": 60,
+  "usable_max_m": 0.35,
+  "window": [
+    "2017-01-01",
+    "2026-09-30"
+  ],
+  "bands": {
+    "≤ 1 km": {
+      "pairs": 56,
+      "usable_anchor_images": 169,
+      "shared_with_partner": 168,
+      "share_shared": 0.994,
+      "pairs_with_a_shared_image": 52,
+      "median_share_per_pair": 1.0
+    },
+    "1–5 km": {
+      "pairs": 3,
+      "usable_anchor_images": 12,
+      "shared_with_partner": 12,
+      "share_shared": 1.0,
+      "pairs_with_a_shared_image": 3,
+      "median_share_per_pair": 1.0
+    },
+    "5–15 km": {
+      "pairs": 1,
+      "usable_anchor_images": 4,
+      "shared_with_partner": 2,
+      "share_shared": 0.5,
+      "pairs_with_a_shared_image": 1,
+      "median_share_per_pair": 0.5
+    }
+  },
+  "all": {
+    "usable_anchor_images": 185,
+    "shared_with_partner": 182,
+    "share_shared": 0.984
+  },
+  "shared_by_family": {
+    "maxar": 109,
+    "survey": 39,
+    "aerial-vendor": 23,
+    "nc": 3,
+    "new": 3,
+    "igio": 2,
+    "g": 1,
+    "vgin": 1,
+    "mo911serviceboard": 1
+  }
+}

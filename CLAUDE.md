@@ -45,7 +45,9 @@ market data live in `research/`, versioned and reproducible.
 ## Research standards
 
 - Fix the specification before looking at returns: hypotheses, sample,
-  variables, tests. Changes after that are reported as exploratory.
+  variables, tests. Changes after that are reported as exploratory. The
+  specification is `research/SPECIFICATION.md`; once frozen, change it
+  only through its amendments table.
 - Keep a held-out period; report placebo tests and standard errors clustered
   by firm and quarter.
 - A null result is a valid result. Never tune the measurement on the

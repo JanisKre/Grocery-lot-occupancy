@@ -1,0 +1,362 @@
+{
+  "passes": 3168,
+  "events_in_plan": {
+    "event": 314,
+    "morning": 209,
+    "pseudo": 291,
+    "weekend": 108
+  },
+  "estimates": {
+    "vv": {
+      "event:lot": {
+        "n": 314,
+        "stores": 60,
+        "dates": 43,
+        "mean_db": -1.303366354457423,
+        "se_db": 0.14515708387137446,
+        "df": 42,
+        "low_db": -1.596305209452725,
+        "high_db": -1.010427499462121,
+        "sd_db": 1.4993400478726726
+      },
+      "event:roof": {
+        "n": 314,
+        "stores": 60,
+        "dates": 43,
+        "mean_db": 0.023110982905968885,
+        "se_db": 0.04157449985309793,
+        "df": 42,
+        "low_db": -0.060789754551395875,
+        "high_db": 0.10701172036333365,
+        "sd_db": 1.1940756677792976
+      },
+      "pseudo:lot": {
+        "n": 291,
+        "stores": 60,
+        "dates": 64,
+        "mean_db": -0.07915594489883016,
+        "se_db": 0.08258382436211648,
+        "df": 59,
+        "low_db": -0.24440579575227786,
+        "high_db": 0.08609390595461755,
+        "sd_db": 1.0842050067740256
+      },
+      "morning:lot": {
+        "n": 206,
+        "stores": 38,
+        "dates": 43,
+        "mean_db": -0.33641698070814613,
+        "se_db": 0.08964414985121724,
+        "df": 37,
+        "low_db": -0.5180532814913341,
+        "high_db": -0.15478067992495811,
+        "sd_db": 1.1050574246155915
+      },
+      "event:lot_minus_roof": {
+        "n": 314,
+        "stores": 60,
+        "dates": 43,
+        "mean_db": -1.3264773373633918,
+        "se_db": 0.15417843414304544,
+        "df": 42,
+        "low_db": -1.6376220142766693,
+        "high_db": -1.0153326604501143,
+        "sd_db": 1.8706387433218714
+      },
+      "weekend:lot": {
+        "n": 108,
+        "stores": 48,
+        "dates": 16,
+        "mean_db": -1.4919258375996938,
+        "se_db": 0.16632562497177986,
+        "df": 15,
+        "low_db": -1.8464405153607393,
+        "high_db": -1.1374111598386483,
+        "sd_db": 1.3733396627895134
+      },
+      "pseudo:roof": {
+        "n": 291,
+        "stores": 60,
+        "dates": 64,
+        "mean_db": 0.02189548328205252,
+        "se_db": 0.058658670106027086,
+        "df": 59,
+        "low_db": -0.09548024448491166,
+        "high_db": 0.13927121104901669,
+        "sd_db": 0.8875658862166655
+      },
+      "morning:roof": {
+        "n": 206,
+        "stores": 38,
+        "dates": 43,
+        "mean_db": -0.00784770208012036,
+        "se_db": 0.09847596646175885,
+        "df": 37,
+        "low_db": -0.20737896311444307,
+        "high_db": 0.19168355895420233,
+        "sd_db": 1.371342498808876
+      }
+    },
+    "vh": {
+      "event:lot": {
+        "n": 306,
+        "stores": 60,
+        "dates": 43,
+        "mean_db": -1.0523932320181033,
+        "se_db": 0.11418312792451198,
+        "df": 42,
+        "low_db": -1.282824113253138,
+        "high_db": -0.8219623507830687,
+        "sd_db": 1.1243597423953706
+      },
+      "event:roof": {
+        "n": 306,
+        "stores": 60,
+        "dates": 43,
+        "mean_db": -0.06930333534248853,
+        "se_db": 0.056875369068665825,
+        "df": 42,
+        "low_db": -0.18408247700100877,
+        "high_db": 0.045475806316031694,
+        "sd_db": 0.9333068737670778
+      },
+      "pseudo:lot": {
+        "n": 284,
+        "stores": 60,
+        "dates": 64,
+        "mean_db": -0.06924791818487473,
+        "se_db": 0.062406927436961,
+        "df": 59,
+        "low_db": -0.1941238915469231,
+        "high_db": 0.055628055177173646,
+        "sd_db": 0.8052220035785435
+      },
+      "morning:lot": {
+        "n": 190,
+        "stores": 38,
+        "dates": 40,
+        "mean_db": -0.3427939172581564,
+        "se_db": 0.055600872613650355,
+        "df": 37,
+        "low_db": -0.4554519862857761,
+        "high_db": -0.23013584823053668,
+        "sd_db": 0.66134088658605
+      },
+      "event:lot_minus_roof": {
+        "n": 306,
+        "stores": 60,
+        "dates": 43,
+        "mean_db": -0.9830898966756147,
+        "se_db": 0.13599769221663016,
+        "df": 42,
+        "low_db": -1.2575443509635296,
+        "high_db": -0.7086354423876999,
+        "sd_db": 1.493499996597489
+      },
+      "weekend:lot": {
+        "n": 108,
+        "stores": 48,
+        "dates": 16,
+        "mean_db": -1.3519748816091235,
+        "se_db": 0.1502228459196161,
+        "df": 15,
+        "low_db": -1.6721672982771851,
+        "high_db": -1.0317824649410618,
+        "sd_db": 1.1506859278881203
+      },
+      "pseudo:roof": {
+        "n": 284,
+        "stores": 60,
+        "dates": 64,
+        "mean_db": -0.012704976309451561,
+        "se_db": 0.06394102188825422,
+        "df": 59,
+        "low_db": -0.1406506655780885,
+        "high_db": 0.11524071295918539,
+        "sd_db": 0.8500207449338154
+      },
+      "morning:roof": {
+        "n": 190,
+        "stores": 38,
+        "dates": 40,
+        "mean_db": -0.038462212700516016,
+        "se_db": 0.062124730171256234,
+        "df": 37,
+        "low_db": -0.1643388727412322,
+        "high_db": 0.0874144473402002,
+        "sd_db": 0.9356549371802411
+      }
+    }
+  },
+  "by_holiday": {
+    "event:Christmas": {
+      "n": 35,
+      "stores": 32,
+      "dates": 7,
+      "mean_db": -1.3780876687993382,
+      "se_db": 0.20094357820105055,
+      "df": 6,
+      "low_db": -1.8697788917109643,
+      "high_db": -0.886396445887712,
+      "sd_db": 1.303640127589612
+    },
+    "event:Independence Day": {
+      "n": 47,
+      "stores": 41,
+      "dates": 7,
+      "mean_db": -1.2533455972892225,
+      "se_db": 0.17202925882777742,
+      "df": 6,
+      "low_db": -1.6742860294585962,
+      "high_db": -0.8324051651198487,
+      "sd_db": 1.3741971291310864
+    },
+    "event:Labor Day": {
+      "n": 78,
+      "stores": 43,
+      "dates": 10,
+      "mean_db": -1.2944204724493913,
+      "se_db": 0.2741331493178825,
+      "df": 9,
+      "low_db": -1.9145527397392685,
+      "high_db": -0.6742882051595142,
+      "sd_db": 1.7506311109304054
+    },
+    "event:Memorial Day": {
+      "n": 84,
+      "stores": 45,
+      "dates": 10,
+      "mean_db": -1.1951749272923253,
+      "se_db": 0.17521041553149758,
+      "df": 9,
+      "low_db": -1.591528423783752,
+      "high_db": -0.7988214308008986,
+      "sd_db": 1.4502127286938955
+    },
+    "event:Thanksgiving": {
+      "n": 70,
+      "stores": 45,
+      "dates": 9,
+      "mean_db": -1.4393890439350383,
+      "se_db": 0.16704461887177677,
+      "df": 8,
+      "low_db": -1.8245946258169592,
+      "high_db": -1.0541834620531174,
+      "sd_db": 1.4538405189015728
+    },
+    "weekend:Christmas": {
+      "n": 20,
+      "stores": 16,
+      "dates": 3,
+      "mean_db": -1.8823233415820113,
+      "se_db": 0.37781667886127446,
+      "df": 2,
+      "low_db": -3.5079373062293473,
+      "high_db": -0.2567093769346753,
+      "sd_db": 1.5087072263620178
+    },
+    "weekend:Easter": {
+      "n": 74,
+      "stores": 39,
+      "dates": 10,
+      "mean_db": -1.3854707978242133,
+      "se_db": 0.15088195717729136,
+      "df": 9,
+      "low_db": -1.7267894979898346,
+      "high_db": -1.044152097658592,
+      "sd_db": 1.223240208415655
+    },
+    "weekend:Independence Day": {
+      "n": 14,
+      "stores": 12,
+      "dates": 3,
+      "mean_db": -1.496906042152494,
+      "se_db": 0.09216915948973628,
+      "df": 2,
+      "low_db": -1.8934779278297207,
+      "high_db": -1.1003341564752673,
+      "sd_db": 1.8696478803158427
+    },
+    "morning:Christmas": {
+      "n": 30,
+      "stores": 19,
+      "dates": 7,
+      "mean_db": -0.4207469312392745,
+      "se_db": 0.21871122042001276,
+      "df": 6,
+      "low_db": -0.955914008463383,
+      "high_db": 0.11442014598483402,
+      "sd_db": 1.34126239027641
+    },
+    "morning:Independence Day": {
+      "n": 27,
+      "stores": 22,
+      "dates": 6,
+      "mean_db": -0.40250073603174674,
+      "se_db": 0.11798189525488954,
+      "df": 5,
+      "low_db": -0.7057828529079118,
+      "high_db": -0.09921861915558172,
+      "sd_db": 0.6212540934534038
+    },
+    "morning:Labor Day": {
+      "n": 59,
+      "stores": 28,
+      "dates": 11,
+      "mean_db": -0.45269641214688483,
+      "se_db": 0.1756466855285515,
+      "df": 10,
+      "low_db": -0.8440616163956653,
+      "high_db": -0.06133120789810431,
+      "sd_db": 1.2725665970842077
+    },
+    "morning:Memorial Day": {
+      "n": 38,
+      "stores": 23,
+      "dates": 10,
+      "mean_db": 0.07943500574874962,
+      "se_db": 0.1642100402455981,
+      "df": 9,
+      "low_db": -0.29203391299621123,
+      "high_db": 0.4509039244937105,
+      "sd_db": 1.016385504474216
+    },
+    "morning:Thanksgiving": {
+      "n": 52,
+      "stores": 35,
+      "dates": 9,
+      "mean_db": -0.4254117714928652,
+      "se_db": 0.1615982521924946,
+      "df": 8,
+      "low_db": -0.7980580092905232,
+      "high_db": -0.052765533695207145,
+      "sd_db": 0.9688205081792474
+    }
+  },
+  "verdict_vv": {
+    "passed": true,
+    "checks": {
+      "event interval below zero": true,
+      "placebo roof: interval includes zero or under half the event": true,
+      "placebo pseudo-event: interval includes zero or under half the event": true,
+      "placebo morning: interval includes zero or under half the event": true
+    }
+  },
+  "noise_vv": {
+    "sd_of_one_pass_against_its_references_db": 1.0842050067740256,
+    "event_estimate_over_noise": 1.2021401361496165
+  },
+  "verdict_vh": {
+    "passed": true,
+    "checks": {
+      "event interval below zero": true,
+      "placebo roof: interval includes zero or under half the event": true,
+      "placebo pseudo-event: interval includes zero or under half the event": true,
+      "placebo morning: interval includes zero or under half the event": true
+    }
+  },
+  "noise_vh": {
+    "sd_of_one_pass_against_its_references_db": 0.8052220035785435,
+    "event_estimate_over_noise": 1.3069603504885472
+  }
+}

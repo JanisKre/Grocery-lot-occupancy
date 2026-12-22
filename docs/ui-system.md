@@ -6,30 +6,69 @@ component below. A new building block is the exception and needs a reason.
 
 ## Pages
 
-| Page           | Route          | Question it answers                                                     |
-| -------------- | -------------- | ----------------------------------------------------------------------- |
-| Map            | `/`            | Where are the stores, and how full was each lot in its latest image?    |
-| Occupancy      | `/occupancy`   | How did fill change per chain and quarter, and what is still uncounted? |
-| Lots vs. price | `/share-price` | Does the change in fill go together with the reaction to the report?    |
-| Settings       | `/settings`    | `?section=general`, `images`, `prices`, `ai` or `data`                  |
+The app answers one question: are a retailer's parking lots fuller than a
+year ago, and does its share then rise when it reports the quarter? Somebody
+who has never heard of it must see within ten seconds what is compared with
+what, and what to press next.
 
-A store and a chain-quarter open as dialogs over the page
-(`stores/StoreDialog`, `prices/QuarterDialog`), so the way back is always
-one step. `layout/AppDialogs` holds every dialog that more than one page can
-open; `store/viewStore` says which one is open.
+| Page     | Route       | What it shows                                                          |
+| -------- | ----------- | ---------------------------------------------------------------------- |
+| Link     | `/`         | The question for one chain, four connected figures, the answer, charts |
+| Stores   | `/stores`   | Every store as map or table; a chosen one from above, with every image |
+| Settings | `/settings` | `?section=general`, `images`, `prices`, `ai` or `data`                 |
 
-Every state has a view of its own: no watchlist (`common/StartScreen`), what
-is missing up to a first result (`layout/Checklist`), detector missing and
-running jobs (`layout/StatusBars`), held-out quarters withheld, and the
-synthetic example. A chain without a result names the real obstacle and the
-button that leads on (`prices/NextSteps`, from `ChainRow.limits`); what is
-there, such as the price line, stays visible. A job that failed stays at its
-step of the checklist with "Try again".
+**Link** (`link/LinkPage`) reads from top to bottom like the reasoning:
 
-Every page starts at its top. On Lots vs. price at 1280 × 800 the verdict and
-both panels with their time axis fit without scrolling: one row of controls,
-one card with the result, then the chart. A setting never changes the chosen
-chain; a setting that does not apply is disabled and says why.
+1. the question with the chain's name;
+2. four tiles joined by arrows (`link/Tiles`): images, cars counted, fuller
+   than a year ago, share around the report. Each tile has its figure, or says
+   what is missing and has the button for it. Tiles 3 and 4 speak of the same
+   quarter, the newest whose share move may be shown, and name its date;
+3. the answer in one sentence (`prices/VerdictPanel`), or what is missing up
+   to it, with what is left out and why (`link/useNextSteps`). Cars that are
+   counted but may not be used are named as such, with the main reason, never
+   as "not analysed";
+4. fill and share price on one time axis, the scatter, every quarter, sources.
+
+While no quarter has 30 stores the chart opens with **single images**: a dot
+per usable image, at its fill less what is usual at that store
+(`charts/ImageChart`). It says that it is not a result. How the figures are
+worked out (window, images used, thin quarters) is behind one button
+(`prices/AnalysisControls`), since the page answers without it.
+
+**Stores** (`stores/StoresPage`): a click on a store shows at once its lot from
+above and the strip of all dated images (`stores/StoreView`). Neither needs an
+outline or a count; dates that take longer follow. One line above the image
+says what is open, with one button (`stores/StoreHint`). It covers every
+state: not analysed, lot found but not counted, at work, waiting in a run,
+failed with the reason, no lot on the map, assumed area, shared lot, offline.
+The arrow keys step through the images.
+
+A chain-quarter and the details of a store open as dialogs over the page
+(`prices/QuarterDialog`, `stores/StoreDialog`). `layout/AppDialogs` holds every
+dialog that more than one page can open; `store/viewStore` says which one is
+open.
+
+**One action.** "Start analysis" (`layout/AnalyseButton`) finds the lots, gets
+the images, loads the detector the first time and counts, for the whole list.
+"Add and analyse" starts it right after stores were added. While it runs, one
+bar on every page says store, image and remaining time (`layout/StatusBars`);
+stopping loses nothing. What only a person can answer is one quiet line, not a
+step that blocks.
+
+With real stores the first page has one main button at any time: the analysis,
+then the first thing missing in the order of the tiles, then "Add stores".
+Every other button there is `outline`.
+
+**Nothing is shown empty.** Either there is something to see, or one sentence
+and one button. No axes without a point, no panel without data.
+
+Without a watchlist, `common/StartScreen` asks the question, shows the four
+steps as small pictures and offers three ways in: the example, a trial with
+30 Walmart stores, own stores.
+
+Every page starts at its top. A setting never changes the chosen chain; a
+setting that does not apply is disabled and says why.
 
 ## Components
 
@@ -43,7 +82,7 @@ fields, and no hand-made menus, chips, tabs or popovers.
 | Action                                 | `Button`; icon only: `HintButton` (tooltip and `aria-label`)                |
 | Action that waits for the main process | `common/BusyButton`, or `lib/useBusy` for several buttons                   |
 | One of 2 to 4 short options            | `ToggleGroup type="single" variant="outline"`                               |
-| One of several described options       | `RadioGroup`                                                                |
+| One of several described options       | `RadioGroup`; pictures in a row: `RadioGroupCard`                           |
 | One of a longer list                   | `common/SelectField`                                                        |
 | On or off, applied at once             | `Switch`                                                                    |
 | Pick items in a list or form           | `Checkbox`                                                                  |
@@ -96,8 +135,8 @@ sentences about results of their own.
   shown but not in the result says so, with the reason (`leftOut`).
 - **Dates and counts of images** are those behind the figure
   (`pairImages`), never the bounds of the quarter.
-- **The newest quarter** has two short lines under the verdict: lots, share
-  and market in a named window, then the stores and capture dates. The full
+- **The newest quarter** with enough stores is in the third and fourth tile:
+  change, stores compared, share and market in a named window. The full
   sentences are in the quarter's dialog.
 - **All chains:** the text says that chains are compared within a calendar
   quarter and how many would show a link by chance alone.
@@ -106,8 +145,8 @@ sentences about results of their own.
 - **Not used:** "significant", p-values, forecasts, "buy", "sell", "signal"
   as a recommendation, a trend line in the scatter, red and green for
   returns, a ranking of chains by coefficient, a correlation of levels.
-- **"Exploratory. Not investment advice."** is always visible on the page
-  Lots vs. price, together with the state of the specification.
+- **"Exploratory. Not investment advice."** is always visible under the
+  answer, together with the state of the specification.
 - **A missing value is an en dash with its reason**, never a zero and never
   just empty. It sorts last in both directions.
 - **A share move is only called "minus the market" when it is**
@@ -122,8 +161,9 @@ sentences about results of their own.
   moves is told, never their days or sizes.
 - **Changes** are in percentage points (pp), **levels** in percent of the
   capacity, and may exceed 100%. Values carry ± 1 standard error.
-- **Thin quarters** (5 to 29 stores compared) appear only on request, never
-  in an estimate, and hollow: in charts and, with the same mark, in tables.
+- **Thin quarters** (5 to 29 stores compared) are drawn hollow, in charts and
+  with the same mark in tables, and are never in an estimate. They can be
+  hidden. In what everyone reads they are "quarters with few stores".
   The minimum of 30 stores and the 30 m² per space are
   shown, not offered as settings.
 - **Hindsight:** while images count that were published after the report, the
@@ -135,20 +175,29 @@ sentences about results of their own.
 - **Expectations before effort:** adding stores says how many comparisons the
   free images are likely to give (`lib/imageryDensity.ts`, from
   `research/imagery_density/`), marked as an estimate, and how long counting
-  takes, as a range of the test runs. When not all chosen stores fit, it says
+  takes, as a range of the test runs. A list with fewer stores of a chain than
+  one quarter needs says so before the analysis. When not all chosen stores fit, it says
   how many each chain gets before anything is added, and offers the one chain
   that is likely to reach enough comparisons. No chain is ticked beforehand.
 - **Whose lot it is comes before the count.** An outline from OpenStreetMap
   often covers a whole strip of shops. "Does this lot belong to this store
-  alone?" is a step of the checklist and the first question beside the image
-  with the outline (`stores/StoreLotPanel`); a shared lot is left out, or its
+  alone?" is the first question beside the image with the outline
+  (`stores/StoreLotPanel`); a shared lot is left out, or its
   own part drawn. A store whose lot the map speaks against
   (`lot.mayBeShared`) is left out until somebody answers; confirming the
-  outline does not answer it. Every place that shows the store says so. The
-  step is done when those are answered; looking at the others is optional.
-- **What a job cannot do stays in the checklist** as work by hand, with the
-  button that opens the right store: a lot that OpenStreetMap does not have
-  is drawn, and reading outlines is not offered for it again.
+  outline does not answer it. Every place that shows the store says so. Looking
+  at the others is optional.
+- **An assumed area is not a lot.** Where no parking area could be read, the
+  app counts in the ground around the building (`lot.source` "estimated"). It
+  is drawn dashed and shows vehicles only: no capacity, no fill, no part in
+  any figure, until the lot is found or drawn. It cannot be confirmed: it is
+  drawn anew or from its shape, and saving waits for a change.
+- **No answer is not "there is none".** "The map knows no parking lot here"
+  only where the map said so (`estimateReasonOf` "not-mapped"): drawing leads,
+  "Ask the map again" is second. Where it did not answer, asking again leads.
+  The same button stands where only the building outlines are missing
+  (`StoreOccupancy.awaitsMap`): in the store view, in the table, and once for
+  all of them on both pages. It starts the analysis with those stores.
 - **An almost empty image** at either end of a series counts only once the
   user says that the store was there (`stores/SceneReviewForm`).
 - **Counted, but not in the figures** is a state of its own: with the main
@@ -156,8 +205,9 @@ sentences about results of their own.
   in the chain's figures (`StoreOccupancy.leftOut`).
 - **A job that failed at stores** names them and the reason ("Why?",
   `layout/JobFailures`); each name opens the store where it can be mended.
-- **A chart without a point is not an empty axis:** it says how many stores
-  are needed and how many there are.
+- **A job that stopped as a whole**, such as for want of the car detection,
+  leaves a line under the header with the reason and what to do
+  (`layout/StatusBars`, `FailedBar`) until the next one starts.
 - **An image left out by the app** shows its reason, never the choice "use:
   yes". A store opens with the newest image that is used.
 - **Held-out quarters** are withheld until the user confirms opening them.
@@ -218,8 +268,8 @@ See [Share price](share-price.md) for how the figures are computed.
   prices changed.
 - Stores are changed with patches (`updateStore`), never by sending a whole
   watchlist back.
-- Long work runs as a job in the main process; `store/jobStore` follows it,
-  so a page can be left at any time.
+- Long work runs as one job in the main process (`analyse`);
+  `store/jobStore` follows it, so a page can be left at any time.
 - Pages and dialogs are loaded on first use: Leaflet and the charts are not
   part of the start.
 
@@ -242,6 +292,8 @@ short: at most one idea, no filler.
 
 | English         | German        | French            |
 | --------------- | ------------- | ----------------- |
+| Link            | Zusammenhang  | Lien              |
+| Analysis        | Analyse       | Analyse           |
 | Watchlist       | Watchlist     | Liste de suivi    |
 | Store           | Filiale       | Magasin           |
 | Chain           | Handelskette  | Enseigne          |
@@ -256,6 +308,6 @@ short: at most one idea, no filler.
 ## Checking a change
 
 Look at it in English and German, light and dark, at 1280 × 800 and
-1600 × 1000, with the assistant open and closed, with the example and with
-an empty watchlist. `npm run lint` checks accessibility rules in the code;
+1000 × 700, with the assistant open and closed, with the example, with
+no watchlist, and with a few real stores in every state of `StoreHint`. `npm run lint` checks accessibility rules in the code;
 see [Accessibility](accessibility.md) for the rest.

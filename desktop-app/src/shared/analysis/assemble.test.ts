@@ -673,9 +673,14 @@ describe("provenance", () => {
         ownLot: undefined,
         lot: { ...store("AAA", 92).lot, mayBeShared: ["other-store"] },
       }),
+      store("AAA", 93, {
+        ownLot: undefined,
+        lot: { ...store("AAA", 93).lot, source: "estimated", needsCheck: true },
+      }),
     ];
     scenes.set("AAA-90", [scene("2024-03-31", 10)]);
     scenes.set("AAA-92", [scene("2024-03-31", 10), scene("2023-03-31", 10)]);
+    scenes.set("AAA-93", [scene("2024-03-31", 10), scene("2023-03-31", 10)]);
     const { provenance, chains } = analyse(
       { ...input, stores, scenes },
       QUERY,
@@ -686,6 +691,7 @@ describe("provenance", () => {
       "outside-quarters": 1,
       "shared-lot": 1,
       "lot-unanswered": 2,
+      "lot-estimated": 2,
     });
     expect(provenance.sources).toEqual([
       { label: "Vantor (Esri)", images: 30 * 15 - 2, pilotOnly: true },
@@ -707,8 +713,9 @@ describe("provenance", () => {
       "specification-not-frozen",
     ]);
     expect(chains[0].stores).toEqual({
-      total: 33,
+      total: 34,
       withOutline: 33,
+      lotEstimated: 1,
       counted: 30,
       sharedLot: 1,
       lotUnanswered: 1,

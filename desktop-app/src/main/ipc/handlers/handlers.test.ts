@@ -150,7 +150,7 @@ describe("the example", () => {
   it("cannot be scanned, changed or written to a watchlist file", async () => {
     const { id, stores } = await call(IPC.createExampleWatchlist);
     const ref = { watchlistId: id, storeId: stores[0].id };
-    const job = { kind: "scan", storeIds: null, redo: false } as const;
+    const job = { kind: "analyse", storeIds: null, redo: false } as const;
     for (const attempt of [
       call(IPC.scanSeries, ref),
       call(IPC.lotCandidates, ref),

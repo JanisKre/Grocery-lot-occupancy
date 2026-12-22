@@ -1,5 +1,9 @@
-import { lotUnanswered } from "@shared/analysis/admissibility";
-import type { Store } from "@shared/types";
+import {
+  estimateReasonOf,
+  lotUnanswered,
+} from "@shared/analysis/admissibility";
+import type { Store, StoreOccupancy } from "@shared/types";
+import type { StoreAim, StoreTab } from "@renderer/store/viewStore";
 
 /**
  * Which lots a person still has to look at. An outline from OpenStreetMap
@@ -14,11 +18,6 @@ export function needsLotCheck(store: Store): boolean {
   return store.ownLot == null || store.lot.needsCheck;
 }
 
-/** OpenStreetMap has not been asked for this store's lot, or in vain. */
-export function needsLookup(store: Store): boolean {
-  return !store.lot && !store.lotLookup;
-}
-
 /** The lots to check, those left out until then first. */
 export function lotsToCheck(stores: readonly Store[]): Store[] {
   const open = stores.filter(needsLotCheck);
@@ -26,4 +25,31 @@ export function lotsToCheck(stores: readonly Store[]): Store[] {
     ...open.filter((s) => lotUnanswered(s)),
     ...open.filter((s) => !lotUnanswered(s)),
   ];
+}
+
+/**
+ * What only a person can say or draw at a store before it counts, and where
+ * its details open for that; null: nothing. The rest is optional.
+ */
+export function toAnswer(
+  store: Store,
+  occupancy: StoreOccupancy | undefined,
+): { tab: StoreTab; aim?: StoreAim } | null {
+  if (!store.lot && store.lotLookup) return { tab: "lot", aim: "draw" };
+  if (store.ownLot === false) return null;
+  const estimate = estimateReasonOf(store);
+  if (estimate === "not-mapped") return { tab: "lot", aim: "draw" };
+  // The map is asked again first: nothing for a person to do.
+  if (estimate) return null;
+  if (lotUnanswered(store)) return { tab: "lot" };
+  if ((occupancy?.toConfirm ?? 0) > 0) return { tab: "time", aim: "confirm" };
+  return null;
+}
+
+/** The stores that wait for an answer. */
+export function storesToAnswer(
+  stores: readonly Store[],
+  byStore: ReadonlyMap<string, StoreOccupancy>,
+): Store[] {
+  return stores.filter((s) => toAnswer(s, byStore.get(s.id)) != null);
 }

@@ -61,10 +61,6 @@ export const SettingsSchema = z.object({
   hasPriceApiKey: z.boolean().optional(),
   /** First-run setup completed or skipped. */
   setupCompleted: z.boolean().optional(),
-  /** The prompt to install the detection model is dismissed for good. */
-  modelPromptDismissed: z.boolean().optional(),
-  /** The getting-started list is hidden. */
-  checklistDismissed: z.boolean().optional(),
   /**
    * Look for a new release on GitHub at start-up and once a day. Unset means
    * on; administrators who roll out versions themselves switch it off.
@@ -102,8 +98,6 @@ export const SettingsUpdateSchema = z
     overpassUrl: SettingsSchema.shape.overpassUrl.unwrap().nullable(),
     aiLogRetention: AiLogRetentionSchema.nullable(),
     setupCompleted: z.boolean(),
-    modelPromptDismissed: z.boolean(),
-    checklistDismissed: z.boolean(),
     autoUpdateCheck: z.boolean(),
     aiLogEnabled: z.boolean(),
   })

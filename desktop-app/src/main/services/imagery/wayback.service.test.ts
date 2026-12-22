@@ -4,7 +4,8 @@ const mocks = vi.hoisted(() => ({
   fetchWithResilience: vi.fn(),
 }));
 
-vi.mock("../core/http.service", () => ({
+vi.mock("../core/http.service", async (original) => ({
+  ...(await original<typeof import("../core/http.service")>()),
   fetchWithResilience: mocks.fetchWithResilience,
 }));
 // Pass-through cache: these tests cover the lookup, not persistence.
@@ -14,6 +15,7 @@ vi.mock("../core/cache.service", () => ({
     fetcher(),
 }));
 
+import { HttpRequestError } from "../core/http.service";
 import {
   waybackLotHistory,
   waybackTimeline,
@@ -215,13 +217,23 @@ describe("waybackTimeline", () => {
       route({ failingMeta: ["2025_r03"] }),
     );
 
-    const timeline = await waybackTimeline(39.9612, -82.9988, 19);
+    // Another place: a failed lookup is not repeated for a minute.
+    const timeline = await waybackTimeline(41, -82.9988, 19);
 
     expect(timeline.candidates[1]).toMatchObject({
       capturedAt: null,
       dateSource: "none",
       wayback: { release: 22869 },
     });
+    const failing = (): number =>
+      mocks.fetchWithResilience.mock.calls.filter(([url]) =>
+        String(url).includes("Metadata_2025_r03"),
+      ).length;
+    expect(failing()).toBe(1);
+    const again = await waybackTimeline(41, -82.9988, 19);
+    expect(failing()).toBe(1);
+    // It is unknown then, not on its way.
+    expect(again.pendingIds).toBeUndefined();
   });
 
   it("returns the versions before slow metadata and shares the lookup", async () => {
@@ -300,6 +312,54 @@ describe("waybackTimeline", () => {
     ]);
     // Listed as the newest version, public since the oldest that shows it.
     expect(timeline.candidates[0].publishedAt).toBe("2025-03-27");
+  });
+
+  it("asks again for a date whose request hangs", async () => {
+    const answer = mocks.fetchWithResilience.getMockImplementation()!;
+    let hung = 0;
+    mocks.fetchWithResilience.mockImplementation(async (input: string) => {
+      if (input.includes("Metadata_2025_r03") && hung++ === 0)
+        throw new HttpRequestError("HTTP request timed out", {
+          timedOut: true,
+        });
+      return answer(input);
+    });
+    const { candidates } = await waybackTimeline(42, -82.9988, 19);
+    expect(hung).toBe(2);
+    expect(candidates.every((c) => c.capturedAt != null)).toBe(true);
+  });
+
+  it("finds the same with several walks at once through a long archive", async () => {
+    // 100 versions; the image changed with every seventh.
+    const ids = Array.from({ length: 100 }, (_, i) => 1_000 + i);
+    const holderOf = (id: number): number => id - ((id - 1_000) % 7);
+    mocks.fetchWithResilience.mockImplementation(async (input: string) => {
+      if (input.includes("waybackconfig.json"))
+        return json(
+          Object.fromEntries(
+            ids.map((id, i) => {
+              const day = new Date(Date.UTC(2014, i, 1));
+              const date = day.toISOString().slice(0, 10);
+              return [id, { itemTitle: `World Imagery (Wayback ${date})` }];
+            }),
+          ),
+        );
+      const release = Number(/\/tilemap\/(\d+)\//.exec(input)![1]);
+      // No imagery before the 20th version.
+      if (release < 1_020)
+        return json({ data: [0], select: [release], valid: true });
+      return json({ data: [1], select: [holderOf(release)], valid: true });
+    });
+    const timeline = await waybackTimeline(39.9612, -82.9988, 19, Infinity);
+    const releases = timeline.candidates.map((c) => c.wayback!.release);
+    const expected = [
+      ...new Set(ids.filter((id) => id >= 1_021).map(holderOf)),
+    ];
+    expect(releases).toEqual(expected.sort((a, b) => b - a));
+    const asked = mocks.fetchWithResilience.mock.calls.filter(([url]) =>
+      String(url).includes("/tilemap/"),
+    );
+    expect(asked.length).toBeLessThanOrEqual(expected.length + 6 + 1);
   });
 
   it("propagates a config outage so the renderer can show no timeline", async () => {

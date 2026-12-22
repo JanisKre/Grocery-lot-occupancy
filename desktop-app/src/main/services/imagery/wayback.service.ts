@@ -23,7 +23,7 @@ import {
   type WaybackRelease,
 } from "@shared/imagery-wayback";
 import { cached, TTL } from "../core/cache.service";
-import { fetchWithResilience } from "../core/http.service";
+import { fetchWithResilience, HttpRequestError } from "../core/http.service";
 
 /**
  * Dated history of the Esri World Imagery basemap at a point (Wayback).
@@ -35,27 +35,40 @@ import { fetchWithResilience } from "../core/http.service";
 /** Versions shown per location; older ones are reported as `truncated`. */
 export const WAYBACK_TIMELINE_LIMIT = 8;
 /**
- * How long a quick timeline waits for capture metadata before it returns
- * the versions without it. Long enough for cached and fast answers.
+ * When a quick timeline returns, counted from the call: with the capture
+ * dates that have arrived by then. It waits for them a moment in any case,
+ * long enough for those in the cache.
  */
-export const WAYBACK_QUICK_METADATA_MS = 1_500;
-/** Upper bound on tilemap requests per lookup, independent of the data. */
-const MAX_TILEMAP_STEPS = 24;
-/**
- * Bounds of the full walk for the image series: every image the archive
- * holds at a point. A tilemap is one small, cached request per image found
- * (8–15 at z19 at the points measured), so the bound only stops a loop.
- */
-export const WAYBACK_FULL_LIMIT = 200;
+export const WAYBACK_QUICK_MS = 2_500;
+const MIN_METADATA_WAIT_MS = 300;
+/** Walks through the archive at once, and releases that are worth one. */
+const MAX_WALKS = 6;
+const RELEASES_PER_WALK = 8;
+/** How long a failed metadata lookup is not repeated. */
+const METADATA_RETRY_MS = 60_000;
+/** Requests under way that several callers may wait for. */
+const running = new Map<string, Promise<unknown>>();
+
+/** Sends a request once, however many ask for it before it is answered. */
+function once<T>(key: string, send: () => Promise<T>): Promise<T> {
+  const known = running.get(key) as Promise<T> | undefined;
+  if (known) return known;
+  const request = send().finally(() => running.delete(key));
+  running.set(key, request);
+  return request;
+}
 
 export async function getWaybackReleases(): Promise<WaybackRelease[]> {
-  return cached("wayback:config:v1", TTL.waybackConfig, async () => {
-    const res = await fetchWithResilience(WAYBACK_CONFIG_URL, {});
-    if (!res.ok) throw new Error(`Wayback config ${res.status}`);
-    const releases = parseWaybackConfig(await res.json());
-    if (releases.length === 0) throw new Error("Wayback config is empty");
-    return releases;
-  });
+  const key = "wayback:config:v1";
+  return once(key, () =>
+    cached(key, TTL.waybackConfig, async () => {
+      const res = await fetchWithResilience(WAYBACK_CONFIG_URL, {});
+      if (!res.ok) throw new Error(`Wayback config ${res.status}`);
+      const releases = parseWaybackConfig(await res.json());
+      if (releases.length === 0) throw new Error("Wayback config is empty");
+      return releases;
+    }),
+  );
 }
 
 async function tilemapAt(
@@ -65,28 +78,49 @@ async function tilemapAt(
   x: number,
 ): Promise<{ hasTile: boolean; release: number | null }> {
   // A published version never changes, so its tilemap is safe to keep.
-  return cached(
-    `wayback:tilemap:v1:${release}:${z}/${y}/${x}`,
-    TTL.waybackArchive,
-    async () => {
+  const key = `wayback:tilemap:v1:${release}:${z}/${y}/${x}`;
+  return once(key, () =>
+    cached(key, TTL.waybackArchive, async () => {
       const res = await fetchWithResilience(
         buildWaybackTilemapUrl(release, z, y, x),
         {},
       );
       if (!res.ok) throw new Error(`Wayback tilemap ${res.status}`);
       return parseWaybackTilemap(await res.json());
-    },
+    }),
   );
 }
 
 /**
- * Metadata lookups under way. The quick timeline returns before they
- * finish; the full one that follows waits for the same requests instead of
- * sending them again.
+ * Some requests to the metadata service hang while the same one sent again is
+ * answered at once; at other times every answer takes half a minute. Hence a
+ * short wait first, and longer ones after it.
  */
-const metadataLookups = new Map<string, Promise<ImageryMetadata>>();
+const METADATA_TIMEOUTS_MS = [6_000, 15_000];
+const LAST_METADATA_TIMEOUT_MS = 30_000;
 
-/** Capture metadata of the image a version shows; never throws. */
+async function fetchPatiently(url: string): Promise<Response> {
+  for (const timeoutMs of METADATA_TIMEOUTS_MS)
+    try {
+      return await fetchWithResilience(
+        url,
+        {},
+        { timeoutMs, retryTimeouts: false },
+      );
+    } catch (error) {
+      if (!(error instanceof HttpRequestError && error.timedOut)) throw error;
+    }
+  return fetchWithResilience(url, {}, { timeoutMs: LAST_METADATA_TIMEOUT_MS });
+}
+
+/** Until when a version's metadata counts as not available. */
+const metadataFailed = new Map<string, number>();
+
+/**
+ * Capture metadata of the image a version shows; never throws. The quick
+ * timeline returns before a slow lookup ends; the next one waits for the
+ * same request.
+ */
 function waybackMetadata(
   release: WaybackRelease,
   lat: number,
@@ -98,20 +132,19 @@ function waybackMetadata(
   const layerId = waybackMetadataLayerForZoom(zoom);
   // ~100 m buckets like the live metadata lookup (imagery-metadata.service).
   const key = `imagery-meta:v1:wayback:${release.release}:${zoom}:${lat.toFixed(3)},${lon.toFixed(3)}`;
-  const running = metadataLookups.get(key);
-  if (running) return running;
-  const lookup = cached(key, TTL.waybackArchive, async () => {
-    const res = await fetchWithResilience(
-      buildMetadataIdentifyUrl(metadataUrl, layerId, lat, lon),
-      {},
-    );
-    if (!res.ok) throw new Error(`Wayback metadata ${res.status}`);
-    return parseEsriIdentify(await res.json(), zoom, layerId);
-  })
-    .catch(() => emptyImageryMetadata("esri", zoom))
-    .finally(() => metadataLookups.delete(key));
-  metadataLookups.set(key, lookup);
-  return lookup;
+  if ((metadataFailed.get(key) ?? 0) > Date.now())
+    return Promise.resolve(emptyImageryMetadata("esri", zoom));
+  return once(key, () =>
+    cached(key, TTL.waybackArchive, async () => {
+      const url = buildMetadataIdentifyUrl(metadataUrl, layerId, lat, lon);
+      const res = await fetchPatiently(url);
+      if (!res.ok) throw new Error(`Wayback metadata ${res.status}`);
+      return parseEsriIdentify(await res.json(), zoom, layerId);
+    }).catch(() => {
+      metadataFailed.set(key, Date.now() + METADATA_RETRY_MS);
+      return emptyImageryMetadata("esri", zoom);
+    }),
+  );
 }
 
 /** Each result that arrives within `ms`; `null` for those still running. */
@@ -128,6 +161,10 @@ function settledWithin<T>(
 /**
  * Releases holding a distinct image of the tile at a point, newest first.
  * `hasTile` is false when even the newest version has no imagery at `zoom`.
+ *
+ * Each answer names the next release to ask, so one walk is a chain of
+ * requests. Several walks at once, each over a stretch of the archive, find
+ * the same in a fraction of the time for at most one request more each.
  */
 async function releasesWithLocalChanges(
   releases: WaybackRelease[],
@@ -135,36 +172,50 @@ async function releasesWithLocalChanges(
   lon: number,
   zoom: number,
   limit: number,
-  maxSteps = MAX_TILEMAP_STEPS,
 ): Promise<{
   holders: WaybackRelease[];
   hasTile: boolean;
   truncated: boolean;
-  /** Index of the first release the walk did not reach (end: all done). */
+  /** Index of the first release without imagery (end: all have some). */
   stoppedAt: number;
 }> {
   const indexOf = new Map(releases.map((r, i) => [r.release, i]));
   const x = lon2tile(lon, zoom);
   const y = lat2tile(lat, zoom);
-  const holders: WaybackRelease[] = [];
-  let hasTile = false;
-  let i = 0;
-  for (let step = 0; i < releases.length; step++) {
-    if (holders.length >= limit || step >= maxSteps) {
-      return { holders, hasTile, truncated: true, stoppedAt: i };
+  const found = new Set<number>();
+  // Older versions do not gain imagery the newer ones lack at this zoom.
+  let stoppedAt = releases.length;
+  const walk = async (from: number, to: number): Promise<void> => {
+    for (let i = from; i < Math.min(to, stoppedAt);) {
+      const map = await tilemapAt(releases[i].release, zoom, y, x);
+      if (!map.hasTile) {
+        stoppedAt = Math.min(stoppedAt, i);
+        return;
+      }
+      const holder = indexOf.get(map.release ?? releases[i].release);
+      // Holders are never newer than the version asked; anything else would
+      // loop.
+      if (holder == null || holder < i) return;
+      found.add(holder);
+      i = holder + 1;
     }
-    const map = await tilemapAt(releases[i].release, zoom, y, x);
-    // Older versions do not gain imagery the newer ones lack at this zoom.
-    if (!map.hasTile)
-      return { holders, hasTile, truncated: false, stoppedAt: i };
-    hasTile = true;
-    const holderIndex = indexOf.get(map.release ?? releases[i].release);
-    // Holders are never newer than the version asked; anything else would loop.
-    if (holderIndex == null || holderIndex < i) break;
-    holders.push(releases[holderIndex]);
-    i = holderIndex + 1;
-  }
-  return { holders, hasTile, truncated: false, stoppedAt: releases.length };
+  };
+  const walks = Math.max(
+    1,
+    Math.min(MAX_WALKS, Math.floor(releases.length / RELEASES_PER_WALK)),
+  );
+  const start = (n: number): number =>
+    Math.floor((n * releases.length) / walks);
+  await Promise.all(
+    Array.from({ length: walks }, (_, n) => walk(start(n), start(n + 1))),
+  );
+  const holders = [...found].filter((i) => i < stoppedAt).sort((a, b) => a - b);
+  return {
+    holders: holders.slice(0, limit).map((i) => releases[i]),
+    hasTile: stoppedAt > 0,
+    truncated: holders.length > limit,
+    stoppedAt,
+  };
 }
 
 /**
@@ -200,10 +251,10 @@ function waybackCandidate(
  * version has no imagery at `zoom` (Esri publishes z20 only in places), the
  * lookup drops one zoom level once.
  *
- * With `metadataWithinMs`, the versions are returned once that time has
- * passed, whatever metadata has arrived by then: Esri's metadata service
- * at times takes half a minute per version, and the list of versions is of
- * use before their capture dates are. Versions still waiting are named in
+ * With `withinMs`, the versions are returned once that time has passed,
+ * whatever metadata has arrived by then: Esri's metadata service at times
+ * takes half a minute per version, and the list of versions is of use before
+ * their capture dates are. Versions still waiting are named in
  * `pendingIds`; their lookups go on and are shared with the next call.
  */
 export async function waybackTimeline(
@@ -211,30 +262,15 @@ export async function waybackTimeline(
   lon: number,
   zoom: number,
   limit = WAYBACK_TIMELINE_LIMIT,
-  metadataWithinMs?: number,
+  withinMs?: number,
 ): Promise<ImageryTimeline> {
+  const began = Date.now();
   const releases = await getWaybackReleases();
-  // The full walk may take as many steps as images it may list.
-  const maxSteps = Math.max(MAX_TILEMAP_STEPS, limit);
   let z = Math.min(23, Math.max(0, Math.round(zoom)));
-  let walk = await releasesWithLocalChanges(
-    releases,
-    lat,
-    lon,
-    z,
-    limit,
-    maxSteps,
-  );
+  let walk = await releasesWithLocalChanges(releases, lat, lon, z, limit);
   if (!walk.hasTile && z > 0) {
     z -= 1;
-    walk = await releasesWithLocalChanges(
-      releases,
-      lat,
-      lon,
-      z,
-      limit,
-      maxSteps,
-    );
+    walk = await releasesWithLocalChanges(releases, lat, lon, z, limit);
   }
 
   // Esri published z20 only from some year on: older versions still have
@@ -255,7 +291,6 @@ export async function waybackTimeline(
       lon,
       z - 1,
       limit - steps.length,
-      maxSteps,
     );
     for (const release of older.holders) steps.push({ release, zoom: z - 1 });
     truncated = older.truncated;
@@ -265,9 +300,12 @@ export async function waybackTimeline(
     waybackMetadata(s.release, lat, lon, s.zoom),
   );
   const metas =
-    metadataWithinMs == null
+    withinMs == null
       ? await Promise.all(lookups)
-      : await settledWithin(lookups, metadataWithinMs);
+      : await settledWithin(
+          lookups,
+          Math.max(MIN_METADATA_WAIT_MS, withinMs - (Date.now() - began)),
+        );
   // A re-published version can show the very same scene: listed once, as the
   // newest version, but public since the oldest.
   const seen = new Map<string, ImageryCandidate>();
@@ -301,21 +339,18 @@ export async function waybackTimeline(
 }
 
 /**
- * Every image of a lot, for its image series: the
+ * Every image of a lot the archive holds, for its image series: the
  * timelines at the detection zoom and one below, merged (`mergeZoomTimelines`).
  * Each image keeps the zoom it was found at, so it is counted at that zoom.
  */
 export async function waybackLotHistory(
   lat: number,
   lon: number,
-  metadataWithinMs?: number,
-  /** Every image the archive holds (the image series), not the newest few. */
-  full = false,
+  withinMs?: number,
 ): Promise<ImageryTimeline> {
-  const limit = full ? WAYBACK_FULL_LIMIT : WAYBACK_TIMELINE_LIMIT;
   const [fine, coarse] = await Promise.all([
-    waybackTimeline(lat, lon, DETECTION_ZOOM, limit, metadataWithinMs),
-    waybackTimeline(lat, lon, DETECTION_ZOOM - 1, limit, metadataWithinMs),
+    waybackTimeline(lat, lon, DETECTION_ZOOM, Infinity, withinMs),
+    waybackTimeline(lat, lon, DETECTION_ZOOM - 1, Infinity, withinMs),
   ]);
   return mergeZoomTimelines(fine, coarse);
 }

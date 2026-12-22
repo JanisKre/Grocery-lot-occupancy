@@ -180,17 +180,63 @@ describe("image series scan", () => {
     expect(scenes.some((s) => s.stale)).toBe(false);
   });
 
-  it("counts no whole series without the buildings for the roof mask", async () => {
-    const queue = queueWith({
-      surroundings: async () => {
-        throw new Error("OSM_UNAVAILABLE: no server answered.");
-      },
+  const silent: Partial<ScanDeps> = {
+    surroundings: async () => {
+      throw new Error("OSM_UNAVAILABLE: no server answered.");
+    },
+  };
+
+  it("counts without the map and masks the roofs later, without the detector", async () => {
+    // Its roof covers the vehicles from 12 m east of the store on.
+    const [hall] = HALL.buildings;
+    const near = { ...hall, geometry: rect(10, -10, 60, 10) };
+    const surroundings = async (): Promise<OsmSurroundings> => ({
+      ...HALL,
+      buildings: [near],
     });
-    const end = await queue.start("w", store).ended;
-    expect(end.error).toMatch(/^OSM_UNAVAILABLE/);
-    // One image asked for is counted all the same.
-    await queue.start("w", store, { keys: ["2024-06-01|maxar"] }).ended;
-    expect(series()[0]).toMatchObject({ status: "done", roofMask: null });
+    await queueWith({ surroundings }).start("w", store).ended;
+    const masked = series();
+    db.exec("DELETE FROM scenes; DELETE FROM image_series");
+
+    const end = await queueWith(silent).start("w", store).ended;
+    expect(end).toMatchObject({ state: "done", done: 3, failed: 0 });
+    expect(series().map(countOf)).toEqual([6, 4, 2]);
+    expect(series().every((s) => s.roofMask === null)).toBe(true);
+    expect(series().some((s) => s.noBuildings)).toBe(false);
+
+    const deps = { discover: vi.fn(), capture: vi.fn(), sweep: vi.fn() };
+    const later = queueWith({ ...deps, surroundings });
+    const caughtUp = await later.start("w", store, { keys: [] }).ended;
+    expect(caughtUp).toMatchObject({ state: "done", total: 0 });
+    for (const dep of Object.values(deps)) expect(dep).not.toHaveBeenCalled();
+    const without = (s: SeriesScene): object => ({ ...s, scannedAt: "" });
+    expect(series().map(without)).toEqual(masked.map(without));
+    expect(countOf(series()[0])).toBeLessThan(6);
+  });
+
+  it("does not ask the map again right after it was silent", async () => {
+    const surroundings = vi.fn(async () => HALL);
+    const queue = queueWith({ surroundings });
+    await queue.start("w", store, { withoutMap: true }).ended;
+    expect(surroundings).not.toHaveBeenCalled();
+    expect(series().map(countOf)).toEqual([6, 4, 2]);
+  });
+
+  it("remembers that the map has no building there", async () => {
+    await queueWith({
+      surroundings: async () => ({ ...HALL, buildings: [] }),
+    }).start("w", store).ended;
+    expect(series()[0]).toMatchObject({ roofMask: null, noBuildings: true });
+  });
+
+  it("counts an image again whose stored vehicles are damaged", async () => {
+    await queueWith(silent).start("w", store).ended;
+    db.prepare("UPDATE scenes SET vehicles = x'00' WHERE scene_key = ?").run(
+      "2024-06-01|maxar",
+    );
+    await queueWith().start("w", store).ended;
+    expect(series().map(countOf)).toEqual([6, 4, 2]);
+    expect(series().every((s) => s.roofMask)).toBe(true);
   });
 
   it("marks an older listing of the same picture", async () => {
@@ -377,6 +423,25 @@ describe("reading the series", () => {
     await queueWith().start("w", store, { redo: true }).ended;
     expect(db.prepare("SELECT * FROM lot_counts").all()).toEqual([]);
     expect(series().map(countOf)).toEqual([6, 4, 2]);
+  });
+
+  it("reuses the vehicles of an estimated area for the outline after it", async () => {
+    const estimated: Store = {
+      ...store,
+      lot: { ...store.lot!, source: "estimated", needsCheck: true },
+    };
+    await queueWith().start("w", estimated).ended;
+    const [before] = series(estimated);
+    expect(before.outline).toEqual({ kind: "estimated" });
+    expect(countOf(before)).toBe(6);
+    const drawn: Store = {
+      ...store,
+      lot: { ...store.lot!, source: "manual", polygon: rect(-1, -5, 4, 5) },
+    };
+    const [after] = series(drawn);
+    expect(after.stale).toBeUndefined();
+    expect(countOf(after)).toBe(1);
+    expect(after.outline).toMatchObject({ kind: "current" });
   });
 
   it("marks counts as stale once the lot outgrows the capture", async () => {

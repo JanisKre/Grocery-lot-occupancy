@@ -342,7 +342,7 @@ export function AddFromFile(): React.JSX.Element {
           onClick={() => void store()}
         >
           {(busy || lookup) && <Loader2 className="animate-spin" />}
-          {t("start.addStores")}
+          {t("add.andAnalyse")}
         </Button>
       </div>
     </div>

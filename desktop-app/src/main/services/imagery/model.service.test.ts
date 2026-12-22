@@ -131,6 +131,46 @@ describe("downloadModel", () => {
     expect(resetDetectorMock).not.toHaveBeenCalled();
   });
 
+  it("is sent once when two ask for it at the same time", async () => {
+    serve(onnxBytes);
+    const release = releaseFor(onnxBytes);
+    const { signal } = new AbortController();
+    await Promise.all([
+      downloadModel(vi.fn(), signal, release, dir),
+      downloadModel(vi.fn(), signal, release, dir),
+    ]);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(readFileSync(join(dir, "lot_vehicles.onnx"))).toEqual(onnxBytes);
+  });
+
+  it("says with a code that the download failed, and can start again", async () => {
+    const release = releaseFor(onnxBytes);
+    const { signal } = new AbortController();
+    const load = (): Promise<void> =>
+      downloadModel(vi.fn(), signal, release, dir);
+    fetchMock.mockResolvedValueOnce(new Response("bad", { status: 502 }));
+    await expect(load()).rejects.toThrow(/^MODEL_DOWNLOAD_FAILED: .*HTTP 502/);
+    fetchMock.mockRejectedValueOnce(new Error("socket hang up"));
+    await expect(load()).rejects.toThrow(/^MODEL_DOWNLOAD_FAILED: socket/);
+    serve(Buffer.from("tampered"));
+    await expect(load()).rejects.toThrow(/^MODEL_DOWNLOAD_FAILED: .*checksum/);
+    expect(readdirSync(dir)).toEqual([]);
+    serve(onnxBytes);
+    await load();
+    expect(readFileSync(join(dir, "lot_vehicles.onnx"))).toEqual(onnxBytes);
+  });
+
+  it("does not call a cancelled download a failed one", async () => {
+    const controller = new AbortController();
+    fetchMock.mockImplementationOnce(() => {
+      controller.abort();
+      return Promise.reject(new DOMException("stopped", "AbortError"));
+    });
+    await expect(
+      downloadModel(vi.fn(), controller.signal, releaseFor(onnxBytes), dir),
+    ).rejects.toThrow(/^stopped/);
+  });
+
   it("says with a code that the model is not there", async () => {
     serve(null);
 

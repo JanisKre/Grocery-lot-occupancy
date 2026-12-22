@@ -15,8 +15,8 @@ import {
 } from "@renderer/components/layout/navigation";
 import {
   ExampleBar,
+  FailedBar,
   JobBars,
-  ModelBar,
 } from "@renderer/components/layout/StatusBars";
 import { WatchlistSwitcher } from "@renderer/components/layout/WatchlistSwitcher";
 import { ThemeToggle } from "@renderer/components/theme/ThemeToggle";
@@ -189,8 +189,8 @@ export function AppShell(): React.JSX.Element {
           </div>
         </header>
         <ExampleBar />
-        <ModelBar />
         <JobBars />
+        <FailedBar />
         <div className="flex min-h-0 flex-1">
           <main
             ref={main}

@@ -186,14 +186,16 @@ const HOST_POLICIES: Record<string, HostPolicy> = {
   "lz4.overpass-api.de": { maxConcurrent: 2 },
   "overpass.kumi.systems": { maxConcurrent: 2 },
   "overpass.private.coffee": { maxConcurrent: 2 },
+  // The Foundation's vector tiles run on donated servers.
+  "vector.openstreetmap.org": { maxConcurrent: 2 },
   // Photon's public instance asks for moderate use; search sends a query per
   // pause in typing.
   "photon.komoot.io": { maxConcurrent: 2 },
   // Esri World Imagery Wayback: tiles (incl. tilemap) and per-version
   // metadata. A capture already caps itself at TILE_FETCH_CONCURRENCY; this
   // keeps parallel captures from stacking up on the archive.
-  "wayback.maptiles.arcgis.com": { maxConcurrent: 6 },
-  "metadata.maptiles.arcgis.com": { maxConcurrent: 4 },
+  "wayback.maptiles.arcgis.com": { maxConcurrent: 10 },
+  "metadata.maptiles.arcgis.com": { maxConcurrent: 8 },
   // The price provider limits requests per minute and day.
   "eodhd.com": { maxConcurrent: 1 },
 };

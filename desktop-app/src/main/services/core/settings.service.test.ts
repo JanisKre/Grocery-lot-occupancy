@@ -106,6 +106,22 @@ describe("settings persistence", () => {
     expect(mocks.safeStorage.decryptString).not.toHaveBeenCalled();
   });
 
+  it("loads settings saved with entries that no longer exist", () => {
+    useStore({
+      "app.settings": JSON.stringify({
+        language: "fr",
+        setupCompleted: true,
+        checklistDismissed: true,
+        modelPromptDismissed: true,
+      }),
+    });
+    expect(getSettings()).toMatchObject({
+      language: "fr",
+      setupCompleted: true,
+    });
+    expect(getSettings()).not.toHaveProperty("checklistDismissed");
+  });
+
   it("keeps what an update does not name, and null removes a value", () => {
     const store = useStore({
       "app.settings": settingsJson({

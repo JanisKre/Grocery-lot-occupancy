@@ -1,13 +1,11 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { FlagTriangleRight, SlidersHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { RETURN_WINDOWS, type StudyStatus } from "@shared/types";
 import { ConfirmDialog } from "@renderer/components/common/ConfirmDialog";
-import { InfoButton } from "@renderer/components/common/InfoButton";
 import { SelectField } from "@renderer/components/common/SelectField";
 import { Badge } from "@renderer/components/ui/badge";
 import { Button } from "@renderer/components/ui/button";
-import { HintButton } from "@renderer/components/ui/hint-button";
 import { Label } from "@renderer/components/ui/label";
 import {
   Popover,
@@ -23,97 +21,92 @@ import { num } from "@renderer/lib/format";
 import { useAnalysisSettings, useViewStore } from "@renderer/store/viewStore";
 import { useWatchlistStore } from "@renderer/store/watchlistStore";
 
-/** Which share move, which images, which quarters: part of the page's row. */
+/**
+ * How the figures are worked out: which share move, which images, which
+ * quarters. Behind one button, since the page answers without it.
+ */
 export function AnalysisControls(): React.JSX.Element {
   const { t } = useTranslation();
+  const id = useId();
   const { showThin, set } = useViewStore();
   const { window: returnWindow, knowledge } = useAnalysisSettings();
   const knownOff = returnWindow === "quarter";
   return (
-    <>
-      <SelectField
-        label={t("controls.window")}
-        value={returnWindow}
-        className="min-w-40"
-        options={RETURN_WINDOWS.map((value) => ({
-          value,
-          label: t(`analysis.window.${value}`),
-        }))}
-        onChange={(value) => set({ window: value })}
-      />
-      <ToggleGroup
-        type="single"
-        variant="outline"
-        size="sm"
-        value={knowledge}
-        aria-label={t("controls.knowledge")}
-        aria-describedby={knownOff ? "known-off" : undefined}
-        onValueChange={(value) => {
-          if (value === "hindsight" || value === "known")
-            set({ knowledge: value });
-        }}
-      >
-        <ToggleGroupItem value="hindsight" className="px-2">
-          {t("controls.hindsight")}
-        </ToggleGroupItem>
-        <ToggleGroupItem value="known" className="px-2" disabled={knownOff}>
-          {t(`controls.known.${returnWindow}`)}
-        </ToggleGroupItem>
-      </ToggleGroup>
-      <InfoButton
-        label={`${t("controls.window")}, ${t("controls.knowledge")}`}
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="outline" size="sm">
+          <SlidersHorizontal />
+          {t("controls.title")}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
         align="end"
+        className="w-[26rem] space-y-4 p-4 text-sm"
+        aria-label={t("controls.title")}
       >
-        {RETURN_WINDOWS.map((value) => (
-          <p key={value}>
-            <span className="font-medium">
-              {t(`analysis.window.${value}`)}:
-            </span>{" "}
-            {t(`analysis.windowHelp.${value}`)}
+        <div className="space-y-1.5">
+          <Label htmlFor={`${id}-window`}>{t("controls.window")}</Label>
+          <SelectField
+            id={`${id}-window`}
+            value={returnWindow}
+            className="w-full"
+            options={RETURN_WINDOWS.map((value) => ({
+              value,
+              label: t(`analysis.window.${value}`),
+            }))}
+            onChange={(value) => set({ window: value })}
+          />
+          <p className="text-xs text-muted-foreground">
+            {t(`analysis.windowHelp.${returnWindow}`)}
           </p>
-        ))}
-        <p className="border-t pt-2">{t("controls.hindsightHelp")}</p>
-        <p>{t("controls.knownHelp")}</p>
-      </InfoButton>
-      <Popover>
-        <PopoverTrigger asChild>
-          {/* Icon only: the row has to fit one line at 1280 px. */}
-          <HintButton
+        </div>
+        <div className="space-y-1.5">
+          <p className="font-medium">{t("controls.knowledge")}</p>
+          <ToggleGroup
+            type="single"
             variant="outline"
-            size="icon-sm"
-            aria-label={t("controls.options")}
+            size="sm"
+            value={knowledge}
+            aria-label={t("controls.knowledge")}
+            aria-describedby={`${id}-known`}
+            onValueChange={(value) => {
+              if (value === "hindsight" || value === "known")
+                set({ knowledge: value });
+            }}
           >
-            <SlidersHorizontal />
-          </HintButton>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="w-80 space-y-2 p-3">
+            <ToggleGroupItem value="hindsight" className="px-3">
+              {t("controls.hindsight")}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="known" className="px-3" disabled={knownOff}>
+              {t(`controls.known.${returnWindow}`)}
+            </ToggleGroupItem>
+          </ToggleGroup>
+          <p id={`${id}-known`} className="text-xs text-muted-foreground">
+            {t(
+              knownOff
+                ? "controls.knownOff"
+                : knowledge === "known"
+                  ? "controls.knownHelp"
+                  : "controls.hindsightHelp",
+            )}
+          </p>
+        </div>
+        <div className="space-y-1.5">
           <div className="flex items-center gap-2">
             <Switch
-              id="show-thin"
+              id={`${id}-thin`}
               checked={showThin}
-              aria-describedby="show-thin-help"
+              aria-describedby={`${id}-thin-help`}
               onCheckedChange={(next) => set({ showThin: next })}
             />
-            <Label htmlFor="show-thin">{t("controls.showThin")}</Label>
+            <Label htmlFor={`${id}-thin`}>{t("controls.showThin")}</Label>
           </div>
-          <p id="show-thin-help" className="text-xs text-muted-foreground">
+          <p id={`${id}-thin-help`} className="text-xs text-muted-foreground">
             {t("controls.showThinHelp")}
           </p>
-        </PopoverContent>
-      </Popover>
-    </>
-  );
-}
-
-/** Why "Known before" cannot be chosen, under the row. */
-export function KnownOffNote(): React.JSX.Element | null {
-  const { t } = useTranslation();
-  const { window: returnWindow } = useAnalysisSettings();
-  if (returnWindow !== "quarter") return null;
-  return (
-    <p id="known-off" className="text-xs text-muted-foreground">
-      {t("controls.knownOff")}
-    </p>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 

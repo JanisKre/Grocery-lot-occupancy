@@ -1,7 +1,10 @@
 import { sceneCountAt, type SeriesScene } from "../image-series";
 import type { Store, StoreOccupancy } from "../types";
 import {
+  awaitsMap,
   imageExclusion,
+  lacksBuildings,
+  lotCapacity,
   ownFillExclusion,
   storeExclusion,
   type Instrument,
@@ -42,13 +45,18 @@ export function storeOccupancy(
     .sort((a, b) => b.capturedAt.localeCompare(a.capturedAt));
   return {
     storeId: store.id,
-    capacity: store.lot ? capacityOf(store.lot.areaSqm) : null,
+    capacity: lotCapacity(store),
     images: scenes.length,
     counted: scenes.filter((s) => s.status === "done").length,
     failed: scenes.filter((s) => s.status === "failed").length,
     usable: scenes.filter(
       (s) => imageExclusion(s, store, instrument, quarterEnds) == null,
     ).length,
+    awaitsMap: awaitsMap(store, scenes),
+    withoutBuildings: scenes.filter(lacksBuildings).length,
+    vehicles: scenes
+      .filter((s) => s.status === "done")
+      .reduce((sum, s) => sum + (sceneCountAt(s) ?? 0), 0),
     leftOut: storeExclusion(store, quarterEnds),
     toConfirm: scenes.filter(
       (s) =>

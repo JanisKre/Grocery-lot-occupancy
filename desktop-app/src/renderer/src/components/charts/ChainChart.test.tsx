@@ -30,7 +30,6 @@ function mount(
       showThin={false}
       years={null}
       moves={{ chain: chain.row.prices, market: null }}
-      noFill="Too few stores compared"
       onOpenQuarter={onOpen}
     />,
   );
@@ -80,12 +79,13 @@ describe("ChainChart", () => {
     expect(heights.filter((y) => y === "309")).toHaveLength(1);
   });
 
-  it("says so when no quarter has enough stores", () => {
+  it("leaves a panel without data out instead of drawing it empty", () => {
     const input = exampleInput();
     mount({
       ...input,
       stores: input.stores.filter((s) => s.ticker === "EX1").slice(0, 3),
     });
-    expect(screen.getByText("Too few stores compared")).toBeTruthy();
+    expect(screen.queryByText(/^Change in fill/)).toBeNull();
+    expect(screen.getByText("Adjusted close")).toBeTruthy();
   });
 });

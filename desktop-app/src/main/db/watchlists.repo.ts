@@ -4,6 +4,7 @@ import {
   type Watchlist,
   type WatchlistSummary,
 } from "@shared/types";
+import { degreesAround } from "@shared/geo";
 import { getDb, safeJson } from "./database";
 
 /**
@@ -91,28 +92,25 @@ export function readStore(watchlistId: string, storeId: string): Store | null {
   return row ? parseStore(row.data) : null;
 }
 
-/** The stores whose outline is built from one of the parking areas. */
-export function storesWithParking(
+/** The stores within a box of `radiusM` around a point. */
+export function storesNear(
   watchlistId: string,
-  areas: readonly string[],
+  lat: number,
+  lon: number,
+  radiusM: number,
 ): Store[] {
-  // A look for the text first: reading every store takes too long in a job
-  // over thousands of them.
-  const named = getDb().prepare(
-    "SELECT data FROM stores WHERE watchlist_id = ? AND instr(data, ?) > 0",
-  );
-  const found = new Map<string, Store>();
-  for (const area of areas)
-    for (const { data } of named.all(
-      watchlistId,
-      JSON.stringify(area),
-    ) as Array<{
-      data: string;
-    }>) {
-      const store = parseStore(data);
-      if (store?.lot?.osm?.includes(area)) found.set(store.id, store);
-    }
-  return [...found.values()];
+  // Reading every store takes too long in a job over thousands of them.
+  const { dLat, dLon } = degreesAround(lat, radiusM);
+  const rows = getDb()
+    .prepare(
+      `SELECT data FROM stores WHERE watchlist_id = ?
+          AND json_extract(data, '$.lat') BETWEEN ? AND ?
+          AND json_extract(data, '$.lon') BETWEEN ? AND ?`,
+    )
+    .all(watchlistId, lat - dLat, lat + dLat, lon - dLon, lon + dLon) as Array<{
+    data: string;
+  }>;
+  return rows.flatMap((row) => parseStore(row.data) ?? []);
 }
 
 function parseStore(data: string): Store | null {

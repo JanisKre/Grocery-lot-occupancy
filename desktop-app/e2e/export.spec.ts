@@ -74,7 +74,7 @@ test("exported example figures say that they are invented", async ({
 }) => {
   const { app, page } = await launch();
   await openExample(page);
-  await openPage(page, "Lots vs. price");
+  await openPage(page, "Link");
 
   // Cancelling the system's dialog writes nothing and reports no error.
   await answerSaveDialog(app, null);

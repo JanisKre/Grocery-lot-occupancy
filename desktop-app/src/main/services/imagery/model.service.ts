@@ -1,5 +1,5 @@
 import { createHash } from "crypto";
-import { createReadStream, createWriteStream } from "fs";
+import { createReadStream, createWriteStream, existsSync } from "fs";
 import { mkdir, rename, unlink, writeFile } from "fs/promises";
 import { join } from "path";
 import { pipeline } from "stream/promises";
@@ -10,10 +10,18 @@ import {
   MODEL_RELEASE,
   type ModelRelease,
 } from "@shared/model-release";
-import { appError } from "@shared/errors";
+import { appError, errorCode } from "@shared/errors";
 import { resetDetector } from "./detection.service";
 import { modelsDir } from "./detection/model-files";
+import { untilAborted } from "../core/abort";
 import { fetchWithResilience } from "../core/http.service";
+
+type DownloadProgress = (
+  receivedBytes: number,
+  totalBytes: number | null,
+) => void;
+
+let running: Promise<void> | null = null;
 
 /**
  * Downloads the pinned vehicle detection model (@shared/model-release) into
@@ -26,10 +34,32 @@ import { fetchWithResilience } from "../core/http.service";
  * "present" without its manifest.
  */
 export async function downloadModel(
-  onProgress: (receivedBytes: number, totalBytes: number | null) => void,
+  onProgress: DownloadProgress,
   signal: AbortSignal,
   release: ModelRelease = MODEL_RELEASE,
   targetDir: string = modelsDir(),
+): Promise<void> {
+  // A job and the settings page may both ask: the second waits for the first.
+  while (running) {
+    await untilAborted(
+      running.catch(() => undefined),
+      signal,
+    );
+    if (existsSync(join(targetDir, MODEL_FILENAME))) return;
+  }
+  running = install(onProgress, signal, release, targetDir);
+  try {
+    await running;
+  } finally {
+    running = null;
+  }
+}
+
+async function install(
+  onProgress: DownloadProgress,
+  signal: AbortSignal,
+  release: ModelRelease,
+  targetDir: string,
 ): Promise<void> {
   await mkdir(targetDir, { recursive: true });
   const onnxPath = join(targetDir, MODEL_FILENAME);
@@ -54,7 +84,11 @@ export async function downloadModel(
         // Temp file doesn't exist or couldn't be removed — doesn't matter.
       });
     }
-    throw err;
+    if (signal.aborted || errorCode(err)) throw err;
+    throw appError(
+      "MODEL_DOWNLOAD_FAILED",
+      err instanceof Error ? err.message : String(err),
+    );
   }
 }
 
@@ -63,7 +97,7 @@ async function downloadTo(
   path: string,
   signal: AbortSignal,
   timeoutMs: number,
-  onProgress: (receivedBytes: number, totalBytes: number | null) => void,
+  onProgress: DownloadProgress,
 ): Promise<void> {
   const res = await fetchWithResilience(
     url,
@@ -73,7 +107,7 @@ async function downloadTo(
   if (res.status === 404)
     throw appError("MODEL_UNAVAILABLE", `there is no model at ${url}`);
   if (!res.ok || !res.body)
-    throw new Error(`Download failed: HTTP ${res.status}`);
+    throw new Error(`the server answered HTTP ${res.status}`);
   const totalBytes = Number(res.headers.get("content-length")) || null;
   let receivedBytes = 0;
   const nodeStream = Readable.fromWeb(

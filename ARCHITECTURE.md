@@ -21,7 +21,7 @@ in the [README](./README.md), how its figures are made in
 
 ```
 Window (sandboxed, no Node)
-  pages: Map, Occupancy, Lots vs. share price, Settings
+  pages: Link, Stores, Settings
         │  window.api, typed (src/preload)
         ▼
 Main process
@@ -53,12 +53,18 @@ Consequences worth knowing:
 
 1. `reference/` reads the bundled lists: 68,932 stores, 38 firms, fiscal
    quarters, times of the earnings reports.
-2. `lots/` proposes a lot outline from OpenStreetMap. No outline, no count.
+2. `lots/` proposes a lot outline from OpenStreetMap: from an Overpass server
+   or, if none answers within ten seconds, from the vector tiles of the
+   OpenStreetMap Foundation. Where no parking area is mapped, it estimates an
+   area around the building, which shows vehicles but enters no figure.
 3. `image-series/` finds every archived image of the lot, has `imagery/`
    capture and count it, and stores the boxes per image. Counts at another
    threshold or in another outline are derived from the stored boxes.
-4. `jobs/` does this for many stores in the background; it can be stopped and
-   resumed, and survives a reload of the window.
+4. `jobs/` does steps 2 and 3 for many stores in the background, after
+   fetching the detection model if it is missing. A store that fails does not
+   stop it, and neither does a silent map: such stores are counted in an
+   estimated area and caught up by the next job. It can be stopped and started again, which passes over finished
+   stores, and it survives a reload of the window.
 5. `prices/` imports price files or asks the provider.
 6. `analysis/` puts it together with `shared/analysis/`.
 7. `export/` writes tables and pictures with sources and limits.

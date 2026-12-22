@@ -1,16 +1,9 @@
 import { useTranslation } from "react-i18next";
-import type {
-  ChainQuarter,
-  Estimate,
-  EstimateLimit,
-  Provenance,
-  ReturnWindow,
-} from "@shared/types";
+import type { Estimate, EstimateLimit, Provenance } from "@shared/types";
 import { InfoButton } from "@renderer/components/common/InfoButton";
 import { Badge } from "@renderer/components/ui/badge";
-import { Button } from "@renderer/components/ui/button";
 import { num, signed } from "@renderer/lib/format";
-import { latestLines, verdictText } from "@renderer/lib/analysisText";
+import { verdictText, type UnusedCounts } from "@renderer/lib/analysisText";
 
 /** The coefficient, never without its interval and the number of quarters. */
 function Figures({
@@ -67,91 +60,61 @@ function Figures({
 }
 
 /**
- * The answer first, in words; the figures it rests on under it. The verdict
- * comes from the main process and depends on the interval and the minimum
- * numbers alone. The first line says what this view is not, and stays.
+ * The answer in words, the figures it rests on under it. The verdict comes
+ * from the main process and depends on the interval and the minimum numbers
+ * alone. The last line says what this view is not, and stays.
  */
 export function VerdictPanel({
   estimate,
   scope,
-  window,
   provenance,
   known,
-  latest,
-  latestIsNewest = true,
-  onOpenLatest,
   limit,
   ticker = "",
-  next,
+  unused,
+  children,
 }: Readonly<{
   estimate: Estimate;
   scope: "chain" | "pooled";
-  window: ReturnWindow;
   provenance: Provenance;
   /** Quarters of the result whose figures were known before the report. */
   known: number;
-  /** The newest quarter with a change in fill (one chain only). */
-  latest?: ChainQuarter | null;
-  /** False: quarters after it have too few comparisons. */
-  latestIsNewest?: boolean;
-  onOpenLatest?: () => void;
   /** What the chain needs first. */
   limit?: EstimateLimit;
   ticker?: string;
-  /** The buttons that lead on, under the verdict. */
-  next?: React.ReactNode;
+  /** There are counts, but none that may be used, and mostly why. */
+  unused?: UnusedCounts;
+  /** What is left out of the result, and the way to change that. */
+  children?: React.ReactNode;
 }>): React.JSX.Element {
   const { t } = useTranslation();
   const { knowledge } = provenance;
-  const [move, basis] = latest
-    ? latestLines(t, latest, window, { newest: latestIsNewest, scope })
-    : [];
   return (
     <section
       aria-label={t("verdict.title")}
-      className="overflow-hidden rounded-lg border bg-card"
+      className="overflow-hidden rounded-lg border border-primary/40 bg-card"
     >
-      <div className="flex items-center gap-3 border-b border-warning/40 bg-warning/10 px-4 py-1 text-xs">
-        <p role="note" data-testid="exploratory" className="min-w-0 flex-1">
-          <span className="font-semibold">{t("exploratory.title")}</span>{" "}
-          {t(
-            provenance.specification.frozen
-              ? "exploratory.frozen"
-              : "exploratory.notFrozen",
-          )}{" "}
-          {t("exploratory.backwards")}
-        </p>
-        {knowledge === "hindsight" && (
-          <Badge variant="warning" data-testid="hindsight-badge">
-            {t("controls.hindsightBadge")}
-          </Badge>
-        )}
-      </div>
-      <div className="space-y-1.5 px-4 py-2.5">
-        <p
-          className="text-base leading-snug font-semibold"
-          data-testid="verdict"
-        >
+      <div className="space-y-1.5 px-4 py-3">
+        <div className="flex items-center gap-2">
+          <h3 className="text-xs font-medium text-primary">
+            {t("verdict.title")}
+          </h3>
+          {knowledge === "hindsight" && estimate.r != null && (
+            <Badge variant="warning" data-testid="hindsight-badge">
+              {t("controls.hindsightBadge")}
+            </Badge>
+          )}
+        </div>
+        <p className="text-lg leading-snug font-semibold" data-testid="verdict">
           {verdictText(t, estimate, {
             scope,
             knowledge: knowledge ?? "hindsight",
             known,
             limit,
             ticker,
+            unused,
           })}
         </p>
-        {next}
-        {move && (
-          <p className="text-sm leading-snug" data-testid="latest">
-            {move}
-            <span className="block text-muted-foreground">
-              {basis}{" "}
-              <Button variant="link" size="inline" onClick={onOpenLatest}>
-                {t("latest.open")}
-              </Button>
-            </span>
-          </p>
-        )}
         {scope === "pooled" && (
           <p className="text-sm leading-snug">
             {t("verdict.withinQuarter")} {t("verdict.byChance")}
@@ -178,7 +141,21 @@ export function VerdictPanel({
             </p>
           </div>
         )}
+        {children}
       </div>
+      <p
+        role="note"
+        data-testid="exploratory"
+        className="border-t bg-muted/40 px-4 py-1 text-xs text-muted-foreground"
+      >
+        <span className="font-semibold">{t("exploratory.title")}</span>{" "}
+        {t(
+          provenance.specification.frozen
+            ? "exploratory.frozen"
+            : "exploratory.notFrozen",
+        )}{" "}
+        {t("exploratory.backwards")}
+      </p>
     </section>
   );
 }

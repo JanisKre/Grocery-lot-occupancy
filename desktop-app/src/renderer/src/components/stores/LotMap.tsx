@@ -3,7 +3,9 @@ import "@renderer/styles/map.css";
 import L from "leaflet";
 import "@geoman-io/leaflet-geoman-free";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { lotEstimated } from "@shared/analysis/admissibility";
 import type { LotCandidate } from "@shared/ipc-schema/lots";
 import { keptAtIndex, sweepIndex } from "@shared/threshold-sweep";
 import type { SceneBoxes } from "@shared/image-series";
@@ -89,11 +91,27 @@ function DrawTool({
   return null;
 }
 
+/** Pixels a corner moves with an arrow key, and with Shift held. */
+const STEP_PX = 2;
+const LONG_STEP_PX = 20;
+const ARROWS: Record<string, [x: number, y: number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
+/** Every corner of a polygon in the order it is drawn, holes last. */
+function cornersOf(polygon: L.Polygon): L.LatLng[] {
+  return (polygon.getLatLngs() as unknown[]).flat(3) as L.LatLng[];
+}
+
 /**
  * The outline with a handle at every corner. Handles are focusable markers
- * without a name of their own, so each gets one for screen readers.
+ * without a name or keys of their own: each gets a name for screen readers,
+ * the arrow keys move it, Delete removes it and Enter adds one in between.
  */
-function EditableOutline({
+export function EditableOutline({
   geometry,
   onChange,
 }: Readonly<{
@@ -109,27 +127,105 @@ function EditableOutline({
     if (next) onChange(next);
   });
   useEffect(() => {
-    const label = (layer: L.Layer): void => {
-      const element = layer instanceof L.Marker && layer.getElement();
-      if (!element) return;
-      const middle = element.classList.contains("marker-icon-middle");
-      element.setAttribute(
-        "aria-label",
-        t(middle ? "lot.addCorner" : "lot.corner"),
-      );
-    };
-    const onAdd = (event: L.LayerEvent): void =>
-      queueMicrotask(() => label(event.layer));
-    map.on("layeradd", onAdd);
     const polygon = L.polygon(toLatLngs(initial), {
       color: LOT_COLOR,
       weight: 2,
       fillOpacity: 0.12,
     }).addTo(map);
-    polygon.on("pm:edit", () => changed(polygon));
-    polygon.pm.enable({ allowSelfIntersection: false });
-    map.eachLayer(label);
+    const handles = (): L.Marker[] => {
+      const found: L.Marker[] = [];
+      map.eachLayer((layer) => {
+        if (
+          layer instanceof L.Marker &&
+          layer.getElement()?.classList.contains("marker-icon")
+        )
+          found.push(layer);
+      });
+      return found;
+    };
+    const isMiddle = (handle: L.Marker): boolean =>
+      handle.getElement()!.classList.contains("marker-icon-middle");
+    const numberOf = (handle: L.Marker): number =>
+      cornersOf(polygon).findIndex((c) => c.equals(handle.getLatLng(), 0)) + 1;
+    const label = (): void => {
+      for (const handle of handles())
+        handle
+          .getElement()!
+          .setAttribute(
+            "aria-label",
+            isMiddle(handle)
+              ? t("lot.addCorner")
+              : t("lot.corner", { n: numberOf(handle) }),
+          );
+    };
+    // Handles come one by one, with a new corner or after a reset.
+    let due = false;
+    const onAdd = (): void => {
+      if (due) return;
+      due = true;
+      queueMicrotask(() => {
+        due = false;
+        label();
+      });
+    };
+    const focusCorner = (n: number): void =>
+      handles()
+        .find((h) => !isMiddle(h) && numberOf(h) === n)
+        ?.getElement()
+        ?.focus();
+
+    const onKey = (event: KeyboardEvent): void => {
+      const handle = handles().find((h) => h.getElement() === event.target);
+      if (!handle) return;
+      if (isMiddle(handle)) {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        event.stopPropagation();
+        const at = handle.getLatLng();
+        handle.fire("click");
+        label();
+        focusCorner(cornersOf(polygon).findIndex((c) => c.equals(at, 0)) + 1);
+        return;
+      }
+      const arrow = ARROWS[event.key];
+      const remove = event.key === "Delete" || event.key === "Backspace";
+      if (!arrow && !remove) return;
+      // Neither the map nor the images move along.
+      event.preventDefault();
+      event.stopPropagation();
+      const n = numberOf(handle);
+      // The events of a drag and of a right click: Geoman then moves or
+      // removes the corner, refuses a crossing outline and reports the edit.
+      if (arrow) {
+        const step = event.shiftKey ? LONG_STEP_PX : STEP_PX;
+        const at = map
+          .project(handle.getLatLng())
+          .add([arrow[0] * step, arrow[1] * step]);
+        handle.fire("dragstart");
+        handle.setLatLng(map.unproject(at));
+        handle.fire("dragend");
+      } else handle.fire("contextmenu");
+      label();
+      // A removed corner, or a refused move, takes its handle along.
+      if (!handle.getElement()?.isConnected)
+        focusCorner(Math.min(n, cornersOf(polygon).length));
+    };
+
+    map.on("layeradd", onAdd);
+    polygon.on("pm:edit", () => {
+      changed(polygon);
+      label();
+    });
+    polygon.pm.enable({
+      allowSelfIntersection: false,
+      // Else a triangle less one corner is gone from the map for good.
+      removeLayerBelowMinVertexCount: false,
+    });
+    label();
+    const container = map.getContainer();
+    container.addEventListener("keydown", onKey, true);
     return () => {
+      container.removeEventListener("keydown", onKey, true);
       map.off("layeradd", onAdd);
       polygon.pm.disable();
       polygon.remove();
@@ -166,6 +262,7 @@ export function LotMap({
   onOutline?: (geometry: BoundaryGeometry) => void;
 }>): React.JSX.Element {
   const { t } = useTranslation();
+  const [loading, setLoading] = useState(false);
   // The view stays while images change; it is set by the place alone.
   const [home] = useState((): Bounds =>
     outline
@@ -203,7 +300,7 @@ export function LotMap({
       >
         <GeomanLanguage />
         <MapResizer />
-        <BaseTiles layer={layer} />
+        <BaseTiles layer={layer} onBusy={setLoading} />
         <FitBounds bounds={candidateBounds ?? home} maxZoom={20} />
         <ZoomControl />
         {outline && tool !== "edit" && tool !== "pick" && (
@@ -213,6 +310,11 @@ export function LotMap({
             pathOptions={{
               color: LOT_COLOR,
               weight: 2,
+              // An area nobody has confirmed does not look like a known lot.
+              dashArray:
+                lotEstimated(store) && outline === store.lot?.polygon
+                  ? "8 6"
+                  : undefined,
               fillOpacity: tool === "draw" ? 0.05 : 0.08,
             }}
           />
@@ -269,9 +371,14 @@ export function LotMap({
           ),
         )}
       </MapContainer>
-      {!layer && (
-        <p className="absolute top-3 right-3 z-[1000] rounded-md border bg-card px-2 py-1 text-xs shadow">
-          {t("lot.noImage")}
+      {/* Until then the map is grey or still shows the image before. */}
+      {loading && layer && (
+        <p
+          role="status"
+          className="absolute top-3 left-1/2 z-[1000] flex -translate-x-1/2 items-center gap-1.5 rounded-md border bg-card px-2.5 py-1.5 text-xs shadow"
+        >
+          <Loader2 className="size-3.5 animate-spin" aria-hidden />
+          {t("map.imageLoading")}
         </p>
       )}
     </section>

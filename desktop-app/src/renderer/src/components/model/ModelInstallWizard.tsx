@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { errorCode } from "@shared/errors";
 import type { ModelDownloadChunk } from "@shared/ipc-schema";
 import { Button } from "@renderer/components/ui/button";
 import {
@@ -25,7 +26,7 @@ const megabytes = (bytes: number): string => `${num(bytes / 1024 ** 2)} MB`;
 export function ModelInstallWizard(): React.JSX.Element {
   const { t } = useTranslation();
   const setView = useViewStore((s) => s.set);
-  const { model, checkModel, update } = useSettingsStore();
+  const { model, checkModel } = useSettingsStore();
   const [started, setPhase] = useState<Phase>("idle");
   const [progress, setProgress] = useState<Extract<
     ModelDownloadChunk,
@@ -51,7 +52,12 @@ export function ModelInstallWizard(): React.JSX.Element {
       }
       stop.current = null;
       setPhase(chunk.type);
-      if (chunk.type === "error") setError(errorReason(chunk.message));
+      if (chunk.type === "error")
+        setError(
+          errorCode(chunk.message)
+            ? errorReason(chunk.message)
+            : t("model.downloadFailed", { error: errorReason(chunk.message) }),
+        );
       if (chunk.type === "done") void checkModel();
     });
   }
@@ -98,11 +104,7 @@ export function ModelInstallWizard(): React.JSX.Element {
             </>
           )}
           {phase === "done" && <p>{t("model.done")}</p>}
-          {phase === "error" && (
-            <p className="text-destructive">
-              {t("model.downloadFailed", { error })}
-            </p>
-          )}
+          {phase === "error" && <p className="text-destructive">{error}</p>}
           {phase === "unavailable" && <p>{t("model.unavailable")}</p>}
           {model && phase !== "downloading" && (
             <p className="text-xs text-muted-foreground">
@@ -117,18 +119,6 @@ export function ModelInstallWizard(): React.JSX.Element {
           </p>
         </div>
         <DialogFooter>
-          {!model?.available && phase === "idle" && (
-            <Button
-              variant="ghost"
-              className="sm:mr-auto"
-              onClick={() => {
-                void update({ modelPromptDismissed: true });
-                close();
-              }}
-            >
-              {t("model.dismiss")}
-            </Button>
-          )}
           {phase === "downloading" ? (
             <>
               <Button variant="outline" onClick={cancel}>
@@ -142,7 +132,7 @@ export function ModelInstallWizard(): React.JSX.Element {
           ) : !model?.available && phase !== "unavailable" ? (
             <Button onClick={download}>
               <Download />
-              {t("model.downloadNow")}
+              {t(phase === "error" ? "common.retry" : "model.downloadNow")}
             </Button>
           ) : (
             <Button onClick={close}>{t("common.close")}</Button>

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import type { Job } from "@shared/types";
 import { Button } from "@renderer/components/ui/button";
 import {
@@ -16,7 +17,8 @@ export function JobFailures({
   job,
 }: Readonly<{ job: Job }>): React.JSX.Element | null {
   const { t } = useTranslation();
-  const openStore = useViewStore((s) => s.openStore);
+  const navigate = useNavigate();
+  const showStore = useViewStore((s) => s.showStore);
   const active = useWatchlistStore((s) => s.active?.id);
   if (job.failures.length === 0) return null;
   const byReason = Map.groupBy(job.failures, (f) => errorReason(f.error));
@@ -45,12 +47,10 @@ export function JobFailures({
                       variant="link"
                       size="inline"
                       className="max-w-full text-xs"
-                      onClick={() =>
-                        openStore(
-                          storeId,
-                          job.kind === "outlines" ? "lot" : "time",
-                        )
-                      }
+                      onClick={() => {
+                        showStore(storeId);
+                        void navigate("/stores");
+                      }}
                     >
                       <span className="truncate">{name}</span>
                     </Button>

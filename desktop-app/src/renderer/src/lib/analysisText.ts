@@ -4,6 +4,7 @@ import type {
   ChainQuarter,
   Estimate,
   EstimateLimit,
+  ExclusionReason,
   FillMeasure,
   Knowledge,
   ReturnMeasure,
@@ -176,50 +177,19 @@ export function fillSentence(t: TFunction, quarter: ChainQuarter): string {
   });
 }
 
-/**
- * The newest quarter in two short lines: how much fuller the lots were and
- * what the share and the market did in the window it names; then what that
- * rests on. The differences and sentences are in the quarter's own dialog.
- */
-export function latestLines(
-  t: TFunction,
-  quarter: ChainQuarter,
-  window: ReturnWindow,
-  {
-    newest,
-    scope,
-  }: {
-    /** False: later quarters exist, without enough comparisons. */
-    newest: boolean;
-    scope: "chain" | "pooled";
-  },
-): [string, string] {
-  const change = quarter.change.value ?? 0;
-  const out = leftOutText(t, quarter, scope) != null ? "Out" : "";
-  const { own, value, marketAdjusted, reason } = quarter.return;
-  const share = t(`latest.share.${window}`);
-  const move =
-    own == null || value == null
-      ? t("latest.noMove", { share, reason: returnText(t, quarter.return) })
-      : t(marketAdjusted ? "latest.move" : "latest.moveAlone", {
-          share,
-          own: signedPercent(own),
-          market: signedPercent(own - value),
-        });
-  const { from, to } = quarter.pairImages;
-  const pairs = measureCount(t, quarter.change);
-  return [
-    `${t(`latest.${newest ? "newest" : "compared"}${out}`, {
-      date: isoDate(quarter.periodEnd),
-    })} ${[
-      t(`latest.fill.${direction(change)}`, { value: size(change) }),
-      // Without any prices the verdict or the button beside it says so.
-      ...(reason === "no-prices" ? [] : [move]),
-    ].join(", ")}.`,
-    from && to
-      ? t("latest.basis", { pairs, range: dayRange(from, to) })
-      : `${pairs}.`,
-  ];
+/** What a chain without a single usable image is said to lack. */
+const WITHOUT_USABLE: ReadonlySet<EstimateLimit> = new Set([
+  "no-outlines",
+  "not-counted",
+  "images-left-out",
+]);
+
+/** Counts of a chain of which no image may be used. */
+export interface UnusedCounts {
+  vehicles: number;
+  images: number;
+  /** What keeps most of them out; null: not known. */
+  reason: ExclusionReason | null;
 }
 
 /** The verdict in one plain sentence, or what stands in its way. */
@@ -232,6 +202,7 @@ export function verdictText(
     known,
     limit,
     ticker = "",
+    unused,
   }: {
     scope: "chain" | "pooled";
     knowledge: Knowledge;
@@ -240,6 +211,7 @@ export function verdictText(
     /** What is missing first; without it the quarters are too few. */
     limit?: EstimateLimit;
     ticker?: string;
+    unused?: UnusedCounts;
   },
 ): string {
   const values = {
@@ -251,6 +223,21 @@ export function verdictText(
   };
   if (estimate.reason === "window-not-tested")
     return t("analysis.verdict.notTested");
+  // "Nothing is analysed" would be wrong beside the cars that are counted.
+  if (unused && limit && WITHOUT_USABLE.has(limit))
+    return [
+      t("analysis.verdict.unused", {
+        count: unused.images,
+        formatted: num(unused.images),
+        cars: num(unused.vehicles),
+      }),
+      unused.reason &&
+        t("analysis.verdict.unusedWhy", {
+          reason: t(`exclusion.${unused.reason}`),
+        }),
+    ]
+      .filter(Boolean)
+      .join(" ");
   if (limit) return t(`analysis.verdict.limit.${limit}`, values);
   if (estimate.reason === "few-chains")
     return t("analysis.verdict.fewChains", values);

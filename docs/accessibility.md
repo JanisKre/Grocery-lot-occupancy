@@ -24,6 +24,9 @@ first.
   coloured by sign.
 - **Map:** every marker has the store, its fill and the date as its name, and
   the list next to the map offers the same selection and details.
+- **Outline of a lot:** every corner is a numbered button. The arrow keys move
+  it (with Shift farther), Delete removes it, and Enter on the point between
+  two corners adds one (`stores/LotMap`).
 - **Windows contrast themes** (forced colours): the open tab, the chosen
   toggle and the current page in the sidebar use the system highlight
   colour; map markers and legend swatches keep their colours, because the

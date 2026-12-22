@@ -22,6 +22,14 @@ export const TickerSchema = z
 
 /** "way/42692832": the object a location or an outline was read from. */
 export const OsmRefSchema = z.string().regex(/^(node|way|relation)\/\d{1,20}$/);
+/**
+ * A parking area. The vector tiles give no object ids: "tile/" is then
+ * followed by a number made from the area's position (vector-tiles.ts). It
+ * names nothing on openstreetmap.org.
+ */
+export const LotAreaRefSchema = z
+  .string()
+  .regex(/^(way|relation|tile)\/\d{1,20}$/);
 
 // --- Parking lot -------------------------------------------------------------
 
@@ -44,18 +52,46 @@ export const SharedLotSignSchema = z.enum([
 ]);
 export type SharedLotSign = z.infer<typeof SharedLotSignSchema>;
 
+/** Why an area was only estimated. */
+export const EstimateReasonSchema = z.enum([
+  /** No map server answered; the next analysis asks again. */
+  "no-map-answer",
+  /** The map answered and has no parking area for this store. */
+  "not-mapped",
+]);
+export type EstimateReason = z.infer<typeof EstimateReasonSchema>;
+
 /** The customer parking lot of a store. */
 export const LotOutlineSchema = z.object({
   polygon: BoundaryGeometrySchema,
   /** Area without holes, m². Capacity follows from it (`capacityOf`). */
   areaSqm: z.number().positive(),
-  source: z.enum(["osm", "manual", "synthetic"]),
-  /** Day the outline was read from OpenStreetMap or drawn. */
+  /**
+   * "estimated": no parking area is known, so it is the ground around the
+   * store's building (main process, lot-finder.ts). It shows how many
+   * vehicles stand there and enters no figure: no capacity, no fill rate.
+   * It cannot be confirmed as it stands (LOT_NOT_DRAWN): it holds streets
+   * and yards too. Drawing the lot, from this shape or anew, replaces it.
+   */
+  source: z.enum(["osm", "manual", "synthetic", "estimated"]),
+  /**
+   * "tiles": read from OpenStreetMap's vector tiles because no server for the
+   * full data answered. They say nothing about the type of a car park (one
+   * with several storeys looks like an open lot unless it is mapped as a
+   * building) or about opening dates. Absent: the full data, or drawn.
+   */
+  detail: z.literal("tiles").optional(),
+  /**
+   * With source "estimated". Absent in lists of an earlier version: not
+   * known, so the map is asked once more (`estimateReasonOf`).
+   */
+  estimateReason: EstimateReasonSchema.optional(),
+  /** Day the outline was read from OpenStreetMap, estimated or drawn. */
   date: IsoDaySchema,
   /** True until a person confirmed the outline on the map. */
   needsCheck: z.boolean(),
   /** The parking areas it was built from (source "osm"). */
-  osm: z.array(OsmRefSchema).max(200).optional(),
+  osm: z.array(LotAreaRefSchema).max(200).optional(),
   /**
    * Signs found with a proposal; absent: none. They stay when the outline is
    * confirmed: only `Store.ownLot` answers them, or an outline drawn by hand.
@@ -126,8 +162,8 @@ export const StoreSchema = StoreInputSchema.extend({
   /** Absent: no outline is known, so nothing is counted. */
   lot: LotOutlineSchema.optional(),
   /**
-   * OpenStreetMap was asked on this day and has no parking area to propose;
-   * the lot has to be drawn. Goes when an outline is set or the store moves.
+   * OpenStreetMap was asked on this day, has no parking area to propose, and
+   * the ground around the store is no room for one; the lot has to be drawn. Goes when an outline is set or the store moves.
    * Never set when no server answered.
    */
   lotLookup: z
@@ -174,7 +210,10 @@ export const StorePatchSchema = z
     ownLot: z.boolean().nullable(),
     /** A drawn or edited outline (counts as confirmed); null removes it. */
     lot: z.object({ polygon: BoundaryGeometrySchema }).nullable(),
-    /** The person looked at the outline on the map and agrees with it. */
+    /**
+     * The person looked at the outline on the map and agrees with it.
+     * Refused for an estimated one.
+     */
     lotConfirmed: z.literal(true),
     /** Replaces the list of earlier outlines. */
     boundaryPeriods: z

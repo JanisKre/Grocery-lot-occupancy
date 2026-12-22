@@ -1,11 +1,10 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { analyse } from "@shared/analysis/assemble";
-import type { ChainQuarter, Estimate, ReturnMeasure } from "@shared/types";
+import type { Estimate, ReturnMeasure } from "@shared/types";
 import i18n from "@renderer/i18n";
 import { EXAMPLE_QUERY, exampleInput } from "@renderer/test/exampleApi";
 import {
   fillSentence,
-  latestLines,
   leftOutText,
   measureCount,
   measureText,
@@ -65,7 +64,7 @@ describe("verdictText", () => {
       { verdict: "too-few", n: 0, needed: 12 },
       { limit: "no-prices", ticker: "EX7" },
     );
-    expect(missing).toBe("No verdict yet: prices for EX7 are missing.");
+    expect(missing).toBe("No answer yet: the share prices of EX7 are missing.");
   });
 
   it("gives no verdict for a window that is not tested", () => {
@@ -137,51 +136,6 @@ describe("measures and returns", () => {
     expect(sentence).toContain(
       `${n} stores compared, ${chain.latest!.pairImages.now} images`,
     );
-  });
-
-  it("puts the newest quarter in two lines and names the window", () => {
-    const quarter = {
-      ...chain.latest!,
-      leftOut: "no-pairs" as const,
-      inEstimate: false,
-      change: { ...chain.latest!.change, value: 1, n: 37 },
-      pairImages: {
-        now: 40,
-        yearEarlier: 40,
-        from: "2026-08-01",
-        to: "2026-10-25",
-      },
-      return: {
-        marketAdjusted: true,
-        reason: null,
-        own: -5,
-        value: -8.3,
-      } as ReturnMeasure,
-    };
-    const lines = (
-      change: Partial<ChainQuarter>,
-      window: "announcement" | "drift" = "announcement",
-      newest = true,
-    ): string[] =>
-      latestLines(t, { ...quarter, ...change }, window, {
-        newest,
-        scope: "chain",
-      });
-    expect(lines({})).toEqual([
-      "Newest quarter (to Oct 31, 2026, not in the result): lots 1.0 percentage points fuller, share around the report −5.0% (market +3.3%).",
-      expect.stringMatching(
-        /^37 stores compared, images from Aug 1.*Oct 25, 2026\.$/,
-      ),
-    ]);
-    expect(lines({ leftOut: null }, "drift", false)[0]).toMatch(
-      /^Newest quarter with enough comparisons \(to Oct 31, 2026\).*share after the report −5\.0%/,
-    );
-    const missing = (reason: ReturnMeasure["reason"]): string =>
-      lines({
-        return: { ...quarter.return, own: null, value: null, reason },
-      })[0];
-    expect(missing("held-out")).toMatch(/without a figure: Withheld/);
-    expect(missing("no-prices")).toMatch(/fuller\.$/);
   });
 
   it("says why a shown quarter is not part of the result", () => {

@@ -38,7 +38,12 @@ export function FitBounds({
 /** The tiles; a new source replaces the old one once it is drawn. */
 export function BaseTiles({
   layer,
-}: Readonly<{ layer: BaseLayer | null }>): React.JSX.Element | null {
+  onBusy,
+}: Readonly<{
+  layer: BaseLayer | null;
+  /** Tiles are on their way, or all of them are there. */
+  onBusy?: (busy: boolean) => void;
+}>): React.JSX.Element | null {
   if (!layer) return null;
   return (
     <TileLayer
@@ -49,6 +54,10 @@ export function BaseTiles({
       maxZoom={MAP_MAX_ZOOM}
       maxNativeZoom={layer.maxNativeZoom}
       ancestorFallback
+      eventHandlers={{
+        loading: () => onBusy?.(true),
+        load: () => onBusy?.(false),
+      }}
       {...TILE_TEMPLATE_OPTIONS}
     />
   );

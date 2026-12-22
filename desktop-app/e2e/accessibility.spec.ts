@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
-import { mainOf, openExample, openPage } from "./app";
+import { mainOf, openExample, openPage, openWatchlistFile } from "./app";
 import { seriousViolations } from "./axe";
+import { CHAIN, writeWatchlistFile } from "./measured";
+import { answerRequests, ARCHIVE, installDetector } from "./offline";
 import { expect, test } from "./test";
 
 /** Without animations, so that no check meets a half-faded dialog. */
@@ -29,7 +31,7 @@ for (const theme of ["light", "dark"] as const) {
     };
 
     await check("start");
-    await mainOf(page).getByRole("button", { name: "Add stores" }).click();
+    await mainOf(page).getByRole("button", { name: "Choose stores" }).click();
     await expect(
       page.getByRole("dialog").getByRole("checkbox"),
     ).not.toHaveCount(0);
@@ -37,39 +39,48 @@ for (const theme of ["light", "dark"] as const) {
     await page.keyboard.press("Escape");
 
     await openExample(page);
-    await expect(page.getByRole("status")).toContainText(["451 stores"]);
-    await check("map");
-    await openPage(page, "Occupancy");
-    await expect(mainOf(page).getByRole("slider").first()).toBeVisible();
-    await check("occupancy");
-    await mainOf(page)
-      .getByRole("button", { name: "Northfield Market 1", exact: true })
-      .or(mainOf(page).getByRole("table").getByRole("button").nth(9))
-      .first()
-      .click();
-    await expect(page.getByRole("dialog").getByRole("table")).toBeVisible();
-    await check("store");
-    for (const tab of ["Outline", "Details and sources"]) {
-      await page.getByRole("dialog").getByRole("tab", { name: tab }).click();
-      await check(`store, ${tab}`);
-    }
-    await page.keyboard.press("Escape");
-
-    await openPage(page, "Lots vs. price");
+    const main = mainOf(page);
     await expect(page.getByTestId("verdict")).toBeVisible();
     await check("one chain");
-    await mainOf(page).getByRole("table").getByRole("button").first().click();
+    await main.getByRole("button", { name: "How it is calculated" }).click();
+    await expect(
+      page.getByRole("combobox", { name: "Share move" }),
+    ).toBeVisible();
+    await check("how it is calculated");
+    await page.keyboard.press("Escape");
+    await main.getByRole("table").getByRole("button").first().click();
     await expect(page.getByRole("dialog").getByRole("table")).not.toHaveCount(
       0,
     );
     await check("quarter");
     await page.keyboard.press("Escape");
-    await mainOf(page).getByRole("tab", { name: "All chains" }).click();
-    await expect(mainOf(page).getByRole("table")).toBeVisible();
+    await main.getByRole("tab", { name: "All chains" }).click();
+    await expect(main.getByRole("table")).toBeVisible();
     await check("all chains");
     await page.getByRole("button", { name: "Export" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await check("export");
+    await page.keyboard.press("Escape");
+
+    await openPage(page, "Stores");
+    await expect(page.locator(".leaflet-container")).toBeVisible();
+    await check("map");
+    await main.getByRole("radio", { name: "Table" }).click();
+    await expect(main.getByRole("table")).toBeVisible();
+    await check("table");
+    await main
+      .getByRole("table")
+      .getByRole("button", { name: "Brightwater Outfitters 1", exact: true })
+      .click();
+    await expect(page.getByTestId("store-view")).toBeVisible();
+    await check("store");
+    await main.getByRole("button", { name: "Details" }).click();
+    await expect(page.getByRole("dialog").getByRole("table")).toBeVisible();
+    await check("store details");
+    for (const tab of ["Outline", "Details and sources"]) {
+      await page.getByRole("dialog").getByRole("tab", { name: tab }).click();
+      await check(`store details, ${tab}`);
+    }
     await page.keyboard.press("Escape");
 
     await openPage(page, "Settings");
@@ -79,6 +90,53 @@ for (const theme of ["light", "dark"] as const) {
       await section.click();
       await check(`settings, ${await section.innerText()}`);
     }
+    expect(found, found.join("\n")).toEqual([]);
+  });
+
+  test(`no serious WCAG violation while real stores are analysed, ${theme}`, async ({
+    launch,
+    folder,
+  }) => {
+    installDetector(folder);
+    const launched = await launch({ userData: folder });
+    const { app, page } = launched;
+    await setTheme(page, theme);
+    await answerRequests(app);
+    await openWatchlistFile(
+      launched,
+      writeWatchlistFile(folder, { count: 2, outlines: false }),
+    );
+    const found: string[] = [];
+    const check = async (what: string): Promise<void> => {
+      found.push(...(await seriousViolations(page, `${theme}, ${what}`)));
+    };
+    const main = mainOf(page);
+    await expect(page.getByTestId("question")).toContainText(CHAIN);
+    await check("nothing analysed");
+    await openPage(page, "Stores");
+    await page
+      .getByRole("complementary")
+      .getByRole("button", { name: /^Invented store 1/ })
+      .click();
+    const store = page.getByTestId("store-view");
+    await expect(store.getByRole("radio")).toHaveCount(ARCHIVE.length);
+    await check("dated images");
+    await store.getByRole("button", { name: "Analyse this store" }).click();
+    await expect(page.getByTestId("store-hint")).toContainText("assumed area");
+    await check("assumed area");
+    await store.getByRole("button", { name: "Draw the lot" }).click();
+    const details = page.getByRole("dialog", { name: /Invented store 1/ });
+    await expect(details.getByRole("button", { name: "Cancel" })).toBeVisible();
+    await check("drawing the lot");
+    // Escape first ends the drawing, then closes the dialog.
+    await details.getByRole("button", { name: "Cancel" }).click();
+    await page.keyboard.press("Escape");
+    await expect(details).toBeHidden();
+    await openPage(page, "Link");
+    await expect(
+      main.getByRole("list", { name: "How the answer comes about" }),
+    ).toContainText("0 of 30 stores");
+    await check("nothing to compare");
     expect(found, found.join("\n")).toEqual([]);
   });
 }
@@ -103,8 +161,6 @@ test("the way to a result works with the keyboard alone", async ({
   await tabTo(/^Open example$/);
   await press("Enter");
   await expect(page.getByTestId("example-bar")).toBeVisible();
-  await tabTo(/^Lots vs\. price$/);
-  await press("Enter");
   await expect(page.getByTestId("verdict")).toBeVisible();
 
   // The chart is a slider: arrows move through the quarters, Enter opens one.

@@ -14,16 +14,11 @@ import { useWatchlistStore } from "@renderer/store/watchlistStore";
 
 // Each page is its own chunk: Leaflet loads with the map, the charts with
 // the pages that draw them.
-const MapPage = lazy(async () => ({
-  default: (await import("@renderer/components/map/MapPage")).MapPage,
+const LinkPage = lazy(async () => ({
+  default: (await import("@renderer/components/link/LinkPage")).LinkPage,
 }));
-const OccupancyPage = lazy(async () => ({
-  default: (await import("@renderer/components/occupancy/OccupancyPage"))
-    .OccupancyPage,
-}));
-const SharePricePage = lazy(async () => ({
-  default: (await import("@renderer/components/prices/SharePricePage"))
-    .SharePricePage,
+const StoresPage = lazy(async () => ({
+  default: (await import("@renderer/components/stores/StoresPage")).StoresPage,
 }));
 const SettingsPage = lazy(async () => ({
   default: (await import("@renderer/components/settings/SettingsPage"))
@@ -82,23 +77,15 @@ export function App(): React.JSX.Element {
               index
               element={
                 <StorePage>
-                  <MapPage />
+                  <LinkPage />
                 </StorePage>
               }
             />
             <Route
-              path="occupancy"
+              path="stores"
               element={
                 <StorePage>
-                  <OccupancyPage />
-                </StorePage>
-              }
-            />
-            <Route
-              path="share-price"
-              element={
-                <StorePage>
-                  <SharePricePage />
+                  <StoresPage />
                 </StorePage>
               }
             />
@@ -109,6 +96,10 @@ export function App(): React.JSX.Element {
                   <SettingsPage />
                 </Suspense>
               }
+            />
+            <Route
+              path="occupancy"
+              element={<Navigate to="/stores" replace />}
             />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

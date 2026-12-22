@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { lotUnanswered } from "@shared/analysis/admissibility";
+import { lotEstimated, lotUnanswered } from "@shared/analysis/admissibility";
 import type { Store, StoreOccupancy } from "@shared/types";
 import { SelectField } from "@renderer/components/common/SelectField";
 import { Button } from "@renderer/components/ui/button";
@@ -16,6 +16,8 @@ import {
 } from "@renderer/components/ui/table";
 import { isoDate, MISSING, num, percent } from "@renderer/lib/format";
 import { needsLotCheck } from "@renderer/lib/lotCheck";
+import { startAnalysis } from "@renderer/lib/useAnalyse";
+import { useRunningJob } from "@renderer/store/jobStore";
 import { useViewStore } from "@renderer/store/viewStore";
 
 const PAGE = 50;
@@ -64,14 +66,21 @@ function sortValue(
 
 /** What a store still needs, or that it is fine. */
 function statusKey({ store, occupancy }: Row): string {
-  if (!store.lot) return "noOutline";
+  if (!store.lot && store.lotLookup) return "noOutline";
   if (store.ownLot === false) return "shared";
-  if (lotUnanswered(store)) return "unanswered";
   if (!occupancy || occupancy.images === 0) return "notCounted";
+  if (occupancy.awaitsMap) return "mapSilent";
+  if (lotEstimated(store)) return "estimated";
+  if (lotUnanswered(store)) return "unanswered";
   if (occupancy.leftOut === "no-quarters" && occupancy.fillImages > 0)
     return "noQuarters";
   if (occupancy.usable === 0) return "noneUsable";
   return "ok";
+}
+
+/** The map still owes an answer: asking it comes before checking the lot. */
+function asksMap(occupancy: StoreOccupancy | undefined): boolean {
+  return occupancy != null && occupancy.awaitsMap && occupancy.counted > 0;
 }
 
 /** Every store with its fill; missing values sort last. */
@@ -83,7 +92,8 @@ export function StoreTable({
   byStore: ReadonlyMap<string, StoreOccupancy>;
 }>): React.JSX.Element {
   const { t } = useTranslation();
-  const openStore = useViewStore((s) => s.openStore);
+  const { openStore, showStore } = useViewStore();
+  const running = useRunningJob("analyse") != null;
   const [query, setQuery] = useState("");
   const [chain, setChain] = useState(ALL);
   const [state, setState] = useState(ALL);
@@ -131,11 +141,8 @@ export function StoreTable({
   const current = Math.min(page, pages - 1);
 
   return (
-    <section className="rounded-lg border bg-card">
+    <section aria-label={t("nav.stores")} className="rounded-lg border bg-card">
       <div className="flex flex-wrap items-center gap-2 p-3">
-        <h2 className="mr-auto text-sm font-semibold">
-          {t("occupancy.stores")}
-        </h2>
         <div className="relative">
           <Search
             className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -212,7 +219,9 @@ export function StoreTable({
                 </TableHead>
               );
             })}
-            <TableHead className="text-xs">{t("table.status")}</TableHead>
+            <TableHead className="align-middle text-xs">
+              {t("table.status")}
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -225,7 +234,7 @@ export function StoreTable({
                     variant="link"
                     size="inline"
                     className="max-w-full"
-                    onClick={() => openStore(store.id)}
+                    onClick={() => showStore(store.id)}
                   >
                     <span className="truncate">{store.name}</span>
                   </Button>
@@ -249,16 +258,39 @@ export function StoreTable({
                 </TableCell>
                 <TableCell className="text-xs text-muted-foreground">
                   {t(`occupancy.status.${statusKey({ store, occupancy })}`)}
-                  {store.source !== "synthetic" && needsLotCheck(store) && (
+                  {asksMap(occupancy) && (
                     <Button
                       variant="link"
                       size="inline"
                       className="block text-xs"
-                      onClick={() => openStore(store.id, "lot")}
+                      disabled={running}
+                      onClick={() => startAnalysis([store.id])}
                     >
-                      {t("store.checkOutline")}
+                      {t("hint.askMap")}
                     </Button>
                   )}
+                  {!asksMap(occupancy) &&
+                    store.source !== "synthetic" &&
+                    needsLotCheck(store) && (
+                      <Button
+                        variant="link"
+                        size="inline"
+                        className="block text-xs"
+                        onClick={() =>
+                          openStore(
+                            store.id,
+                            "lot",
+                            lotEstimated(store) ? "draw" : undefined,
+                          )
+                        }
+                      >
+                        {t(
+                          lotEstimated(store)
+                            ? "lot.draw"
+                            : "store.checkOutline",
+                        )}
+                      </Button>
+                    )}
                   {(occupancy?.toConfirm ?? 0) > 0 && (
                     <Button
                       variant="link"
@@ -266,7 +298,7 @@ export function StoreTable({
                       className="block text-left text-xs whitespace-normal"
                       onClick={() => openStore(store.id, "time", "confirm")}
                     >
-                      {t("checklist.scan.absent", {
+                      {t("hint.absent", {
                         count: occupancy!.toConfirm,
                         formatted: num(occupancy!.toConfirm),
                       })}

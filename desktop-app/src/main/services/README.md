@@ -11,10 +11,10 @@ without side effects live in `src/shared/` (`analysis/`, `image-series.ts`).
 | `watchlists/`   | Watchlists and their stores, the synthetic example, the `.glo` file                                          |
 | `io/`           | Store import from CSV and Excel, save dialog, files the user exported                                        |
 | `search/`       | Address search (Photon) and geocoding (Nominatim)                                                            |
-| `lots/`         | Proposes a lot outline from OpenStreetMap parking areas (Overpass)                                           |
+| `lots/`         | Proposes a lot outline from OpenStreetMap parking areas (Overpass, else vector tiles)                        |
 | `imagery/`      | Tiles, capture dates, Esri Wayback versions, the user's own tile source, the detector and its download       |
 | `image-series/` | Counts a store's images, stores the vehicles found, derives the count on the lot, reviews ([docs][series])   |
-| `jobs/`         | Outlines and counts for many stores in the background, one job of a kind at a time                           |
+| `jobs/`         | Model, outline, images and counts for many stores in the background, one job at a time                       |
 | `prices/`       | Price files and EODHD; stores each series with source, date and hash                                         |
 | `analysis/`     | Collects the input for `shared/analysis/`, records pairings and held-out openings ([docs][method])           |
 | `export/`       | Tables (CSV, Excel) and pictures with sources and limits, without Esri counts unless asked                   |

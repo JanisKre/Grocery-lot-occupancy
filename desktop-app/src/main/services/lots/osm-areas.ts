@@ -9,12 +9,14 @@ import { cacheGet, cacheSet, TTL } from "../core/cache.service";
 import { untilAborted } from "../core/abort";
 import { ringCentroid, ringContains } from "./geometry";
 import { fetchOverpass } from "./overpass-client";
+import { tileSurroundings } from "./vector-tiles";
 
 /**
  * Parking areas, buildings and shops OpenStreetMap has around a store. One lookup
  * per store serves the lot outline, the roof mask and the buildings drawn on
  * the map, and is kept for a week: Overpass asks clients not to query
- * rapidly.
+ * rapidly. Where no Overpass server answers soon, the vector tiles of the
+ * OpenStreetMap Foundation do (vector-tiles.ts).
  */
 
 export type OsmTags = Record<string, string>;
@@ -33,6 +35,11 @@ export interface OsmSurroundings {
   shops: LonLat[];
   /** Shops with an opening date, as it is written on the map. */
   openings?: Array<{ osm: string; date: string }>;
+  /**
+   * "tiles": read from the vector tiles, without the type of a car park,
+   * opening dates and object ids. Absent: the full data.
+   */
+  detail?: "tiles";
   /** Day OpenStreetMap was asked. */
   retrievedOn: string;
 }
@@ -45,8 +52,13 @@ export const OSM_ATTRIBUTION = "© OpenStreetMap contributors (ODbL 1.0)";
 
 /** Everything with a part this near the store is fetched. */
 export const SURROUNDINGS_RADIUS_M = 600;
-/** Longest a store may wait for OpenStreetMap across all servers. */
-const BUDGET_MS = 90_000;
+/** Longest a store waits for the Overpass servers together, and for one. */
+const BUDGET_MS = 10_000;
+const ATTEMPT_MS = 5_000;
+/** Nobody asks Overpass again for so long after no server answered. */
+const OVERPASS_PAUSE_MS = 10 * 60_000;
+/** Kept shorter than a full answer: Overpass may know more tomorrow. */
+const TILES_TTL_MS = 24 * 60 * 60_000;
 
 interface GeometryPoint {
   lat: number;
@@ -199,19 +211,60 @@ interface Lookup {
 }
 const running = new Map<string, Lookup>();
 
-function lookUp(key: string, lat: number, lon: number): Lookup {
-  const controller = new AbortController();
-  const answer = (async () => {
+let overpassPausedUntil = 0;
+
+/** Test seam. */
+export function resetOverpassPause(): void {
+  overpassPausedUntil = 0;
+}
+
+/** Null: no Overpass server answered in time, or they are being left alone. */
+async function askOverpass(
+  lat: number,
+  lon: number,
+  signal: AbortSignal,
+): Promise<OsmSurroundings | null> {
+  if (Date.now() < overpassPausedUntil) return null;
+  try {
     const { elements } = await fetchOverpass<OverpassElement>(
       surroundingsQuery(lat, lon),
-      { budgetMs: BUDGET_MS, signal: controller.signal },
+      { budgetMs: BUDGET_MS, attemptMs: ATTEMPT_MS, signal },
     );
-    if (!Array.isArray(elements))
-      throw appError("OSM_UNAVAILABLE", "the answer holds no elements.");
-    const day = new Date().toISOString().slice(0, 10);
-    const found = parseSurroundings(elements, day);
-    cacheSet(key, found, TTL.osmVector);
-    return found;
+    return parseSurroundings(elements, new Date().toISOString().slice(0, 10));
+  } catch {
+    // The client has logged each server's failure.
+    signal.throwIfAborted();
+    overpassPausedUntil = Date.now() + OVERPASS_PAUSE_MS;
+    return null;
+  }
+}
+
+function lookUp(key: string, lat: number, lon: number): Lookup {
+  const controller = new AbortController();
+  const { signal } = controller;
+  const answer = (async () => {
+    const full = await askOverpass(lat, lon, signal);
+    if (full) {
+      cacheSet(key, full, TTL.osmVector);
+      return full;
+    }
+    try {
+      const found = await tileSurroundings(
+        lat,
+        lon,
+        SURROUNDINGS_RADIUS_M,
+        signal,
+      );
+      cacheSet(key, found, TILES_TTL_MS);
+      return found;
+    } catch (error) {
+      signal.throwIfAborted();
+      const why = error instanceof Error ? error.message : String(error);
+      throw appError(
+        "OSM_UNAVAILABLE",
+        `neither an Overpass server nor the vector tiles answered (${why}).`,
+      );
+    }
   })();
   const lookup = { answer, controller, callers: 0 };
   const forget = (): void => {
@@ -222,10 +275,18 @@ function lookUp(key: string, lat: number, lon: number): Lookup {
   return lookup;
 }
 
+const keyOf = (lat: number, lon: number): string =>
+  `osm-areas:v2:${lat.toFixed(5)},${lon.toFixed(5)}`;
+
+/** Whether the answer for a point is kept, so that no server is asked. */
+export function surroundingsKept(lat: number, lon: number): boolean {
+  return cacheGet<OsmSurroundings>(keyOf(lat, lon)) != null;
+}
+
 /**
- * What OpenStreetMap has around a point. Fails with OSM_UNAVAILABLE when no
- * server answers, which is not the same as nothing being mapped and is never
- * stored. `signal` ends this caller's wait; the request itself ends when
+ * What OpenStreetMap has around a point. Fails with OSM_UNAVAILABLE when
+ * neither Overpass nor the vector tiles answer, which is not the same as
+ * nothing being mapped and is never stored. `signal` ends this caller's wait; the request itself ends when
  * nobody waits for it any more. `fresh`: passes over the kept answer.
  */
 export async function osmSurroundings(
@@ -235,7 +296,7 @@ export async function osmSurroundings(
   fresh = false,
 ): Promise<OsmSurroundings> {
   signal?.throwIfAborted();
-  const key = `osm-areas:v2:${lat.toFixed(5)},${lon.toFixed(5)}`;
+  const key = keyOf(lat, lon);
   const cached = fresh ? null : cacheGet<OsmSurroundings>(key);
   if (cached) return cached;
   const lookup = running.get(key) ?? lookUp(key, lat, lon);

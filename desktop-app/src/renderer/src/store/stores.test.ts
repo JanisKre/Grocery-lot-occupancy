@@ -87,7 +87,7 @@ describe("jobStore", () => {
       active: watchlist("a", [store("s1"), store("s2")]),
     });
     const stop = useJobStore.getState().follow();
-    const job = { id: "j", kind: "outlines", watchlistId: "a" } as Job;
+    const job = { id: "j", kind: "analyse", watchlistId: "a" } as Job;
     for (const id of ["s1", "s2"])
       push({
         job: { ...job, state: "running" },

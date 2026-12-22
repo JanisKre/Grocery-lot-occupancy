@@ -3,7 +3,12 @@ import { geometryAreaSqm } from "@shared/boundary-geometry-utils";
 import { METRES_PER_DEGREE, metresPerDegreeLon } from "@shared/geo";
 import type { Polygon } from "@shared/types";
 import { contains, gapM, outlineProblem, ringCentroid } from "./geometry";
-import { findLots, proposedOutline } from "./lot-finder";
+import {
+  estimatedOutline,
+  estimatedWithoutMap,
+  findLots,
+  proposedOutline,
+} from "./lot-finder";
 import type { OsmArea, OsmSurroundings } from "./osm-areas";
 
 const LAT = 40;
@@ -57,7 +62,7 @@ describe("findLots", () => {
       ["way/10", false],
     ]);
     expect(found.candidates[0].distanceM).toBeCloseTo(38, 0);
-    const outline = proposedOutline(found, "2026-12-22")!;
+    const outline = proposedOutline(found, around([]))!;
     expect(outline).toMatchObject({
       source: "osm",
       needsCheck: true,
@@ -88,7 +93,7 @@ describe("findLots", () => {
       LON,
     );
     expect(found.candidates).toEqual([]);
-    expect(proposedOutline(found, "2026-12-22")).toBeNull();
+    expect(proposedOutline(found, around([]))).toBeNull();
   });
 
   it("proposes nothing without a building of the store", () => {
@@ -152,7 +157,7 @@ describe("a lot that may serve other shops too", () => {
     expect(
       found.candidates.filter((c) => c.suggested).map((c) => c.osm),
     ).toEqual(["way/12"]);
-    expect(proposedOutline(found, "2026-12-22")).toMatchObject({
+    expect(proposedOutline(found, around([]))).toMatchObject({
       osm: ["way/12"],
       mayBeShared: ["shops-in-building"],
     });
@@ -197,6 +202,75 @@ describe("a lot that may serve other shops too", () => {
       ["way/11", true, true],
       ["way/12", true, false],
     ]);
+  });
+});
+
+describe("estimatedOutline", () => {
+  const holds = (
+    outline: ReturnType<typeof estimatedOutline>,
+    x: number,
+    y: number,
+  ): boolean =>
+    contains(outline!.polygon, rect(x, y, x + 1, y + 1).coordinates[0][0]);
+
+  it("takes the ground around the building, less buildings", () => {
+    const kiosk = area(3, rect(60, 0, 70, 10), { building: "kiosk" });
+    const found = estimatedOutline(around([], [store, kiosk]), LAT, LON);
+    expect(found).toMatchObject({
+      source: "estimated",
+      needsCheck: true,
+      date: "2026-12-22",
+    });
+    expect(found).not.toHaveProperty("osm");
+    // 80 m around 80 x 60 m, less the building itself and the kiosk.
+    const circle = Math.PI * 80 ** 2;
+    const strips = 2 * 80 * (80 + 60);
+    const expected = circle + strips - 100;
+    expect(found!.areaSqm / expected).toBeGreaterThan(0.97);
+    expect(found!.areaSqm / expected).toBeLessThan(1.001);
+    expect(holds(found, 0, 100)).toBe(true);
+    expect(holds(found, 0, 0)).toBe(false);
+    expect(holds(found, 65, 5)).toBe(false);
+    expect(holds(found, 0, 112)).toBe(false);
+  });
+
+  it("stops half way to another large building, or at a common wall", () => {
+    const apart = area(2, rect(100, -30, 180, 30), { building: "retail" });
+    const wall = area(3, rect(-120, -30, -40, 30), { building: "retail" });
+    const found = estimatedOutline(around([], [store, apart, wall]), LAT, LON);
+    expect(holds(found, 65, 0)).toBe(true);
+    expect(holds(found, 75, 0)).toBe(false);
+    expect(holds(found, -38, 60)).toBe(true);
+    expect(holds(found, -45, 60)).toBe(false);
+    expect(found!.mayBeShared).toEqual(["other-buildings"]);
+  });
+
+  it("goes by the store's point where its building is not mapped", () => {
+    const found = estimatedOutline(around([], []), LAT, LON);
+    expect(found!.areaSqm / (Math.PI * 80 ** 2)).toBeCloseTo(1, 1);
+  });
+
+  it("says why, and is a circle while no map answers", () => {
+    const mapped = estimatedOutline(around([]), LAT, LON);
+    expect(mapped!.estimateReason).toBe("not-mapped");
+    const silent = estimatedWithoutMap(LAT, LON, "2026-12-22");
+    expect(silent).toMatchObject({
+      source: "estimated",
+      estimateReason: "no-map-answer",
+      needsCheck: true,
+    });
+    expect(holds(silent, 0, 0)).toBe(true);
+    expect(silent!.areaSqm / (Math.PI * 80 ** 2)).toBeCloseTo(1, 1);
+  });
+
+  it("reaches less far around a very large building, or gives up", () => {
+    const mall = area(4, rect(-150, -100, 150, 100), { building: "retail" });
+    const found = estimatedOutline(around([], [mall]), LAT, LON);
+    expect(found!.areaSqm).toBeLessThanOrEqual(75_000);
+    expect(holds(found, 0, 150)).toBe(true);
+    expect(holds(found, 0, 170)).toBe(false);
+    const city = area(5, rect(-900, -900, 900, 900), { building: "yes" });
+    expect(estimatedOutline(around([], [city]), LAT, LON)).toBeNull();
   });
 });
 

@@ -54,6 +54,7 @@ function Button({
   return (
     <Comp
       data-slot="button"
+      data-variant={variant ?? "default"}
       // Without it a button inside a form would submit the form.
       type={asChild ? undefined : "button"}
       className={cn(buttonVariants({ variant, size, className }))}

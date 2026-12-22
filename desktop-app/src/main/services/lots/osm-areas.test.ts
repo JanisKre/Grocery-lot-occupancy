@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   cache: new Map<string, unknown>(),
   fetchOverpass: vi.fn(),
+  tiles: vi.fn(),
 }));
 vi.mock("../core/cache.service", () => ({
   cacheGet: (key: string) => mocks.cache.get(key) ?? null,
@@ -10,11 +11,13 @@ vi.mock("../core/cache.service", () => ({
   TTL: { osmVector: 1 },
 }));
 vi.mock("./overpass-client", () => ({ fetchOverpass: mocks.fetchOverpass }));
+vi.mock("./vector-tiles", () => ({ tileSurroundings: mocks.tiles }));
 
 import {
   assembleRings,
   osmSurroundings,
   parseSurroundings,
+  resetOverpassPause,
   surroundingsQuery,
   type OverpassElement,
 } from "./osm-areas";
@@ -28,6 +31,8 @@ const square = points([0, 0], [4, 0], [4, 4], [0, 4], [0, 0]);
 beforeEach(() => {
   mocks.cache.clear();
   mocks.fetchOverpass.mockReset();
+  mocks.tiles.mockReset();
+  resetOverpassPause();
 });
 
 describe("parseSurroundings", () => {
@@ -142,8 +147,37 @@ describe("osmSurroundings", () => {
 
   it("does not store that no server answered", async () => {
     mocks.fetchOverpass.mockRejectedValue(new Error("OSM_UNAVAILABLE: x"));
-    await expect(osmSurroundings(40, -83)).rejects.toThrow(/^OSM_UNAVAILABLE/);
+    mocks.tiles.mockRejectedValue(new Error("HTTP 503"));
+    await expect(osmSurroundings(40, -83)).rejects.toThrow(
+      /^OSM_UNAVAILABLE: .*HTTP 503/,
+    );
     expect(mocks.cache.size).toBe(0);
+  });
+
+  it("reads the tiles where no Overpass server answers, and leaves those alone for a while", async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.fetchOverpass.mockRejectedValue(new Error("OSM_UNAVAILABLE: x"));
+      const nothing = { parking: [], buildings: [], shops: [] };
+      const found = {
+        ...nothing,
+        detail: "tiles" as const,
+        retrievedOn: "2026-12-22",
+      };
+      mocks.tiles.mockResolvedValue(found);
+      // Nothing mapped is an answer.
+      expect(await osmSurroundings(40, -83)).toEqual(found);
+      await osmSurroundings(41, -83);
+      expect(mocks.tiles).toHaveBeenCalledTimes(2);
+      expect(mocks.fetchOverpass).toHaveBeenCalledTimes(1);
+
+      vi.advanceTimersByTime(11 * 60_000);
+      mocks.fetchOverpass.mockResolvedValue({ elements: [] });
+      expect((await osmSurroundings(42, -83)).detail).toBeUndefined();
+      expect(mocks.tiles).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("ends one caller's wait, and the request with the last one", async () => {

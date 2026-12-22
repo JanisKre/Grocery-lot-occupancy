@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { geometryAreaSqm } from "@shared/boundary-geometry-utils";
 import {
   countedImage,
   lotAround,
@@ -145,6 +146,48 @@ describe("changing a store", () => {
     expect(proposeOutline(ref, outline)).toBeNull();
     const drawn = updateStore(ref, { lot: { polygon: lotAround(40, -83) } });
     expect(drawn.lot?.mayBeShared).toBeUndefined();
+  });
+
+  it("takes a changed shape for an estimated area, never the area as it stands", () => {
+    const ref = setUp();
+    const estimated = {
+      polygon: lotAround(40, -83),
+      areaSqm: 9_400,
+      source: "estimated" as const,
+      detail: "tiles" as const,
+      date: "2020-01-01",
+      needsCheck: true,
+      mayBeShared: ["other-buildings" as const],
+    };
+    const mapped = { ...estimated, source: "osm" as const };
+    proposeOutline(ref, estimated);
+    // Anything mapped is better, and is not given up for an estimate.
+    expect(proposeOutline(ref, mapped)?.lot).toEqual(mapped);
+    const { detail: _, ...full } = estimated;
+    expect(proposeOutline(ref, full)).toBeNull();
+
+    updateStore(ref, { lot: null });
+    // Its area is computed, as the job does.
+    const { polygon } = estimated;
+    const areaSqm = geometryAreaSqm(polygon);
+    proposeOutline(ref, { ...estimated, areaSqm });
+    const [ring] = polygon.coordinates;
+    const turned = [...ring.slice(1), ring[1]];
+    for (const patch of [
+      { lotConfirmed: true as const },
+      { lot: { polygon } },
+      { lot: { polygon: { ...polygon, coordinates: [turned] } } },
+      { boundaryPeriods: [{ polygon, until: "2020-01-01" }] },
+    ])
+      expect(() => updateStore(ref, patch)).toThrow(/^LOT_NOT_DRAWN/);
+    expect(updateStore(ref, { notes: "x" }).lot?.source).toBe("estimated");
+
+    const smaller = lotAround(40, -83, 0.0003);
+    const { lot } = updateStore(ref, { lot: { polygon: smaller } });
+    expect(lot).toMatchObject({ source: "manual", needsCheck: false });
+    expect(lot).not.toHaveProperty("mayBeShared");
+    expect(lot).not.toHaveProperty("detail");
+    expect(proposeOutline(ref, mapped)).toBeNull();
   });
 
   it("drops the images and an unconfirmed outline when the store moves", () => {

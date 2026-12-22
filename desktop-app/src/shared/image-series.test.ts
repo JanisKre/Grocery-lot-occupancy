@@ -173,7 +173,11 @@ describe("sceneCountAt", () => {
 });
 
 describe("outlineFor", () => {
-  const current = { polygon: square(0), areaSqm: 300 };
+  const current = {
+    polygon: square(0),
+    areaSqm: 300,
+    source: "osm" as const,
+  };
   const periods: BoundaryPeriod[] = [
     {
       until: "2020-01-01",
@@ -188,6 +192,14 @@ describe("outlineFor", () => {
       createdAt: "2026-12-01T00:00:00Z",
     },
   ];
+
+  it("states no area for an estimated one", () => {
+    const estimated = { ...current, source: "estimated" as const };
+    expect(outlineFor("2024-01-01", estimated)).toEqual({
+      polygon: square(0),
+      outline: { kind: "estimated" },
+    });
+  });
 
   it("uses the earliest period that ends after the capture", () => {
     expect(outlineFor("2014-06-01", current, periods)).toEqual({

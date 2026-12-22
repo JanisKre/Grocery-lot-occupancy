@@ -170,7 +170,9 @@ detector and threshold) go into a measurement protocol,
   `desktop-app/src/main/services/image-series/derive.ts`).
 - **Capacity** *K*: outline area ÷ 30 m² (a stall with its share of the
   aisle is 28–32 m²). **[K]** One outline per store and period
-  (`boundaryPeriods`).
+  (`boundaryPeriods`). Areas the app only estimates because no parking area
+  is mapped are not part of any measure; the store enters only once a person
+  has drawn its lot.
 - **Fill rate** *f = c / K*.
 - An image is included if its resolution lies inside the range the
   detector was validated for (0.35 m or finer for the current model), its

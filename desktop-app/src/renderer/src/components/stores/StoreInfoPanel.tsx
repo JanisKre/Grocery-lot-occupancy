@@ -132,6 +132,21 @@ export function StoreInfoPanel({
               <dd>{openingDate(store.openedOn)}</dd>
             </>
           )}
+          {store.lot && (
+            <>
+              <dt className="text-muted-foreground">{t("lot.title")}</dt>
+              <dd>
+                {t(`lot.sourceOf.${store.lot.source}`)}
+                {", "}
+                {isoDate(store.lot.date)}
+                {store.lot.detail === "tiles" && (
+                  <span className="block text-muted-foreground">
+                    {t("lot.fromTiles")}
+                  </span>
+                )}
+              </dd>
+            </>
+          )}
           <dt className="text-muted-foreground">{t("store.added")}</dt>
           <dd>{isoDate(store.addedAt)}</dd>
         </dl>

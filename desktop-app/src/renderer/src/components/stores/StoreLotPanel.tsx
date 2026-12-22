@@ -11,7 +11,10 @@ import {
   Trash2,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { lotUnanswered } from "@shared/analysis/admissibility";
+import {
+  estimateReasonOf,
+  lotUnanswered,
+} from "@shared/analysis/admissibility";
 import { capacityOf, SQM_PER_SPACE } from "@shared/analysis/fill";
 import { geometryAreaSqm } from "@shared/boundary-geometry-utils";
 import type { LotCandidates } from "@shared/ipc-schema/lots";
@@ -40,8 +43,10 @@ import {
   RadioGroup,
   RadioGroupItem,
 } from "@renderer/components/ui/radio-group";
-import { isoDate, num } from "@renderer/lib/format";
+import { isoDate, MISSING, num } from "@renderer/lib/format";
 import { needsLotCheck } from "@renderer/lib/lotCheck";
+import { startAnalysis } from "@renderer/lib/useAnalyse";
+import { useRunningJob } from "@renderer/store/jobStore";
 import { notify } from "@renderer/lib/notify";
 import { cn } from "@renderer/lib/utils";
 import type { LotTool } from "./LotMap";
@@ -74,10 +79,13 @@ function today(): string {
 function Editor({
   draft,
   setDraft,
+  assumed,
   onSave,
 }: Readonly<{
   draft: LotDraft;
   setDraft: (draft: LotDraft) => void;
+  /** The estimated area, which is no lot as it stands; else undefined. */
+  assumed: BoundaryGeometry | undefined;
   onSave: (polygon: BoundaryGeometry) => Promise<void>;
 }>): React.JSX.Element {
   const { t } = useTranslation();
@@ -98,6 +106,8 @@ function Editor({
       (c) => c.suggested === draft.picked.has(c.osm),
     );
   const area = polygon ? geometryAreaSqm(polygon) : null;
+  const unchanged =
+    assumed != null && JSON.stringify(polygon) === JSON.stringify(assumed);
   return (
     <Alert icon={PencilLine}>
       <AlertTitle>{t(`lot.tool.${draft.tool}.title`)}</AlertTitle>
@@ -112,7 +122,8 @@ function Editor({
             <SharedSigns signs={signs} />
           </div>
         )}
-        {area != null && (
+        {unchanged && <p className="mt-1">{t("lot.changeFirst")}</p>}
+        {area != null && !unchanged && (
           <p className="tabular mt-1 font-medium" role="status">
             {t("lot.areaAndSpaces", {
               area: num(area),
@@ -124,7 +135,7 @@ function Editor({
       <AlertActions>
         <Button
           size="xs"
-          disabled={!polygon || busy}
+          disabled={!polygon || unchanged || busy}
           onClick={() => {
             setBusy(true);
             void onSave(polygon!).finally(() => setBusy(false));
@@ -353,6 +364,10 @@ export function StoreLotPanel({
   const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const { lot } = store;
+  const estimate = estimateReasonOf(store);
+  const estimated = estimate != null;
+  const silent = estimate === "no-map-answer";
+  const running = useRunningJob() != null;
 
   async function pick(): Promise<void> {
     setLoading(true);
@@ -373,9 +388,31 @@ export function StoreLotPanel({
     }
   }
 
+  const drawButton = (
+    <Button
+      size="sm"
+      variant={estimated && !silent ? "default" : "outline"}
+      onClick={() => setDraft({ ...NO_DRAFT, tool: "draw" })}
+    >
+      <SquareDashedMousePointer />
+      {t("lot.draw")}
+    </Button>
+  );
+
+  const askButton = (
+    <Button
+      size="sm"
+      variant={silent ? "default" : "outline"}
+      disabled={running}
+      onClick={() => startAnalysis([store.id])}
+    >
+      {t("hint.askMap")}
+    </Button>
+  );
+
   return (
     <div className="space-y-4">
-      {draft.tool === "view" && lot && (
+      {draft.tool === "view" && lot && !estimated && (
         <OwnLot
           store={store}
           save={save}
@@ -406,7 +443,11 @@ export function StoreLotPanel({
                   </InfoButton>
                 </dt>
                 <dd>
-                  {t("store.spaces", { value: num(capacityOf(lot.areaSqm)) })}
+                  {estimated
+                    ? MISSING
+                    : t("store.spaces", {
+                        value: num(capacityOf(lot.areaSqm)),
+                      })}
                 </dd>
               </div>
               <div>
@@ -426,7 +467,13 @@ export function StoreLotPanel({
             <>
               {lot?.needsCheck && store.ownLot !== false && (
                 <p className="text-xs text-muted-foreground">
-                  {t("lot.checkText")}
+                  {t(
+                    silent
+                      ? "lot.silentText"
+                      : estimated
+                        ? "lot.estimatedText"
+                        : "lot.checkText",
+                  )}
                 </p>
               )}
               {lot && !lot.needsCheck && lotUnanswered(store) && (
@@ -435,7 +482,7 @@ export function StoreLotPanel({
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
-                {lot?.needsCheck && store.ownLot !== false && (
+                {lot?.needsCheck && !estimated && store.ownLot !== false && (
                   <Button
                     size="sm"
                     variant={store.ownLot == null ? "outline" : "default"}
@@ -445,19 +492,33 @@ export function StoreLotPanel({
                     {t("lot.confirm")}
                   </Button>
                 )}
-                <Button
-                  size="sm"
-                  variant={lot ? "outline" : "default"}
-                  disabled={loading}
-                  onClick={() => void pick()}
-                >
-                  {loading ? (
-                    <Loader2 className="animate-spin" />
+                {estimated ? (
+                  silent ? (
+                    <>
+                      {askButton}
+                      {drawButton}
+                    </>
                   ) : (
-                    <Download />
-                  )}
-                  {t("lot.fromOsm")}
-                </Button>
+                    <>
+                      {drawButton}
+                      {askButton}
+                    </>
+                  )
+                ) : (
+                  <Button
+                    size="sm"
+                    variant={lot ? "outline" : "default"}
+                    disabled={loading}
+                    onClick={() => void pick()}
+                  >
+                    {loading ? (
+                      <Loader2 className="animate-spin" />
+                    ) : (
+                      <Download />
+                    )}
+                    {t("lot.fromOsm")}
+                  </Button>
+                )}
                 {lot && (
                   <Button
                     size="sm"
@@ -471,17 +532,10 @@ export function StoreLotPanel({
                     }
                   >
                     <Spline />
-                    {t("lot.edit")}
+                    {t(estimated ? "lot.fromAssumed" : "lot.edit")}
                   </Button>
                 )}
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setDraft({ ...NO_DRAFT, tool: "draw" })}
-                >
-                  <SquareDashedMousePointer />
-                  {t("lot.draw")}
-                </Button>
+                {!estimated && drawButton}
               </div>
             </>
           )}
@@ -490,6 +544,7 @@ export function StoreLotPanel({
         <Editor
           draft={draft}
           setDraft={setDraft}
+          assumed={estimated ? lot?.polygon : undefined}
           onSave={async (polygon) => {
             const own = draft.ownPart ? { ownLot: true } : {};
             if (await save({ lot: { polygon }, ...own })) setDraft(NO_DRAFT);
@@ -506,7 +561,8 @@ export function StoreLotPanel({
           <ArrowRight />
         </Button>
       )}
-      {!readOnly && <EarlierOutlines store={store} save={save} />}
+      {/* It would keep the present shape, and an assumed one is no outline. */}
+      {!readOnly && !estimated && <EarlierOutlines store={store} save={save} />}
     </div>
   );
 }

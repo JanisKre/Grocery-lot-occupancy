@@ -1,15 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { analyse } from "@shared/analysis/assemble";
-import type { ChainQuarter, ChainRow, FillMeasure } from "@shared/types";
+import type {
+  ChainImage,
+  ChainQuarter,
+  ChainRow,
+  FillMeasure,
+} from "@shared/types";
 import { EXAMPLE_QUERY, exampleInput } from "@renderer/test/exampleApi";
 import {
+  chainViews,
   defaultTicker,
   fillPoint,
+  imagePoints,
   imageTotals,
   lineRuns,
   quarterPoints,
   reactionPoints,
   sortChains,
+  usualFill,
   withheldQuarters,
 } from "./analysisView";
 
@@ -136,5 +144,51 @@ describe("imageTotals", () => {
       excluded: { "resolution-too-coarse": 2, "no-capture-date": 1 } as never,
     });
     expect(totals).toEqual({ images: 15, pilot: 10, excluded: 3 });
+  });
+});
+
+describe("single images", () => {
+  const image = (
+    storeId: string,
+    fill: number,
+    typical: number,
+  ): ChainImage => ({
+    storeId,
+    key: `${storeId} ${fill}`,
+    date: "2024-05-01",
+    fill,
+    typical,
+  });
+  const images = [image("a", 40, 50), image("b", 30, 30), image("a", 60, 50)];
+
+  it("are set against what is usual, and one alone against nothing", () => {
+    expect(imagePoints(images).map((p) => [p.storeId, p.difference])).toEqual([
+      ["a", -10],
+      ["a", 10],
+    ]);
+    expect(usualFill(images)).toBe(40);
+    expect(usualFill(images.slice(0, 1))).toBe(50);
+    expect(usualFill([])).toBeNull();
+  });
+
+  it("open the chart until a quarter has enough stores", () => {
+    const points = imagePoints(images);
+    const full = of("EX1");
+    expect(chainViews(full, points, false).first).toBe("change");
+    const thin = full.map((q) => ({
+      ...q,
+      change: measure({
+        status: "thin",
+        value: null,
+        thin: { value: 1, se: 1 },
+      }),
+      level: measure({ status: "none", value: null, thin: null }),
+    }));
+    expect(chainViews(thin, points, true)).toEqual({
+      views: ["change", "images"],
+      first: "images",
+    });
+    expect(chainViews(thin, [], true).first).toBe("change");
+    expect(chainViews(thin, [], false)).toEqual({ views: [], first: null });
   });
 });

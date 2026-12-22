@@ -33,6 +33,9 @@ describe("storeOccupancy", () => {
       counted: 4,
       failed: 1,
       usable: 3,
+      awaitsMap: true,
+      withoutBuildings: 1,
+      vehicles: 300,
       leftOut: null,
       fillImages: 3,
       toConfirm: 0,
@@ -63,6 +66,35 @@ describe("storeOccupancy", () => {
       expect(imageExclusion(scenes[0], of, undefined, ends)).toBe(leftOut);
       expect(ownFillExclusion(scenes[0], of, undefined, ends)).toBeNull();
     }
+  });
+
+  it("shows the vehicles of an estimated area and nothing else", () => {
+    const estimated: Store = {
+      ...store,
+      lot: {
+        polygon: { type: "Polygon", coordinates: [] },
+        areaSqm: 3_000,
+        source: "estimated",
+        date: "2026-12-22",
+        needsCheck: true,
+      },
+    };
+    const scenes = [
+      counted(archived("2023-05-10"), [0, 40, 0], {
+        outline: { kind: "estimated" },
+      }),
+    ];
+    expect(storeOccupancy(estimated, scenes)).toMatchObject({
+      counted: 1,
+      vehicles: 40,
+      capacity: null,
+      usable: 0,
+      toConfirm: 0,
+      leftOut: "lot-estimated",
+      fillImages: 0,
+      latest: null,
+      typicalFill: null,
+    });
   });
 
   it("leaves out what the chain's quarters leave out", () => {

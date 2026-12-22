@@ -126,7 +126,7 @@ export const mainOf = (page: Page): Locator => page.getByRole("main").last();
 /** Opens a page of the sidebar. */
 export async function openPage(
   page: Page,
-  name: "Map" | "Occupancy" | "Lots vs. price" | "Settings",
+  name: "Link" | "Stores" | "Settings",
 ): Promise<void> {
   await page.getByRole("link", { name, exact: true }).click();
 }
@@ -135,6 +135,16 @@ export async function openPage(
 export async function openExample(page: Page): Promise<void> {
   await mainOf(page).getByRole("button", { name: "Open example" }).click();
   await expect(page.getByTestId("example-bar")).toBeVisible();
+}
+
+/** Opens a watchlist file through the watchlist menu and the system's dialog. */
+export async function openWatchlistFile(
+  { app, page }: Pick<LaunchedApp, "app" | "page">,
+  path: string,
+): Promise<void> {
+  await answerOpenDialog(app, path);
+  await page.getByRole("button", { name: /switch watchlist/ }).click();
+  await page.getByRole("option", { name: "Open watchlist file" }).click();
 }
 
 /** Picks an entry of a `SelectField`. */
@@ -171,4 +181,15 @@ export async function answerOpenDialog(
       filePaths: [filePath],
     });
   }, path);
+}
+
+/** The Link page never offers two next steps of the same weight. */
+export async function expectAtMostOneMainButton(page: Page): Promise<void> {
+  await expect(page.getByTestId("question")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Answer" })).toBeVisible();
+  const buttons = await page
+    .locator('button[data-slot="button"][data-variant="default"]')
+    .filter({ visible: true })
+    .allInnerTexts();
+  expect(buttons.length, buttons.join(", ")).toBeLessThanOrEqual(1);
 }

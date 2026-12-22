@@ -4,16 +4,20 @@ import type { Job } from "@shared/types";
 import { num } from "@renderer/lib/format";
 import { errorReason, notify } from "@renderer/lib/notify";
 import { useJobStore } from "@renderer/store/jobStore";
+import { useSettingsStore } from "@renderer/store/settingsStore";
 
-/** Says once how a job ended: how many stores, and why some were left out. */
+/** Says once how an analysis ended: how many stores, and why some were left out. */
 export function JobNotifier(): null {
   const { t } = useTranslation();
   const jobs = useJobStore((s) => s.jobs);
   const running = useRef(new Set<string>());
 
+  const checkModel = useSettingsStore((s) => s.checkModel);
   const tell = useEffectEvent((job: Job) => {
     // Its watchlist was deleted, and nobody needs to hear of the job.
     if (job.state === "removed") return;
+    // The first run brings the detection model along.
+    void checkModel();
     const skipped = Object.entries(job.skipped).map(([reason, count]) =>
       t(`jobs.skipped.${reason}`, { count, formatted: num(count) }),
     );
@@ -21,27 +25,32 @@ export function JobNotifier(): null {
       skipped.unshift(
         t("jobs.failed", { count: job.failed, formatted: num(job.failed) }),
       );
+    if (job.awaitingMap > 0)
+      skipped.unshift(
+        t("jobs.awaitingMap", {
+          count: job.awaitingMap,
+          formatted: num(job.awaitingMap),
+        }),
+      );
     // One reason for all of them is worth a line; several are in the list.
     const reasons = new Set(job.failures.map((f) => errorReason(f.error)));
     if (reasons.size === 1) skipped.unshift(...reasons);
     const options = { description: skipped.join(" · ") || undefined };
     if (job.state === "failed")
-      notify.error(t(`jobs.${job.kind}.failed`), {
+      notify.error(t("jobs.analyse.failed"), {
         description: errorReason(job.error),
       });
     else if (job.state === "cancelled")
-      notify.info(t(`jobs.${job.kind}.cancelled`), options);
+      notify.info(t("jobs.analyse.cancelled"), options);
     else if (job.failed > 0 && job.failed === job.total)
-      notify.error(t(`jobs.${job.kind}.failed`), options);
+      notify.error(t("jobs.analyse.failed"), options);
     else if (
-      job.kind === "outlines" &&
-      job.total > 0 &&
-      job.skipped["no-parking-mapped"] === job.total
+      job.failed > 0 ||
+      job.awaitingMap > 0 ||
+      job.skipped["no-parking-mapped"]
     )
-      notify.warning(t("jobs.outlines.noneFound"), options);
-    else if (job.failed > 0 || job.skipped["no-parking-mapped"])
-      notify.warning(t(`jobs.${job.kind}.done`), options);
-    else notify.success(t(`jobs.${job.kind}.done`), options);
+      notify.warning(t("jobs.analyse.done"), options);
+    else notify.success(t("jobs.analyse.done"), options);
   });
 
   useEffect(() => {

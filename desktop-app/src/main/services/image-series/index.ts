@@ -16,8 +16,7 @@ import { readSeries } from "./series.service";
 
 /** The app's one scan queue, wired to the archive, the tiles and the detector. */
 export const scans = new ScanQueue({
-  discover: async (lat, lon) =>
-    (await waybackLotHistory(lat, lon, undefined, true)).candidates,
+  discover: async (lat, lon) => (await waybackLotHistory(lat, lon)).candidates,
   modelId: activeModelId,
   surroundings: osmSurroundings,
   capture: captureImage,

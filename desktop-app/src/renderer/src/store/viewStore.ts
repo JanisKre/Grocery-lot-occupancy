@@ -9,7 +9,7 @@ import type {
 
 /**
  * What the window shows: open dialogs, the selected store and chain, and
- * how the share-price page is set. Lives while the app runs; nothing here
+ * how the figures are asked for. Lives while the app runs; nothing here
  * changes a figure that is stored.
  */
 
@@ -35,9 +35,13 @@ interface ViewState {
   /** The chain-quarter whose stores and images are open. */
   quarter: { ticker: string; periodEnd: string } | null;
 
-  /** Selected on the map and in its list. */
+  /** The stores page: as a map or as a table. */
+  storesView: "map" | "table";
+  /** The store the stores page shows from above. */
   selectedStoreId: string | null;
-  /** The chain of the share-price page; stays until another is chosen. */
+  /** Its image (scene key) to show first; null: the one it opens with. */
+  shownScene: string | null;
+  /** The chain of the first page; stays until another is chosen. */
   ticker: string | null;
   window: ReturnWindow;
   knowledge: Knowledge;
@@ -45,8 +49,13 @@ interface ViewState {
   /** Show held-out quarters of chains whose held-out period was opened. */
   includeHeldOut: boolean;
 
-  set: (partial: Partial<Omit<ViewState, "set" | "openStore">>) => void;
+  set: (
+    partial: Partial<Omit<ViewState, "set" | "openStore" | "showStore">>,
+  ) => void;
+  /** Opens the details of a store over the page. */
   openStore: (id: string, tab?: StoreTab, aim?: StoreAim) => void;
+  /** Selects a store for the stores page; the caller goes there. */
+  showStore: (id: string, scene?: string) => void;
 }
 
 export const useViewStore = create<ViewState>((set) => ({
@@ -60,18 +69,21 @@ export const useViewStore = create<ViewState>((set) => ({
   priceJumps: null,
   store: null,
   quarter: null,
+  storesView: "map",
   selectedStoreId: null,
+  shownScene: null,
   ticker: null,
   window: "announcement",
   knowledge: "hindsight",
-  showThin: false,
+  showThin: true,
   includeHeldOut: false,
   set: (partial) => set(partial),
   openStore: (id, tab = "time", aim) =>
     set({
       store: { id, tab, ...(aim && { aim }) },
-      selectedStoreId: id,
     }),
+  showStore: (id, scene) =>
+    set({ selectedStoreId: id, shownScene: scene ?? null, store: null }),
 }));
 
 /**

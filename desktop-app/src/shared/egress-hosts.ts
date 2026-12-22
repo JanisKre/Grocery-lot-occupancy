@@ -39,6 +39,8 @@ export const BUILT_IN_EGRESS_HOSTS: readonly string[] = [
   "lz4.overpass-api.de",
   "overpass.kumi.systems",
   "overpass.private.coffee",
+  // The same data as vector tiles (OpenStreetMap Foundation).
+  "vector.openstreetmap.org",
   // Esri World Imagery, its metadata and the Wayback archive.
   ...BASEMAP_IMAGE_HOSTS,
   "metadata.maptiles.arcgis.com",

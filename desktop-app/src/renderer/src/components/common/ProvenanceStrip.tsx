@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { PriceSeriesInfo, Provenance } from "@shared/types";
 import { InfoButton } from "@renderer/components/common/InfoButton";
 import { Badge } from "@renderer/components/ui/badge";
-import { imageTotals } from "@renderer/lib/analysisView";
+import { imageTotals, mainExclusion } from "@renderer/lib/analysisView";
 import { isoDate, num } from "@renderer/lib/format";
 
 /** Limitations said in the badges or the bars already, not again in the list. */
@@ -27,13 +27,16 @@ export function ProvenanceStrip({
 }>): React.JSX.Element {
   const { t } = useTranslation();
   const totals = imageTotals(provenance);
+  const mainReason = mainExclusion(provenance);
   const limits = provenance.limitations.filter((l) => !SHOWN_ELSEWHERE.has(l));
   const excluded = Object.entries(provenance.excluded).filter(([, n]) => n);
   const facts: Array<[string, React.ReactNode]> = [
     [
       t("provenance.images"),
       totals.images === 0
-        ? t("provenance.noImages")
+        ? totals.excluded > 0
+          ? t("provenance.noneUsed", { formatted: num(totals.excluded) })
+          : t("provenance.noImages")
         : [
             t("provenance.imageCount", {
               count: totals.images,
@@ -49,7 +52,9 @@ export function ProvenanceStrip({
     ],
     [
       t("provenance.captured"),
-      `${isoDate(provenance.capturedFrom)} – ${isoDate(provenance.capturedTo)}`,
+      provenance.capturedFrom == null
+        ? isoDate(null)
+        : `${isoDate(provenance.capturedFrom)} – ${isoDate(provenance.capturedTo)}`,
     ],
     ...(provenance.publicationLagDays == null
       ? []
@@ -115,6 +120,13 @@ export function ProvenanceStrip({
             </dt>
             <dd className="flex items-center gap-1">
               {num(totals.excluded)}
+              {totals.images === 0 && mainReason && (
+                <span>
+                  {t("provenance.mostly", {
+                    reason: t(`exclusion.${mainReason}`),
+                  })}
+                </span>
+              )}
               <InfoButton label={t("provenance.excluded")}>
                 <ul className="space-y-1">
                   {excluded.map(([reason, count]) => (

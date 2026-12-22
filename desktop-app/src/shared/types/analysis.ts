@@ -337,7 +337,10 @@ export const ChainRowSchema = z.object({
   delistedIn: z.number().int().nullable(),
   stores: z.object({
     total: Count,
+    /** With an outline from the map or by hand; an estimated area is none. */
     withOutline: Count,
+    /** Excluded: the area is only estimated; the lot has to be drawn. */
+    lotEstimated: Count,
     /**
      * Stores with at least one image that may be used, also where the chain
      * is not linked to a share (`gap` "no-ticker").
@@ -410,6 +413,8 @@ export const EXCLUSION_REASONS = [
   "no-outline",
   /** The user said the lot is shared with other shops. */
   "shared-lot",
+  /** The area is estimated: a person has to draw the lot. */
+  "lot-estimated",
   /** The lot may be shared, and nobody has answered whether it is. */
   "lot-unanswered",
   ...ABSENCE_REASONS,
@@ -430,6 +435,7 @@ export type ExclusionReason = z.infer<typeof ExclusionReasonSchema>;
 /** The reasons that keep every image of a store out. */
 export const StoreExclusionSchema = ExclusionReasonSchema.extract([
   "shared-lot",
+  "lot-estimated",
   "lot-unanswered",
   "no-quarters",
 ]);
@@ -519,12 +525,28 @@ export const PriceLineSchema = z.object({
 });
 export type PriceLine = z.infer<typeof PriceLineSchema>;
 
+/** One image of one store, as a point of its own. */
+export const ChainImageSchema = z.object({
+  storeId: IdSchema,
+  /** The scene in the store's series. */
+  key: SceneKeySchema,
+  /** Capture day. */
+  date: IsoDaySchema,
+  /** Percent of capacity, may exceed 100. */
+  fill: z.number(),
+  /** Median fill of the store's images listed here. */
+  typical: z.number(),
+});
+export type ChainImage = z.infer<typeof ChainImageSchema>;
+
 export const ChainAnalysisSchema = z.object({
   row: ChainRowSchema,
   /** Oldest first. */
   quarters: z.array(ChainQuarterSchema).max(1_000),
   /** Closes for the upper chart panel; null: no prices imported. */
   prices: PriceLineSchema.nullable(),
+  /** Every image that enters the figures as asked for, oldest first. */
+  images: z.array(ChainImageSchema).max(1_000_000),
   provenance: ProvenanceSchema,
 });
 export type ChainAnalysis = z.infer<typeof ChainAnalysisSchema>;

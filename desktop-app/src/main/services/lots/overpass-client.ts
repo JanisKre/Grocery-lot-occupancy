@@ -97,6 +97,8 @@ export interface FetchOverpassOptions {
    * stalled servers costs up to 4 × 2 × `ATTEMPT_TIMEOUT_MS`.
    */
   budgetMs?: number;
+  /** Longest one server may take, less than `ATTEMPT_TIMEOUT_MS`. */
+  attemptMs?: number;
   /** Ends the walk when the user cancels. */
   signal?: AbortSignal;
 }
@@ -154,7 +156,10 @@ export async function fetchOverpass<T>(
       const remainingMs = deadline - Date.now();
       if (remainingMs < MIN_ATTEMPT_MS) throw unavailable(failures);
       const attemptStart = Date.now();
-      const attemptTimeoutMs = Math.min(ATTEMPT_TIMEOUT_MS, remainingMs);
+      const attemptTimeoutMs = Math.min(
+        options.attemptMs ?? ATTEMPT_TIMEOUT_MS,
+        remainingMs,
+      );
       try {
         const res = await fetchWithResilience(
           useGet ? `${url}?${new URLSearchParams({ data: query })}` : url,
@@ -182,17 +187,30 @@ export async function fetchOverpass<T>(
           continue;
         }
         // The body shares the attempt's budget with the headers.
-        const data = await readJsonWithin<{ elements: T[] }>(
+        const data = await readJsonWithin<{ elements: T[]; remark?: string }>(
           res,
           Math.max(0, attemptTimeoutMs - (Date.now() - attemptStart)),
           options.signal,
         );
+        // An overloaded server also says so with status 200: as a remark in
+        // an answer without elements, or as a web page.
+        if (data.remark && /error/i.test(data.remark))
+          throw new Error(data.remark.slice(0, 200));
+        if (!Array.isArray(data.elements))
+          throw new Error("the answer holds no elements");
         breaker.recordSuccess(url);
         return data;
       } catch (error) {
         // A cancelled request says nothing about the server.
         options.signal?.throwIfAborted();
-        failed(url, error instanceof Error ? error.message : String(error));
+        failed(
+          url,
+          error instanceof SyntaxError
+            ? "answered with an error page"
+            : error instanceof Error
+              ? error.message
+              : String(error),
+        );
       }
     }
   }

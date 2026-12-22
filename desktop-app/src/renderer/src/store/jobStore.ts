@@ -4,12 +4,14 @@ import type { ScanProgress } from "@shared/image-series";
 import { useWatchlistStore } from "./watchlistStore";
 
 /**
- * Work the main process does over many stores (reading outlines, counting
- * images), and the scans of single stores. It goes on while pages change;
+ * The analysis the main process runs over many stores, and the scans of
+ * single stores. It goes on while pages change;
  * this store only follows it.
  */
 interface JobState {
   jobs: Record<string, Job>;
+  /** When each job last reported, for its pace. */
+  heardAt: Record<string, number>;
   /** Scan per store id, while it runs or as it ended in this run. */
   scans: Record<string, ScanProgress>;
   /** Asks for running jobs and follows them; returns the unsubscribe. */
@@ -33,6 +35,7 @@ export const useJobStore = create<JobState>((set) => {
   };
   return {
     jobs: {},
+    heardAt: {},
     scans: {},
     follow: () => {
       void window.api
@@ -47,7 +50,10 @@ export const useJobStore = create<JobState>((set) => {
         )
         .catch(() => undefined);
       const stopJobs = window.api.onJobEvent(({ job, store }: JobEvent) => {
-        set((s) => ({ jobs: { ...s.jobs, [job.id]: job } }));
+        set((s) => ({
+          jobs: { ...s.jobs, [job.id]: job },
+          heardAt: { ...s.heardAt, [job.id]: Date.now() },
+        }));
         if (store)
           useWatchlistStore.getState().putStore(job.watchlistId, store);
         // Of a deleted watchlist nothing is left to ask for.
@@ -93,20 +99,13 @@ export function useRunningJob(kind?: JobKind): Job | null {
   );
 }
 
-/**
- * The newest job of a kind for the open watchlist, if it failed or left
- * stores failed; null once a later one runs or went through.
- */
-export function useFailedJob(kind: JobKind): Job | null {
+/** The newest job of a kind for the open watchlist, once it ended. */
+export function useLastJob(kind: JobKind): Job | null {
   const watchlistId = useWatchlistStore((s) => s.active?.id);
   return useJobStore((s) => {
     const newest = Object.values(s.jobs)
       .filter((j) => j.kind === kind && j.watchlistId === watchlistId)
       .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
-    return newest &&
-      newest.state !== "running" &&
-      (newest.state === "failed" || newest.failed > 0)
-      ? newest
-      : null;
+    return newest && newest.state !== "running" ? newest : null;
   });
 }

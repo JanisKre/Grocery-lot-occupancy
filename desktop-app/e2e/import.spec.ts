@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { mainOf, openPage } from "./app";
+import { expectAtMostOneMainButton, mainOf, openPage } from "./app";
 import {
   CHAIN,
   QUARTERS_USED,
@@ -15,7 +15,7 @@ test("a store file: bad rows are named, the others are added", async ({
   folder,
 }) => {
   const { page } = await launch();
-  await mainOf(page).getByRole("button", { name: "Add stores" }).click();
+  await mainOf(page).getByRole("button", { name: "Choose stores" }).click();
   const dialog = page.getByRole("dialog", { name: "Add stores" });
   await dialog.getByRole("tab", { name: "From a file" }).click();
 
@@ -43,10 +43,11 @@ test("a store file: bad rows are named, the others are added", async ({
   await expect(dialog).toContainText("(row 5)");
   await expect(dialog).toContainText("1 row repeats another and is skipped");
   // An impatient double click adds the stores once.
-  await dialog.getByRole("button", { name: "Add stores" }).dblclick();
+  await dialog.getByRole("button", { name: "Add and analyse" }).dblclick();
   await expect(dialog).toBeHidden();
+  await openPage(page, "Stores");
   const list = page.getByRole("complementary");
-  await expect(list.getByRole("status")).toHaveText("2 stores");
+  await expect(list.getByRole("listitem")).toHaveCount(2);
   await expect(list).toContainText("Invented; store B");
   expect(
     (await page.evaluate(() => window.api.listWatchlists())).map(
@@ -60,7 +61,7 @@ test("a store file: a problem is described in words", async ({
   folder,
 }) => {
   const { page } = await launch();
-  await mainOf(page).getByRole("button", { name: "Add stores" }).click();
+  await mainOf(page).getByRole("button", { name: "Choose stores" }).click();
   const dialog = page.getByRole("dialog", { name: "Add stores" });
   await dialog.getByRole("tab", { name: "From a file" }).click();
   const path = join(folder, "stores.csv");
@@ -75,12 +76,13 @@ test("a price file: wrong files are refused, a good one gives a result", async (
 }) => {
   const { page } = await launchMeasured(launch, folder, { prices: false });
   const main = mainOf(page);
-  const missing = "No verdict yet: prices for KR are missing.";
-  await expect(page.getByRole("region", { name: "Result" })).toContainText(
+  const missing = "No answer yet: the share prices of Kroger are missing.";
+  await expect(page.getByRole("region", { name: "Answer" })).toContainText(
     missing,
   );
+  await expectAtMostOneMainButton(page);
 
-  await main.getByRole("button", { name: "Import prices" }).click();
+  await main.getByRole("button", { name: "Load prices" }).click();
   const dialog = page.getByRole("dialog", { name: "Import share prices" });
   const submit = dialog.getByRole("button", { name: "Import prices" });
   const wrong: [name: string, content: string, problem: RegExp][] = [
@@ -105,10 +107,11 @@ test("a price file: wrong files are refused, a good one gives a result", async (
   await submit.click();
   await expect(dialog).toBeHidden();
 
-  await expect(page.getByRole("region", { name: "Result" })).toContainText(
+  await expect(page.getByRole("region", { name: "Answer" })).toContainText(
     `(${QUARTERS_USED} quarters)`,
   );
   await expect(main).not.toContainText(missing);
+  await expectAtMostOneMainButton(page);
   await openPage(page, "Settings");
   await page.getByRole("tab", { name: "Prices" }).click();
   const stored = page.getByRole("row", { name: new RegExp(CHAIN) });
@@ -121,7 +124,7 @@ test("a jump in the closes stays out of the result until confirmed", async ({
   folder,
 }) => {
   const { page } = await launchMeasured(launch, folder, { prices: false });
-  const result = page.getByRole("region", { name: "Result" });
+  const result = page.getByRole("region", { name: "Answer" });
   // Reported on June 15, 2023 before the close: the jump falls into the
   // three days around the report on the quarter to May 20.
   await importPrices(page, writePriceFile(folder, "split.csv", "2023-06-15"));
@@ -138,7 +141,7 @@ test("a jump in the closes stays out of the result until confirmed", async ({
   await day.click();
   await expect(day).toBeChecked();
   await jumps.getByRole("button", { name: "Done" }).click();
-  await openPage(page, "Lots vs. price");
+  await openPage(page, "Link");
   await expect(result).toContainText(`(${QUARTERS_USED} quarters)`);
 });
 
@@ -160,8 +163,9 @@ test("a watchlist file opened from the file manager is added", async ({
     app.emit("open-file", { preventDefault: () => undefined }, file);
   }, path);
   await expect.poll(watchlists).toEqual([added]);
-  await expect(page.getByRole("complementary").getByRole("status")).toHaveText(
-    `${STORES} stores`,
+  await openPage(page, "Stores");
+  await expect(mainOf(page).getByRole("status")).toContainText(
+    `of ${STORES} stores`,
   );
   // ... the others on the command line of a second start, here relative to
   // the folder it was started in.

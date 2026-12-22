@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { geometryAreaSqm } from "@shared/boundary-geometry-utils";
+import { estimateReasonOf, lotEstimated } from "@shared/analysis/admissibility";
 import { dedupeStores, type StoreIdentity } from "@shared/dedupe";
 import { appError } from "@shared/errors";
 import { haversineM } from "@shared/geo";
@@ -32,7 +33,7 @@ import {
 } from "../../db/watchlists.repo";
 import { scans } from "../image-series";
 import { ANCHOR_MOVE_M } from "../image-series/scan.service";
-import { outlineProblem } from "../lots/geometry";
+import { outlineProblem, overlapSqm } from "../lots/geometry";
 import { firmOf } from "../reference/catalogue";
 import { example } from "./example";
 
@@ -219,16 +220,29 @@ function periodsOf(
           p.until === period.until &&
           JSON.stringify(p.polygon) === JSON.stringify(period.polygon),
       );
-      return (
-        same ?? {
-          ...period,
-          areaSqm: checkedArea(period.polygon),
-          createdAt: now,
-        }
-      );
+      if (same) return same;
+      const { polygon } = period;
+      const areaSqm = checkedArea(polygon);
+      if (lotEstimated(store) && isSameArea(store.lot!, { polygon, areaSqm }))
+        throw notDrawn();
+      return { ...period, areaSqm, createdAt: now };
     })
     .sort((a, b) => a.until.localeCompare(b.until));
 }
+
+type Area = Pick<LotOutline, "polygon" | "areaSqm">;
+
+/** The same ground but for rounding, whichever corner it starts from. */
+function isSameArea(a: Area, b: Area): boolean {
+  return (
+    Math.abs(a.areaSqm - b.areaSqm) < 1 &&
+    a.areaSqm - overlapSqm(a.polygon, b.polygon) < 1
+  );
+}
+
+/** An estimated area has too much ground for the capacity of a lot. */
+const notDrawn = (): Error =>
+  appError("LOT_NOT_DRAWN", "An estimated area is not a lot; draw the lot.");
 
 function lotOf(
   store: Store,
@@ -236,20 +250,25 @@ function lotOf(
   moved: boolean,
   now: string,
 ): LotOutline | undefined {
-  if (patch.lot)
+  if (patch.lot) {
+    const { polygon } = patch.lot;
+    const areaSqm = checkedArea(polygon);
+    if (lotEstimated(store) && isSameArea(store.lot!, { polygon, areaSqm }))
+      throw notDrawn();
     return {
-      polygon: patch.lot.polygon,
-      areaSqm: checkedArea(patch.lot.polygon),
+      polygon,
+      areaSqm,
       source: "manual",
       date: now.slice(0, 10),
       needsCheck: false,
     };
+  }
   if (patch.lot === null) return undefined;
   // An outline nobody confirmed was proposed for the old position.
   if (moved && store.lot?.needsCheck) return undefined;
-  return store.lot && patch.lotConfirmed
-    ? { ...store.lot, needsCheck: false }
-    : store.lot;
+  if (!store.lot || !patch.lotConfirmed) return store.lot;
+  if (lotEstimated(store)) throw notDrawn();
+  return { ...store.lot, needsCheck: false };
 }
 
 /** Applies a change to a store; see `StorePatch` for what null means. */
@@ -294,19 +313,30 @@ export function updateStore(ref: StoreRef, patch: StorePatch): Store {
   return readStore(ref.watchlistId, ref.storeId)!;
 }
 
-/** Stores an outline a job proposes, unless a person set one meanwhile. */
+/**
+ * What is mapped beats an estimate, and the full data the tiles. An estimate
+ * made without the map gives way to one that was made with it.
+ */
+function knows(lot: LotOutline): number {
+  const reason = estimateReasonOf({ lot });
+  if (reason) return reason === "not-mapped" ? 1 : 0;
+  return lot.detail ? 2 : 3;
+}
+
+/** Stores an outline a job proposes, unless there is a better one by now. */
 export function proposeOutline(
   ref: StoreRef,
   outline: LotOutline,
 ): Store | null {
   const store = readStore(ref.watchlistId, ref.storeId);
   if (!store || (store.lot && !store.lot.needsCheck)) return null;
+  if (store.lot && knows(outline) < knows(store.lot)) return null;
   const next = { ...store, lot: outline, lotLookup: undefined };
   putStores(ref.watchlistId, [next]);
   return readStore(ref.watchlistId, ref.storeId);
 }
 
-/** Keeps that OpenStreetMap had no outline to propose; null: it has one. */
+/** Keeps that there is no outline to propose; null: the store has one. */
 export function noteNoLot(ref: StoreRef, date: string): Store | null {
   const store = readStore(ref.watchlistId, ref.storeId);
   if (!store || store.lot) return null;

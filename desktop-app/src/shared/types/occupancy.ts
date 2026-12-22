@@ -8,13 +8,25 @@ const Count = z.number().int().nonnegative();
 
 export const StoreOccupancySchema = z.object({
   storeId: IdSchema,
-  /** Parking spaces, estimated from the outline's area; null: no outline. */
+  /**
+   * Parking spaces, from the outline's area; null: no outline, or only an
+   * estimated area (`leftOut` "lot-estimated": `vehicles` is all there is).
+   */
   capacity: z.number().positive().nullable(),
   /** Archived images found, counted, failed and used in the figures. */
   images: Count,
   counted: Count,
   failed: Count,
   usable: Count,
+  /**
+   * The map did not answer and the store is unfinished: its area is only
+   * estimated for that reason (`estimateReasonOf`), or this many of its
+   * counted images lack the building outlines. The next analysis catches up.
+   */
+  awaitsMap: z.boolean(),
+  withoutBuildings: Count,
+  /** Vehicles the detector counted on the lot, over all counted images. */
+  vehicles: Count,
   /**
    * Images held back until a person says whether the store was there
    * (`store-maybe-absent`); not among `usable`.

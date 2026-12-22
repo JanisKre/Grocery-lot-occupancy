@@ -4,10 +4,11 @@ import { TimestampSchema } from "./geometry";
 import { IdSchema, StoreSchema, WATCHLIST_MAX_STORES } from "./store";
 
 export const JobKindSchema = z.enum([
-  /** Read each store's parking-lot outline from OpenStreetMap. */
-  "outlines",
-  /** Count every archived image of each store. */
-  "scan",
+  /**
+   * Everything a store needs, one store after the other: the detection model
+   * if it is missing, the outline, the images and their count.
+   */
+  "analyse",
 ]);
 export type JobKind = z.infer<typeof JobKindSchema>;
 
@@ -23,14 +24,25 @@ export type JobState = (typeof JOB_STATES)[number];
 
 /** Why a job passed a store by without an error. */
 export const JobSkipReasonSchema = z.enum([
-  /** It already has an outline (outlines) or counted images (scan). */
+  /** All its images are counted, and nothing of the map is missing. */
   "up-to-date",
-  "no-outline",
+  /** It shares its lot; counted only when asked for by itself. */
   "not-own-lot",
-  /** OpenStreetMap has no parking area next to the store. */
+  /** The map has no parking area at the store, nor room to estimate one. */
   "no-parking-mapped",
 ]);
 export type JobSkipReason = z.infer<typeof JobSkipReasonSchema>;
+
+/** What a job does at its current store. */
+export const JOB_PHASES = [
+  /** Downloads the detection model, once, before the first store. */
+  "model",
+  "outline",
+  /** Looks the archive up; how many images there are is not known yet. */
+  "images",
+  "count",
+] as const;
+export type JobPhase = (typeof JOB_PHASES)[number];
 
 const Count = z.number().int().nonnegative();
 
@@ -55,8 +67,15 @@ export const JobSchema = z.object({
   failed: Count,
   skipped: z.partialRecord(JobSkipReasonSchema, Count),
   /**
-   * The store in work; for a scan with its images so far, both left out until
-   * it is known how many there are.
+   * Stores the map did not answer for (`StoreOccupancy.awaitsMap` after their
+   * turn). They are counted as far as possible and are no failures; the next
+   * analysis catches up.
+   */
+  awaitingMap: Count,
+  /**
+   * The store in work, during the phase "model" the first one. While images
+   * are counted with their number so far, both left out until it is known how
+   * many there are.
    */
   current: z
     .object({
@@ -64,6 +83,10 @@ export const JobSchema = z.object({
       name: z.string(),
       imagesDone: Count.optional(),
       imagesTotal: Count.optional(),
+      phase: z.enum(JOB_PHASES).optional(),
+      /** Phase "model": the download; the total only if the server states it. */
+      receivedBytes: Count.optional(),
+      totalBytes: Count.optional(),
     })
     .nullable(),
   startedAt: TimestampSchema,
@@ -78,7 +101,10 @@ export type Job = z.infer<typeof JobSchema>;
 export const JobStartSchema = z.object({
   kind: JobKindSchema,
   watchlistId: IdSchema,
-  /** Null: every store of the watchlist. */
+  /**
+   * Null: every store of the watchlist. Stores named here are also counted
+   * where the lot is shared, and looked up again where no lot was found.
+   */
   storeIds: z.array(IdSchema).min(1).max(WATCHLIST_MAX_STORES).nullable(),
   /** Also redo stores that already have a result. Never replaces a drawn or confirmed outline. */
   redo: z.boolean(),

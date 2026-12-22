@@ -1,6 +1,8 @@
 import type {
+  ChainImage,
   ChainQuarter,
   ChainRow,
+  ExclusionReason,
   FillMeasure,
   Provenance,
 } from "@shared/types";
@@ -85,6 +87,77 @@ export function lineRuns(points: readonly QuarterPoint[]): QuarterPoint[][] {
   }
   close();
   return runs;
+}
+
+/** One image as a dot: the lot's fill less what is usual for it. */
+export interface ImagePoint extends ChainImage {
+  t: number;
+  /** Percentage points. */
+  difference: number;
+}
+
+/**
+ * The images as dots, oldest first. A store with a single image has nothing
+ * it could differ from, so it is left out.
+ */
+export function imagePoints(images: readonly ChainImage[]): ImagePoint[] {
+  const perStore = Map.groupBy(images, (i) => i.storeId);
+  return images
+    .filter((i) => perStore.get(i.storeId)!.length > 1)
+    .map((i) => ({ ...i, t: dayMs(i.date), difference: i.fill - i.typical }));
+}
+
+/** What is usual at the chain's stores: the middle of their typical fills. */
+export function usualFill(images: readonly ChainImage[]): number | null {
+  const typical = [...new Map(images.map((i) => [i.storeId, i.typical]))]
+    .map(([, value]) => value)
+    .sort((a, b) => a - b);
+  if (typical.length === 0) return null;
+  const half = typical.length / 2;
+  return typical.length % 2
+    ? typical[Math.floor(half)]
+    : (typical[half - 1] + typical[half]) / 2;
+}
+
+/**
+ * The quarter the tiles speak of: the newest with both a change in fill and a
+ * share move, so that both are of the same quarter. A withheld move counts as
+ * none; only where no quarter has one, the newest change stands alone.
+ */
+export function latestShown(
+  quarters: readonly ChainQuarter[],
+): ChainQuarter | undefined {
+  const compared = quarters.filter((q) => q.change.value != null);
+  return (
+    compared.findLast((q) => q.return.value != null) ??
+    compared.findLast((q) => q.return.reason !== "held-out") ??
+    compared.at(-1)
+  );
+}
+
+/** What the upper panel of a chain's chart can show. */
+export type ChainView = FillMetric | "images";
+
+/**
+ * The views that have something to show, and the one to open with: full
+ * quarters first, single images while no quarter has enough stores, thin
+ * quarters last.
+ */
+export function chainViews(
+  quarters: readonly ChainQuarter[],
+  images: readonly ImagePoint[],
+  showThin: boolean,
+): { views: ChainView[]; first: ChainView | null } {
+  const some = (metric: FillMetric, thin: boolean): boolean =>
+    quarters.some((q) => fillPoint(q[metric], thin) != null);
+  const views: ChainView[] = [
+    ...(["change", "level"] as const).filter((m) => some(m, showThin)),
+    ...(images.length > 0 ? (["images"] as const) : []),
+  ];
+  const first =
+    (["change", "level"] as const).find((m) => some(m, false)) ??
+    (images.length > 0 ? "images" : (views[0] ?? null));
+  return { views, first };
 }
 
 export interface ReactionPoint {
@@ -195,17 +268,32 @@ export function sortChains(
     .map(({ row }) => row);
 }
 
-/** The chain to open first: the one with the most usable quarters. */
+/** The chain to open first: the one with the most to show. */
 export function defaultTicker(rows: readonly ChainRow[]): string | null {
   const listed = rows.filter((r) => r.ticker != null);
   const priced = listed.filter((r) => r.prices != null);
   const best = [...(priced.length > 0 ? priced : listed)].sort(
-    (a, b) => b.quarters - a.quarters,
+    (a, b) =>
+      b.quarters - a.quarters ||
+      b.stores.counted - a.stores.counted ||
+      b.stores.total - a.stores.total,
   )[0];
   return best?.ticker ?? null;
 }
 
 // --- Provenance ------------------------------------------------------------------
+
+/** Why most counted images are left out; null: none is. */
+export function mainExclusion({
+  excluded,
+}: Pick<Provenance, "excluded">): ExclusionReason | null {
+  const reasons = Object.entries(excluded) as [ExclusionReason, number][];
+  return (
+    reasons
+      .filter(([reason, n]) => reason !== "not-counted" && n > 0)
+      .sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+  );
+}
 
 export interface ImageTotals {
   images: number;
@@ -222,22 +310,5 @@ export function imageTotals(provenance: Provenance): ImageTotals {
       provenance.sources.filter((s) => s.pilotOnly).map((s) => s.images),
     ),
     excluded: sum(Object.values(provenance.excluded).map((n) => n ?? 0)),
-  };
-}
-
-/** Images that were counted and enter no figure, with the main reason. */
-export function countedLeftOut(excluded: Provenance["excluded"]): {
-  images: number;
-  reason: string | null;
-  most: number;
-} {
-  const reasons = Object.entries(excluded).filter(
-    ([reason]) => !["not-counted", "no-quarters"].includes(reason),
-  );
-  const [most] = reasons.sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0));
-  return {
-    images: reasons.reduce((sum, [, n]) => sum + (n ?? 0), 0),
-    reason: most?.[0] ?? null,
-    most: most?.[1] ?? 0,
   };
 }

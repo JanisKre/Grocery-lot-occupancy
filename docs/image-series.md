@@ -31,10 +31,67 @@ store's building, less buildings; multi-storey, underground and rooftop car
 parks are left out. Areas closer to another large building are left out too,
 and in a row of three or more shops only the area nearest to the store is
 proposed. It stays marked "check" until you confirm it on the map. If
-OpenStreetMap has none, the app says so and you draw it. A lot that was
+OpenStreetMap has none, the app estimates an area (below). A lot that was
 rebuilt can have earlier outlines with an end date; an image is counted in
 the one valid on its day. A comparison over a change of outline is never
 made.
+
+The app asks a public Overpass server first. If none answers within ten
+seconds, it reads the vector tiles of the OpenStreetMap Foundation instead and
+leaves the servers alone for ten minutes. Tiles without anything around the
+store count as no answer, not as an empty map. Both show the same map, and at 13
+stores with an outline from both the areas differed by 0.2 % at most. But the
+tiles say less, so an outline from them is marked as such
+(`detail: "tiles"`):
+
+- The type of a car park is missing. A multi-storey one is recognised only if
+  it is also mapped as a building; an underground one can be proposed as a
+  lot. Look at the image before you confirm.
+- Canopies and filling-station roofs look like any building, so "other
+  buildings" is flagged a little more often.
+- Opening dates are missing, so the rule on the first 13 months (below) does
+  not apply.
+
+The next analysis replaces an outline from the tiles by one from Overpass if
+a server answers, unless you confirmed or drew it.
+
+### Estimated areas
+
+OpenStreetMap has no parking area next to every store: 8 of 17 sampled stores
+had none. The app then takes the ground within 80 m of the store's building
+(of its point, if the building is not mapped), less all buildings, and only
+half way to the next large building. Above 75,000 m² it takes 60, 40 or 20 m
+instead. Where less than 600 m² is left, there is no area and you draw the lot.
+
+So you see the images and the number of vehicles at once, but no more than
+that. The area is not the lot: it holds streets, trees and the delivery yard,
+and it can cut off the far end of a large lot. It therefore has no capacity
+and no fill rate, and its images enter no figure; the sources list counts them
+as left out ("lot-estimated").
+
+The area cannot be confirmed as it stands: its capacity would be too high and
+the fill rate too low. Draw the lot instead, from the estimated shape or anew,
+and it becomes an outline like any other, by hand. The vehicles found are used
+again; an image is counted anew only if the new outline reaches beyond it. A
+parking area mapped later replaces an estimate where nobody has drawn the lot.
+
+The app keeps why it estimated an area (`estimateReason`):
+
+- `not-mapped`: the map answered and has no lot there. It is asked again after
+  30 days, or when you analyse this one store.
+- `no-map-answer`: neither Overpass nor the tiles answered. The area is then a
+  circle of 80 m around the store's point.
+
+### When the map does not answer
+
+An analysis does not stop. Stores without a lot get the circle, the images are
+counted, and at the end the app says for how many stores the map was silent.
+Such a store is unfinished: every later analysis asks for its lot again, and
+for the building outlines of images counted without them. Those outlines are
+applied to the vehicles already found, so the detector does not run again.
+Until then these images enter no figure. A lot you drew is never replaced.
+
+### Shared lots
 
 Whether the lot belongs to the store alone is a condition of the study. The
 app cannot see that, but it flags lots that probably serve other shops too

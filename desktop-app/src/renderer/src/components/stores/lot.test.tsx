@@ -6,7 +6,7 @@ import type { LotCandidates } from "@shared/ipc-schema/lots";
 import type { Store, StorePatch } from "@shared/types";
 import { exampleInput } from "@renderer/test/exampleApi";
 import { renderWithProviders } from "@renderer/test/renderWithProviders";
-import { lotsToCheck, needsLotCheck } from "@renderer/lib/lotCheck";
+import { lotsToCheck, needsLotCheck, toAnswer } from "@renderer/lib/lotCheck";
 import { NO_DRAFT, StoreLotPanel, type LotDraft } from "./StoreLotPanel";
 
 const base = exampleInput().stores[0];
@@ -97,6 +97,63 @@ describe("StoreLotPanel", () => {
   it("keeps the question open after the outline is confirmed", () => {
     panel(store({ lot: { ...flaggedLot, needsCheck: false } }));
     expect(screen.getByText(/The question above is still open/)).toBeTruthy();
+  });
+
+  it("asks the map first about an area it did not answer for", () => {
+    const lot = {
+      ...base.lot!,
+      source: "estimated" as const,
+      estimateReason: "no-map-answer" as const,
+      needsCheck: true,
+    };
+    panel(store({ lot }));
+    expect(screen.getByText(/^The map did not answer/)).toBeTruthy();
+    const variant = (name: string): string | undefined =>
+      screen.getByRole("button", { name }).dataset.variant;
+    expect(variant("Ask the map again")).toBe("default");
+    expect(variant("Draw the lot")).toBe("outline");
+    expect(toAnswer(store({ lot }), undefined)).toBeNull();
+    expect(
+      toAnswer(
+        store({ lot: { ...lot, estimateReason: "not-mapped" } }),
+        undefined,
+      ),
+    ).toEqual({ tab: "lot", aim: "draw" });
+  });
+
+  it("lets an assumed area only be drawn, never confirmed", () => {
+    const assumed = store({
+      lot: {
+        ...base.lot!,
+        source: "estimated",
+        estimateReason: "not-mapped",
+        needsCheck: true,
+      },
+    });
+    const { setDraft, unmount } = panel(assumed);
+    expect(
+      screen.queryByRole("button", { name: "Outline is right" }),
+    ).toBeNull();
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByText("Earlier outlines")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Draw the lot" }));
+    expect(setDraft).toHaveBeenLastCalledWith({ ...NO_DRAFT, tool: "draw" });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Start from the assumed area" }),
+    );
+    const draft: LotDraft = setDraft.mock.lastCall![0];
+    expect(draft).toMatchObject({ tool: "edit", polygon: base.lot!.polygon });
+    unmount();
+
+    const saveButton = (): HTMLButtonElement =>
+      screen.getByRole("button", { name: "Save outline" });
+    const unchanged = panel(assumed, draft);
+    expect(saveButton().disabled).toBe(true);
+    unchanged.unmount();
+    const polygon = structuredClone(base.lot!.polygon);
+    (polygon.coordinates[0][1] as number[])[0] += 0.0001;
+    panel(assumed, { ...draft, polygon });
+    expect(saveButton().disabled).toBe(false);
   });
 
   it("warns while the suggested areas are picked, not for others", () => {

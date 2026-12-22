@@ -26,7 +26,7 @@ import { jumpsToCheck } from "@renderer/lib/priceJumps";
 import { useViewStore } from "@renderer/store/viewStore";
 import { useWatchlistStore } from "@renderer/store/watchlistStore";
 import { MeasureValue, ReturnValue } from "./MeasureValue";
-import { chainLimits } from "./NextSteps";
+import { chainLimits } from "@renderer/components/link/useNextSteps";
 
 /** A dash with the reason under it: missing is never empty and never zero. */
 function Missing({ reason }: Readonly<{ reason: string }>): React.JSX.Element {

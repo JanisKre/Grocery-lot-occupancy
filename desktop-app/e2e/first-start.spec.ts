@@ -1,17 +1,42 @@
 import { mainOf, openExample, openPage } from "./app";
+import { answerRequests, installDetector } from "./offline";
 import { expect, test } from "./test";
 
-test("a fresh start offers the example, isolated from the system", async ({
+test("a fresh start asks the app's question and offers three ways on", async ({
   launch,
 }) => {
   const { page } = await launch();
 
-  // Every page of an empty app leads to the same first steps.
-  for (const name of ["Map", "Occupancy", "Lots vs. price"] as const) {
+  // Both pages of an empty app say what it is for and what to do next.
+  for (const name of ["Link", "Stores"] as const) {
     await openPage(page, name);
+    const main = mainOf(page);
     await expect(
-      mainOf(page).getByRole("heading", { name: "How full are the lots?" }),
+      main.getByRole("heading", {
+        name: "Are a retailer’s parking lots fuller than a year ago, and does its share then rise when it reports the quarter?",
+      }),
     ).toBeVisible();
+    await expect(
+      main
+        .getByRole("list", { name: "How the answer comes about" })
+        .getByRole("listitem"),
+    ).toHaveText([
+      /Dated images of the lots/,
+      /The app counts the cars/,
+      /Fuller than a year ago\?/,
+      /What does the share do on the report\?/,
+    ]);
+    await expect(main.getByRole("heading", { level: 3 })).toHaveText([
+      "See the example",
+      "Try it with Walmart",
+      "Choose your own stores",
+    ]);
+    await expect(main.getByRole("button")).toHaveText([
+      "Open example",
+      "Load and analyse",
+      "Choose stores",
+    ]);
+    await expect(main).toContainText("Not investment advice");
   }
   expect(await page.evaluate(() => window.api.listWatchlists())).toEqual([]);
   expect(
@@ -21,13 +46,55 @@ test("a fresh start offers the example, isolated from the system", async ({
   ).toEqual([]);
 
   // A double click opens the example once.
-  await openPage(page, "Map");
+  await openPage(page, "Link");
   await mainOf(page).getByRole("button", { name: "Open example" }).dblclick();
   await expect(page.getByTestId("example-bar")).toBeVisible();
-  await expect(page.getByRole("status")).toContainText(["451 stores"]);
+  await openPage(page, "Stores");
+  await expect(mainOf(page).getByRole("status")).toHaveText(
+    "451 of 451 stores analysed",
+  );
   const lists = await page.evaluate(() => window.api.listWatchlists());
   expect(lists).toHaveLength(1);
   expect(lists[0].synthetic).toBe(true);
+});
+
+test("the Walmart trial adds 30 stores and analyses them at once", async ({
+  launch,
+  folder,
+}) => {
+  installDetector(folder);
+  const { app, page } = await launch({ userData: folder });
+  await answerRequests(app);
+  await mainOf(page).getByRole("button", { name: "Load and analyse" }).click();
+  await expect(page.getByTestId("question")).toContainText("Walmart");
+  const bar = page.getByTestId("job-bar");
+  await expect(bar).toContainText(/Store \d+ of 30/);
+  // It can be stopped, and what is done stays.
+  await expect
+    .poll(async () =>
+      page.evaluate(async () => (await window.api.listJobs())[0].done),
+    )
+    .toBeGreaterThan(0);
+  await bar.getByRole("button", { name: "Stop" }).click();
+  await expect(
+    page.getByText("Analysis stopped; what is done stays"),
+  ).toBeVisible();
+  await expect(bar).toBeHidden();
+  const { stores, counted } = await page.evaluate(async () => {
+    const [{ id }] = await window.api.listWatchlists();
+    const rows = await window.api.storeOccupancy({ watchlistId: id });
+    return {
+      stores: rows.length,
+      counted: rows.filter((row) => row.counted > 0).length,
+    };
+  });
+  expect(stores).toBe(30);
+  expect(counted).toBeGreaterThan(0);
+  await expect(
+    mainOf(page)
+      .getByRole("button", { name: /analysis/i })
+      .first(),
+  ).toBeEnabled();
 });
 
 test("data, settings and theme survive a restart", async ({
@@ -53,6 +120,24 @@ test("data, settings and theme survive a restart", async ({
   await expect(page.locator("html")).toHaveClass(/dark/);
   // The watchlist is still open, not only stored.
   await expect(page.getByTestId("example-bar")).toBeVisible();
-  await expect(page.getByRole("status")).toContainText(["451 Filialen"]);
+  await expect(
+    page.getByRole("button", { name: /451 Filialen/ }),
+  ).toBeVisible();
   expect(await page.evaluate(() => window.api.listWatchlists())).toEqual(lists);
+});
+
+test("addresses of the former pages lead to the new ones", async ({
+  launch,
+}) => {
+  const { page } = await launch();
+  await openExample(page);
+  for (const [former, now] of [
+    ["#/occupancy", "#/stores"],
+    ["#/share-price", "#/"],
+  ]) {
+    await page.evaluate((hash) => {
+      location.hash = hash;
+    }, former);
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe(now);
+  }
 });

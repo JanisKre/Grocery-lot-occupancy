@@ -15,14 +15,16 @@ stay on your computer. It describes data and gives no investment advice.
 
 ## What the app does
 
-- **Map.** Pick stores from 68,932 US locations of 38 listed chains, a file
-  or an address. The outline of each parking lot comes from OpenStreetMap
-  and can be corrected on the map.
-- **Occupancy.** Counts the vehicles on every archived image of a lot and
-  shows the fill rate over time, per store, chain and fiscal quarter.
-- **Lots vs. share price.** The change in fill and the share price on one
-  time axis, the change against the price reaction to the earnings report,
-  and a plain sentence on whether the data show a link.
+- **Link.** One question per chain: are its parking lots fuller than a year
+  ago, and does its share then rise when it reports the quarter? The page
+  leads from the images over the counted vehicles and the change in fill to
+  the share price, and says in a plain sentence whether the data show a link.
+- **Stores.** Pick stores from 68,932 US locations of 38 listed chains, a
+  file or an address. A click on a store shows every dated image of it. The
+  outline of each parking lot comes from OpenStreetMap and can be redrawn.
+- **One analysis.** "Start analysis" finds the lots, loads every archived
+  image and counts the vehicles, store by store; it can be stopped and
+  resumed at any time.
 - **Example watchlist.** Synthetic data of fictional chains, so that every
   page can be tried without images, a detector or prices.
 

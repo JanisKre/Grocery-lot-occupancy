@@ -1,6 +1,6 @@
-# Lots vs. share price: how the figures are made
+# Lots and share price: how the figures are made
 
-The page "Lots vs. share price" sets the change in how full a chain's parking
+The page "Link" sets the change in how full a chain's parking
 lots are against what its share did. This note gives every rule behind it.
 The app describes; the tests of the study are in `research/` and follow
 [research/SPECIFICATION.md](../research/SPECIFICATION.md).
@@ -12,7 +12,8 @@ Code: `desktop-app/src/shared/analysis/`. The aggregation is the same as in
 
 1. **Which images count.** Counted with one detector at one fixed threshold;
    exact capture day; 0.35 m per pixel or finer; at least 95 % of the tiles
-   loaded; building roofs masked; the lot has an outline; not taken on a
+   loaded; building roofs masked; the lot has an outline, not just an
+   [estimated area](image-series.md#estimated-areas); not taken on a
    day the chain is known to close (see below);
    not a repeat of another image; not taken out by you; known to be aerial or
    satellite, which follows from its vendor; not from the first 13 months of a
@@ -36,7 +37,7 @@ Code: `desktop-app/src/shared/analysis/`. The aggregation is the same as in
 | Compared stores | What you see |
 | --- | --- |
 | 30 or more | the value |
-| 5 to 29 | "n of 30", and a hollow point if you ask for thin quarters |
+| 5 to 29 | "n of 30" and a hollow point, unless you hide thin quarters |
 | 1 to 4 | only the number |
 
 Known closing days: Christmas for Walmart, Kroger, Costco, Target, Dollar

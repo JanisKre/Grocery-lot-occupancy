@@ -2,9 +2,16 @@ import {
   capturePrecision,
   sceneCountAt,
   sourceClassOf,
+  type Scene,
   type SeriesScene,
 } from "../image-series";
-import type { ExclusionReason, Store, StoreExclusion } from "../types";
+import type {
+  EstimateReason,
+  ExclusionReason,
+  Store,
+  StoreExclusion,
+} from "../types";
+import { capacityOf } from "./fill";
 import { quarterIndex } from "./fiscal";
 import { easter, lastWeekday, nthWeekday } from "./dates";
 
@@ -59,13 +66,56 @@ export function closedOn(ticker: string | null, day: string): boolean {
   ].includes(day);
 }
 
+/** The lot is only an estimated area: its vehicles are shown, nothing else. */
+export function lotEstimated(store: Pick<Store, "lot">): boolean {
+  return store.lot?.source === "estimated";
+}
+
+/** Why the area is only estimated; null: it is not. */
+export function estimateReasonOf(
+  store: Pick<Store, "lot">,
+): EstimateReason | null {
+  if (!lotEstimated(store)) return null;
+  return store.lot!.estimateReason ?? "no-map-answer";
+}
+
+/** Counted while the map did not say which buildings stand there. */
+export const lacksBuildings = (scene: Scene): boolean =>
+  scene.status === "done" && scene.roofMask == null && !scene.noBuildings;
+
+/**
+ * Whether an analysis has to ask the map again before the store is finished.
+ * A shared lot enters no figure, so nothing of it is missing.
+ */
+export function awaitsMap(
+  store: Pick<Store, "lot" | "ownLot">,
+  scenes: readonly Scene[],
+): boolean {
+  if (store.ownLot === false) return false;
+  return (
+    estimateReasonOf(store) === "no-map-answer" || scenes.some(lacksBuildings)
+  );
+}
+
+/** Parking spaces of the store's lot; null: none is known. */
+export function lotCapacity(store: Pick<Store, "lot">): number | null {
+  return store.lot && !lotEstimated(store)
+    ? capacityOf(store.lot.areaSqm)
+    : null;
+}
+
 /**
  * The map gives a sign that the lot serves other shops too, and nobody has
  * said whether it does. The primary measure is made of own lots only, so
  * the store stays out until the question is answered or its own part drawn.
+ * Of an estimated area the first question is whether it is the lot at all.
  */
 export function lotUnanswered(store: Pick<Store, "ownLot" | "lot">): boolean {
-  return store.ownLot == null && store.lot?.mayBeShared != null;
+  return (
+    store.ownLot == null &&
+    store.lot?.mayBeShared != null &&
+    !lotEstimated(store)
+  );
 }
 
 /**
@@ -84,6 +134,7 @@ export function imageExclusion(
   quarterEnds?: readonly string[],
 ): ExclusionReason | null {
   if (store.ownLot === false) return "shared-lot";
+  if (lotEstimated(store)) return "lot-estimated";
   if (lotUnanswered(store)) return "lot-unanswered";
   if (scene.status !== "done" || sceneCountAt(scene) == null)
     return "not-counted";
@@ -120,6 +171,7 @@ export function storeExclusion(
   quarterEnds?: readonly string[],
 ): StoreExclusion | null {
   if (store.ownLot === false) return "shared-lot";
+  if (lotEstimated(store)) return "lot-estimated";
   if (lotUnanswered(store)) return "lot-unanswered";
   return quarterEnds?.length === 0 ? "no-quarters" : null;
 }
@@ -127,7 +179,7 @@ export function storeExclusion(
 /**
  * The same as `imageExclusion` for the fill a store shows of its own: a shared
  * lot or a chain without quarters keeps one, although the figures leave it
- * out. Never call an image used because of this.
+ * out. An estimated area has none. Never call an image used because of this.
  */
 export function ownFillExclusion(
   scene: SeriesScene,

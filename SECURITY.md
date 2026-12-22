@@ -106,7 +106,8 @@ Relevant security properties already in place:
   main IPC event loop
 - Address search sends the typed text and the map centre to Photon
   (`photon.komoot.io`); lot outlines send the store's position to a public
-  Overpass server
+  Overpass server or, if none answers, ask `vector.openstreetmap.org` for
+  the map tiles around it (about 1.8 km wide each)
 
 Hardening of the packaged app and its supply chain:
 

@@ -11,6 +11,7 @@ import {
 import type { SeriesScene } from "@shared/image-series";
 import { exampleInput } from "@renderer/test/exampleApi";
 import { renderWithProviders } from "@renderer/test/renderWithProviders";
+import { useJobStore } from "@renderer/store/jobStore";
 import { useViewStore } from "@renderer/store/viewStore";
 import { useWatchlistStore } from "@renderer/store/watchlistStore";
 import { AddChains } from "./AddChains";
@@ -18,9 +19,10 @@ import { AddFromFile } from "./AddFromFile";
 import { MergedStoresDialog } from "./MergedStoresDialog";
 import { SceneReviewForm } from "./SceneReviewForm";
 
-beforeEach(() =>
-  useWatchlistStore.setState({ list: [], active: null, revision: 0 }),
-);
+beforeEach(() => {
+  useWatchlistStore.setState({ list: [], active: null, revision: 0 });
+  useJobStore.setState({ jobs: {} });
+});
 
 describe("AddFromFile", () => {
   it("puts every problem of a file into words", async () => {
@@ -82,6 +84,7 @@ describe("stores that are there already", () => {
         createWatchlist: async () => list,
         listWatchlists: async () => [],
         addStores,
+        startJob: async () => ({ id: "j", state: "running" }) as never,
       },
     });
     fireEvent.change(container.querySelector("input[type=file]")!, {
@@ -89,7 +92,7 @@ describe("stores that are there already", () => {
     });
     fireEvent.click(await screen.findByRole("button", { name: "Which ones?" }));
     expect(screen.getByText("row 4 repeats row 2")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Add stores" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add and analyse" }));
     return api;
   };
 
@@ -101,6 +104,10 @@ describe("stores that are there already", () => {
     await waitFor(() => expect(warning).toHaveBeenCalledOnce());
     expect(api.createWatchlist).toHaveBeenCalledWith(
       expect.objectContaining({ stores: [] }),
+    );
+    // The analysis follows without another click.
+    expect(api.startJob).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "analyse", watchlistId: "new" }),
     );
     const [title, options] = warning.mock.calls[0];
     expect(title).toBe("1 store added");
@@ -120,6 +127,7 @@ describe("stores that are there already", () => {
       throw new Error("WATCHLIST_FULL: x");
     });
     await waitFor(() => expect(failed).toHaveBeenCalledOnce());
+    expect(api.startJob).not.toHaveBeenCalled();
     expect(api.deleteWatchlist).toHaveBeenCalledWith({ watchlistId: "new" });
     expect(useWatchlistStore.getState().active).toBeNull();
   });
@@ -154,6 +162,11 @@ describe("AddChains", () => {
         }),
       },
     });
+    // The name of a chain is all it takes to find it.
+    const search = await screen.findByRole("searchbox");
+    fireEvent.change(search, { target: { value: "aaa" } });
+    expect(screen.queryByRole("checkbox", { name: /Chain WMT/ })).toBeNull();
+    fireEvent.change(search, { target: { value: "" } });
     // Nothing is chosen for the user; the one that may be enough is offered.
     fireEvent.click(
       await screen.findByRole("button", {
@@ -166,12 +179,12 @@ describe("AddChains", () => {
     expect(
       screen.getByText("Only 10,000 of the 21,000 chosen stores fit"),
     ).toBeTruthy();
-    expect(screen.getByText("5,000 of 6,000")).toBeTruthy();
-    expect(screen.getByText("5,000 of 15,000")).toBeTruthy();
+    expect(screen.getByText(/^5,000 of 6,000 stores/)).toBeTruthy();
+    expect(screen.getByText(/^5,000 of 15,000 stores/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Only Chain WMT" }));
     expect(screen.queryByTestId("cut")).toBeNull();
     fireEvent.click(screen.getByRole("checkbox", { name: /Chain AAA/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Add stores" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add and analyse" }));
     expect(api.sampleCatalogue).toHaveBeenCalledWith(
       expect.objectContaining({ perChain: null, room: 10_000 }),
     );

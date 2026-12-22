@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
-import { Loader2, RotateCw, ScanSearch, Square } from "lucide-react";
+import { Loader2, Play, RotateCw, Square } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { lotUnanswered } from "@shared/analysis/admissibility";
-import type { SeriesScene } from "@shared/image-series";
+import { lotEstimated, lotUnanswered } from "@shared/analysis/admissibility";
 import type { Store, StorePatch } from "@shared/types";
 import { aerialLayer, imageLayer } from "@renderer/components/map/baseLayers";
 import { Badge } from "@renderer/components/ui/badge";
@@ -25,9 +24,10 @@ import { capturePrecision } from "@shared/image-series";
 import { captureDate, isoDate, num, percent } from "@renderer/lib/format";
 import { lotsToCheck, needsLotCheck } from "@renderer/lib/lotCheck";
 import { notify } from "@renderer/lib/notify";
+import { startAnalysis } from "@renderer/lib/useAnalyse";
 import { useOccupancy, withoutFill } from "@renderer/lib/useOccupancy";
 import { useQuery } from "@renderer/lib/useQuery";
-import { useJobStore } from "@renderer/store/jobStore";
+import { useJobStore, useRunningJob } from "@renderer/store/jobStore";
 import { useSettingsStore } from "@renderer/store/settingsStore";
 import {
   useViewStore,
@@ -35,28 +35,18 @@ import {
   type StoreTab,
 } from "@renderer/store/viewStore";
 import { useWatchlistStore } from "@renderer/store/watchlistStore";
+import { LotDrawing } from "./LotDrawing";
 import { LotMap } from "./LotMap";
 import { NO_DRAFT, StoreLotPanel, type LotDraft } from "./StoreLotPanel";
+import { shownOutline } from "./shownOutline";
 import { StoreInfoPanel } from "./StoreInfoPanel";
 import { openingScene, seriesPoints } from "./StoreSeriesChart";
 import { StoreTimePanel } from "./StoreTimePanel";
 
-/** The outline the shown image was counted inside. */
-function outlineOf(
-  store: Store,
-  scene: SeriesScene | undefined,
-): Store["lot"] | NonNullable<Store["boundaryPeriods"]>[number] | undefined {
-  if (scene?.outline?.kind !== "period") return store.lot;
-  return (
-    store.boundaryPeriods?.find((p) => p.until === scene.outline?.until) ??
-    store.lot
-  );
-}
-
 /**
  * Everything about one store: its lot from above on the left; its images
- * over time, its outline and its origin on the right. Opened from the map,
- * the tables and the charts alike.
+ * over time, its outline and its origin on the right. Opened from the stores
+ * page, the quarter's stores and whatever waits for an answer.
  */
 export function StoreDialog({
   store,
@@ -75,6 +65,7 @@ export function StoreDialog({
   const settings = useSettingsStore((s) => s.settings);
   const modelReady = useSettingsStore((s) => s.model?.available ?? false);
   const scan = useJobStore((s) => s.scans[store.id]);
+  const jobRunning = useRunningJob() != null;
   const { set, openStore } = useViewStore();
   const occupancy = useOccupancy().byStore.get(store.id);
   const ref = { watchlistId: watchlist.id, storeId: store.id };
@@ -109,9 +100,8 @@ export function StoreDialog({
   );
   const running = scan?.state === "discovering" || scan?.state === "scanning";
   const editing = draft.tool !== "view";
-  const layer = synthetic
-    ? null
-    : scene && !editing
+  const layer =
+    scene && !editing
       ? imageLayer(scene.image, settings)
       : aerialLayer(settings);
 
@@ -126,8 +116,9 @@ export function StoreDialog({
   }
 
   function startScan(keys?: string[]): void {
-    if (!modelReady) {
-      set({ modelWizardOpen: true });
+    // The analysis brings what is missing: the outline, the model.
+    if (!modelReady || !store.lot) {
+      startAnalysis([store.id]);
       return;
     }
     void window.api
@@ -185,9 +176,11 @@ export function StoreDialog({
               {!synthetic && needsLotCheck(store) && (
                 <Badge variant="warning">
                   {t(
-                    lotUnanswered(store)
-                      ? "store.leftOut"
-                      : "store.checkOutline",
+                    lotEstimated(store)
+                      ? "occupancy.status.estimated"
+                      : lotUnanswered(store)
+                        ? "store.leftOut"
+                        : "store.checkOutline",
                   )}
                 </Badge>
               )}
@@ -250,45 +243,60 @@ export function StoreDialog({
                   {t("common.stop")}
                 </Button>
               </div>
-            ) : !store.lot ? (
-              <p className="max-w-56 text-xs text-muted-foreground">
-                {t("series.needsOutline")}
-              </p>
             ) : (
-              <Button size="sm" disabled={editing} onClick={() => startScan()}>
-                {scenes.length > 0 ? <RotateCw /> : <ScanSearch />}
-                {t(scenes.length > 0 ? "series.scanNew" : "series.scan")}
+              <Button
+                size="sm"
+                variant={scenes.length > 0 ? "outline" : "default"}
+                disabled={editing || jobRunning}
+                onClick={() => startScan()}
+              >
+                {scenes.length > 0 ? <RotateCw /> : <Play />}
+                {t(scenes.length > 0 ? "series.scanNew" : "hint.analyse")}
               </Button>
             ))}
         </div>
         <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[14rem_auto] overflow-y-auto md:grid-cols-[minmax(0,1fr)_minmax(24rem,36rem)] md:grid-rows-1 md:overflow-hidden">
           <div className="relative min-h-0">
-            <LotMap
-              key={store.id}
-              store={store}
-              outline={
-                editing
-                  ? (draft.polygon ??
-                    // Drawn anew over the present one, which shows through.
-                    (draft.tool === "draw"
-                      ? (store.lot?.polygon ?? null)
-                      : null))
-                  : (outlineOf(store, scene)?.polygon ?? null)
-              }
-              layer={layer}
-              boxes={boxes.data}
-              tool={draft.tool}
-              candidates={draft.candidates?.candidates}
-              picked={draft.picked}
-              onPick={(osm) => {
-                const picked = new Set(draft.picked);
-                if (!picked.delete(osm)) picked.add(osm);
-                setDraft({ ...draft, picked });
-              }}
-              onOutline={(polygon) =>
-                setDraft({ ...draft, tool: "edit", polygon })
-              }
-            />
+            {synthetic ? (
+              <LotDrawing
+                fill={
+                  (series.data &&
+                    seriesPoints(series.data, store).find(
+                      (p) => p.scene.key === scene?.key,
+                    )?.fill) ??
+                  null
+                }
+                marked
+                className="h-full w-full"
+              />
+            ) : (
+              <LotMap
+                key={store.id}
+                store={store}
+                outline={
+                  editing
+                    ? (draft.polygon ??
+                      // Drawn anew over the present one, which shows through.
+                      (draft.tool === "draw"
+                        ? (store.lot?.polygon ?? null)
+                        : null))
+                    : (shownOutline(store, scene)?.polygon ?? null)
+                }
+                layer={layer}
+                boxes={boxes.data}
+                tool={draft.tool}
+                candidates={draft.candidates?.candidates}
+                picked={draft.picked}
+                onPick={(osm) => {
+                  const picked = new Set(draft.picked);
+                  if (!picked.delete(osm)) picked.add(osm);
+                  setDraft({ ...draft, picked });
+                }}
+                onOutline={(polygon) =>
+                  setDraft({ ...draft, tool: "edit", polygon })
+                }
+              />
+            )}
             {scene && !editing && (
               <p
                 className="tabular absolute bottom-6 left-3 z-10 rounded-md border bg-card px-2.5 py-1.5 text-xs shadow"
@@ -331,7 +339,7 @@ export function StoreDialog({
                       touch();
                     }}
                     onScan={
-                      synthetic || running || !store.lot ? null : startScan
+                      synthetic || running || jobRunning ? null : startScan
                     }
                     onRetry={(key) => startScan([key])}
                   />

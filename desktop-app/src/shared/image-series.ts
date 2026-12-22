@@ -7,7 +7,7 @@ import { sweepIndex } from "./threshold-sweep";
 // Not from "./types": its analysis module imports this one.
 import { VehicleSweepBoxSchema } from "./types/detection";
 import { IsoDaySchema, type BoundaryGeometry } from "./types/geometry";
-import { IdSchema, type BoundaryPeriod } from "./types/store";
+import { IdSchema, type BoundaryPeriod, type LotOutline } from "./types/store";
 
 /**
  * The image series of a store: every archived image of its lot, each counted
@@ -50,6 +50,13 @@ export const SceneSchema = z.object({
    * at hand, so the count is not masked.
    */
   roofMask: z.string().max(200).nullable().optional(),
+  /**
+   * With `roofMask` null: the map answered and has no building there. Absent:
+   * it did not answer, or an earlier version counted the image. The next
+   * analysis then fetches the buildings and applies them to the vehicles
+   * stored; the detector does not run again.
+   */
+  noBuildings: z.literal(true).optional(),
   /** Vehicles the detector found anywhere in the capture, lowest threshold. */
   candidates: z.number().int().nonnegative().optional(),
   /** Thresholds the image was counted at, ascending. */
@@ -61,11 +68,17 @@ export type Scene = z.infer<typeof SceneSchema>;
 
 /** Which outline a scene is counted inside. */
 export const SceneOutlineSchema = z.object({
-  /** `period`: an outline drawn for older images; `current`: today's. */
-  kind: z.enum(["current", "period", "none"]),
+  /**
+   * `period`: an outline drawn for older images; `current`: today's;
+   * `estimated`: today's, an area nobody has confirmed (`LotOutline.source`).
+   */
+  kind: z.enum(["current", "period", "estimated", "none"]),
   /** For `period`: the outline applies to images taken before this day. */
   until: IsoDaySchema.optional(),
-  /** Area of the outline; the capacity of the lot follows from it. */
+  /**
+   * Area of the outline; the capacity of the lot follows from it. Absent for
+   * an estimated one, so that nobody computes a fill rate.
+   */
   areaSqm: z.number().positive().optional(),
 });
 export type SceneOutline = z.infer<typeof SceneOutlineSchema>;
@@ -465,7 +478,8 @@ export function edgeMarginM(image: ImageryCandidate): number {
  */
 export function outlineFor(
   capturedAt: string | null,
-  current: { polygon: BoundaryGeometry; areaSqm: number } | null | undefined,
+  current:
+    Pick<LotOutline, "polygon" | "areaSqm" | "source"> | null | undefined,
   periods: readonly BoundaryPeriod[] = [],
 ): { polygon: BoundaryGeometry | null; outline: SceneOutline } {
   if (capturedAt) {
@@ -484,12 +498,15 @@ export function outlineFor(
       };
     }
   }
-  return current
-    ? {
-        polygon: current.polygon,
-        outline: { kind: "current", areaSqm: current.areaSqm },
-      }
-    : { polygon: null, outline: { kind: "none" } };
+  if (!current) return { polygon: null, outline: { kind: "none" } };
+  const { polygon, areaSqm, source } = current;
+  return {
+    polygon,
+    outline:
+      source === "estimated"
+        ? { kind: "estimated" }
+        : { kind: "current", areaSqm },
+  };
 }
 
 /** Identifies the outline in a comparison over time: both legs need the same. */

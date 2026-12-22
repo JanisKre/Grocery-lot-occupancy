@@ -47,7 +47,7 @@ export function CommandPalette(): React.JSX.Element {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { setTheme } = useTheme();
-  const { set, openStore } = useViewStore();
+  const { set, showStore } = useViewStore();
   const watchlist = useWatchlistStore((s) => s.active);
   const { openExample, importFile } = useWatchlistStore.getState();
   const update = useSettingsStore((s) => s.update);
@@ -131,7 +131,7 @@ export function CommandPalette(): React.JSX.Element {
         icon: LineChart,
         run: () => {
           set({ ticker });
-          return navigate("/share-price");
+          return navigate("/");
         },
       })),
     },
@@ -169,7 +169,12 @@ export function CommandPalette(): React.JSX.Element {
               <CommandItem
                 key={store.id}
                 value={`${store.name} ${store.address ?? ""} ${store.id}`}
-                onSelect={() => run(() => openStore(store.id))}
+                onSelect={() =>
+                  run(() => {
+                    showStore(store.id);
+                    return navigate("/stores");
+                  })
+                }
               >
                 <MapPin />
                 <span className="truncate">{store.name}</span>

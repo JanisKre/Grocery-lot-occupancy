@@ -1,10 +1,10 @@
 /** Parking areas OpenStreetMap knows around a store. */
 import { z } from "zod";
 import { BoundaryGeometrySchema } from "../types/geometry";
-import { OsmRefSchema, SharedLotSignSchema } from "../types/store";
+import { LotAreaRefSchema, SharedLotSignSchema } from "../types/store";
 
 export const LotCandidateSchema = z.object({
-  osm: OsmRefSchema,
+  osm: LotAreaRefSchema,
   /** The parking area less the buildings on it. */
   polygon: BoundaryGeometrySchema,
   areaSqm: z.number().positive(),

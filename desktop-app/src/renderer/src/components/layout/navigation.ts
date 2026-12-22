@@ -2,7 +2,6 @@ import {
   ChartNoAxesCombined,
   Map as MapIcon,
   Settings,
-  SquareParking,
   type LucideIcon,
 } from "lucide-react";
 
@@ -13,11 +12,10 @@ export interface NavItem {
   icon: LucideIcon;
 }
 
-/** The app's pages, in the order of the work: where, how full, what then. */
+/** The question and its answer first, then the stores behind it. */
 export const NAV_ITEMS: readonly NavItem[] = [
-  { to: "/", labelKey: "nav.map", icon: MapIcon },
-  { to: "/occupancy", labelKey: "nav.occupancy", icon: SquareParking },
-  { to: "/share-price", labelKey: "nav.sharePrice", icon: ChartNoAxesCombined },
+  { to: "/", labelKey: "nav.link", icon: ChartNoAxesCombined },
+  { to: "/stores", labelKey: "nav.stores", icon: MapIcon },
 ];
 export const SETTINGS_ITEM: NavItem = {
   to: "/settings",

@@ -40,4 +40,21 @@ function RadioGroupItem({
   );
 }
 
-export { RadioGroup, RadioGroupItem };
+/** One option drawn as a card: the whole of it is the control. */
+function RadioGroupCard({
+  className,
+  ...props
+}: React.ComponentProps<typeof RadioGroupPrimitive.Item>): React.JSX.Element {
+  return (
+    <RadioGroupPrimitive.Item
+      data-slot="radio-group-card"
+      className={cn(
+        "rounded-md border-2 border-transparent bg-card text-left outline-none hover:border-border focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=checked]:border-primary",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export { RadioGroup, RadioGroupCard, RadioGroupItem };

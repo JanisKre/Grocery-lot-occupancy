@@ -156,7 +156,7 @@ export function AddByAddress(): React.JSX.Element {
             ])
           }
         >
-          {t("address.add")}
+          {t("add.andAnalyse")}
         </Button>
       </div>
     </div>

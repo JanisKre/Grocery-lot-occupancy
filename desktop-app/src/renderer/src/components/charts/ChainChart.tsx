@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { ChainQuarter, PriceLine, ReturnWindow } from "@shared/types";
-import { num, percent, signed, signedPercent } from "@renderer/lib/format";
+import { percent, signed, signedPercent } from "@renderer/lib/format";
 import {
   dayMs,
   lineRuns,
@@ -26,27 +26,24 @@ import {
 import { ChartTooltip } from "./ChartTooltip";
 import { QuarterMark, YTick } from "./marks";
 import {
-  linearScale,
-  linePath,
-  nearestIndex,
-  niceAxis,
-  timeTicks,
-} from "./scale";
+  hasPrices,
+  LEFT,
+  panelLayout,
+  PricePanel,
+  RIGHT,
+  TimeGrid,
+  timeScale,
+} from "./panels";
+import { linearScale, linePath, nearestIndex, niceAxis } from "./scale";
 import { usePointCursor } from "./use-point-cursor";
 import { useWidth } from "./use-width";
-
-const LEFT = 52;
-const RIGHT = 16;
-const FILL = { top: 20, height: 136 };
-const PRICE = { top: 186, height: 128 };
-const HEIGHT = PRICE.top + PRICE.height + 24;
-const DAY = 86_400_000;
 
 /**
  * Fill and share price of one chain: two panels, one time axis, each with
  * its own scale. Above, the change in fill (or the fill) per fiscal quarter
  * with its standard error; below, the closes with the first trading day
- * after each report. A quarter without enough stores stays a gap.
+ * after each report. A quarter without enough stores stays a gap; a panel
+ * without anything to show is left out.
  */
 export function ChainChart({
   quarters,
@@ -55,7 +52,6 @@ export function ChainChart({
   window: returnWindow,
   showThin,
   years,
-  noFill,
   moves,
   onOpenQuarter,
 }: Readonly<{
@@ -66,8 +62,6 @@ export function ChainChart({
   showThin: boolean;
   /** Only the last years; null: everything. */
   years: number | null;
-  /** Why no quarter has a value, for the empty panel. */
-  noFill: string;
   /** The stored series, for the large moves the user confirmed. */
   moves: QuarterPrices;
   onOpenQuarter: (periodEnd: string) => void;
@@ -78,21 +72,16 @@ export function ChainChart({
 
   const view = useMemo(() => {
     const all = quarterPoints(quarters, metric, showThin);
-    const closes = (prices?.points ?? []).map(
-      ([day, close]) => [dayMs(day), close] as const,
+    const x = timeScale(
+      Math.min(...quarters.map((q) => dayMs(q.previousEnd))),
+      Math.max(
+        ...all.map((p) => Math.max(p.t, p.dayZero ?? 0)),
+        ...(prices?.points.slice(-1).map(([day]) => dayMs(day)) ?? []),
+      ),
+      years,
+      right,
     );
-    const last = Math.max(
-      ...all.map((p) => Math.max(p.t, p.dayZero ?? 0)),
-      closes.at(-1)?.[0] ?? 0,
-    );
-    const first = Math.min(
-      ...quarters.map((q) => dayMs(q.previousEnd)),
-      last - 365 * DAY,
-    );
-    const from =
-      years == null ? first : Math.max(first, last - years * 365.25 * DAY);
-    const points = all.filter((p) => p.t >= from);
-    const shown = closes.filter(([at]) => at >= from);
+    const points = all.filter((p) => p.t >= x.domain[0]);
     const reach = points.flatMap((p) =>
       p.fill
         ? [p.fill.value - (p.fill.se ?? 0), p.fill.value + (p.fill.se ?? 0)]
@@ -100,26 +89,18 @@ export function ChainChart({
     );
     return {
       points,
-      closes: shown,
-      x: linearScale([from, last + 20 * DAY], [LEFT, right]),
+      x,
       fill: niceAxis(reach, { zero: metric === "change", count: 4 }),
-      price: niceAxis(
-        shown.map(([, close]) => close),
-        { count: 4 },
-      ),
+      layout: panelLayout(reach.length > 0, hasPrices(prices)),
     };
   }, [quarters, prices, metric, showThin, years, right]);
 
-  const { points, closes, x } = view;
-  const yFill = linearScale(view.fill.domain, [
-    FILL.top + FILL.height,
-    FILL.top,
-  ]);
-  const yPrice = linearScale(view.price.domain, [
-    PRICE.top + PRICE.height,
-    PRICE.top,
-  ]);
-  const filled = points.some((p) => p.fill);
+  const { points, x, layout } = view;
+  const upper = layout.fill;
+  const yFill = linearScale(
+    view.fill.domain,
+    upper ? [upper.bottom, upper.top] : [0, 0],
+  );
   const cursor = usePointCursor({
     count: points.length,
     label: t("chain.chartLabel"),
@@ -140,14 +121,6 @@ export function ChainChart({
   });
   const active = cursor.active == null ? null : points[cursor.active];
   const leftOut = active && leftOutText(t, active.quarter, "chain");
-  /** Where a report's mark points: the close of its day, else the axis. */
-  const reportY = (periodEnd: string): number => {
-    const close = prices?.reportCloses[periodEnd];
-    return close == null ? PRICE.top + PRICE.height : yPrice(close);
-  };
-  const withheldFrom = prices?.withheldAfter
-    ? x(Math.max(x.domain[0], dayMs(prices.withheldAfter)))
-    : null;
   const fillTick = (value: number): string =>
     metric === "change"
       ? signed(value, view.fill.digits)
@@ -174,58 +147,36 @@ export function ChainChart({
       >
         <svg
           width={width}
-          height={HEIGHT}
+          height={layout.height}
           className="block text-xs"
           aria-hidden
           data-testid="chain-chart"
         >
-          {/* Time axis, shared by both panels */}
-          {timeTicks(x.domain as [number, number], right - LEFT).map((tick) => (
-            <g key={tick.t}>
-              <line
-                x1={x(tick.t)}
-                x2={x(tick.t)}
-                y1={FILL.top}
-                y2={PRICE.top + PRICE.height}
-                stroke="var(--foreground)"
-                strokeOpacity={tick.month === 1 ? 0.12 : 0.05}
-              />
-              <text
-                x={x(tick.t)}
-                y={HEIGHT - 8}
-                textAnchor="middle"
-                className="fill-muted-foreground tabular"
-              >
-                {tick.month === 1
-                  ? tick.year
-                  : t("analysis.calendarQuarter", {
-                      n: Math.floor(tick.month / 3) + 1,
-                    })}
-              </text>
-            </g>
-          ))}
+          <TimeGrid x={x} right={right} bottom={layout.bottom} />
 
           {/* The pointed-at quarter and its report */}
           {active && (
             <>
-              <rect
-                x={Math.max(LEFT, x(dayMs(active.quarter.previousEnd)))}
-                y={FILL.top}
-                width={Math.max(
-                  1,
-                  x(active.t) -
-                    Math.max(LEFT, x(dayMs(active.quarter.previousEnd))),
-                )}
-                height={FILL.height}
-                fill="var(--chart-1)"
-                opacity={0.1}
-              />
+              {upper && (
+                <rect
+                  x={Math.max(LEFT, x(dayMs(active.quarter.previousEnd)))}
+                  y={upper.top}
+                  width={Math.max(
+                    1,
+                    x(active.t) -
+                      Math.max(LEFT, x(dayMs(active.quarter.previousEnd))),
+                  )}
+                  height={upper.bottom - upper.top}
+                  fill="var(--chart-1)"
+                  opacity={0.1}
+                />
+              )}
               {active.dayZero != null && active.dayZero <= x.domain[1] && (
                 <line
                   x1={x(active.dayZero)}
                   x2={x(active.dayZero)}
-                  y1={FILL.top}
-                  y2={PRICE.top + PRICE.height}
+                  y1={(upper ?? layout.price)?.top}
+                  y2={layout.bottom}
                   stroke="var(--chart-2)"
                   strokeDasharray="3 3"
                 />
@@ -233,172 +184,97 @@ export function ChainChart({
             </>
           )}
 
-          {/* Fill */}
-          <text x={LEFT} y={11} className="fill-foreground font-medium">
-            {t(`chain.panel.${metric}`)}
-          </text>
-          {(filled ? view.fill.ticks : []).map((tick) => (
-            <YTick
-              key={tick}
-              y={yFill(tick)}
-              left={LEFT}
-              right={right}
-              label={fillTick(tick)}
-              strong={metric === "change" && tick === 0}
-            />
-          ))}
-          {!filled && (
-            <text
-              x={(LEFT + right) / 2}
-              y={FILL.top + FILL.height / 2}
-              textAnchor="middle"
-              className="fill-muted-foreground"
-            >
-              {noFill}
-            </text>
-          )}
-          {lineRuns(points).map((run) => (
-            <path
-              key={run[0].t}
-              d={linePath(run.map((p) => [x(p.t), yFill(p.fill!.value)]))}
-              fill="none"
-              stroke="var(--chart-1)"
-              strokeWidth={2}
-              strokeLinejoin="round"
-            />
-          ))}
-          {points.map((point, index) => {
-            const at = x(point.t);
-            if (!point.fill)
-              // No value: a short tick on the lower edge says the quarter is
-              // there; pointing at it says why.
-              return (
-                <line
-                  key={point.t}
-                  x1={at}
-                  x2={at}
-                  y1={FILL.top + FILL.height - 7}
-                  y2={FILL.top + FILL.height}
-                  stroke="var(--muted-foreground)"
-                  strokeWidth={2}
-                  data-gap
-                />
-              );
-            const { value, se, thin } = point.fill;
-            return (
-              <g key={point.t}>
-                {se != null && (
-                  <path
-                    d={`M${at - 3} ${yFill(value + se)}h6m-3 0V${yFill(value - se)}m-3 0h6`}
-                    stroke="var(--chart-1)"
-                    strokeWidth={1.25}
-                    opacity={0.75}
-                    fill="none"
-                  />
-                )}
-                <QuarterMark
-                  x={at}
-                  y={yFill(value)}
-                  thin={thin}
-                  heldOut={point.quarter.heldOut}
-                  active={index === cursor.active}
-                />
-              </g>
-            );
-          })}
-
-          {/* Share price */}
-          <text
-            x={LEFT}
-            y={PRICE.top - 11}
-            className="fill-foreground font-medium"
-          >
-            {t(
-              prices?.adjusted === false
-                ? "chain.panel.close"
-                : "chain.panel.adjusted",
-            )}
-          </text>
-          {closes.length > 0 ? (
+          {upper && (
             <>
-              {view.price.ticks.map((tick) => (
+              <text
+                x={LEFT}
+                y={upper.top - 9}
+                className="fill-foreground font-medium"
+              >
+                {t(`chain.panel.${metric}`)}
+              </text>
+              {view.fill.ticks.map((tick) => (
                 <YTick
                   key={tick}
-                  y={yPrice(tick)}
+                  y={yFill(tick)}
                   left={LEFT}
                   right={right}
-                  label={num(tick, view.price.digits)}
+                  label={fillTick(tick)}
+                  strong={metric === "change" && tick === 0}
                 />
               ))}
-              <path
-                d={linePath(
-                  closes.map(([at, close]) => [x(at), yPrice(close)]),
-                )}
-                fill="none"
-                stroke="var(--chart-2)"
-                strokeWidth={1.75}
-                strokeLinejoin="round"
-              />
+              {lineRuns(points).map((run) => (
+                <path
+                  key={run[0].t}
+                  d={linePath(run.map((p) => [x(p.t), yFill(p.fill!.value)]))}
+                  fill="none"
+                  stroke="var(--chart-1)"
+                  strokeWidth={2}
+                  strokeLinejoin="round"
+                />
+              ))}
               {points.map((point, index) => {
-                if (point.dayZero == null || point.dayZero < x.domain[0])
-                  return null;
-                const y = reportY(point.quarter.periodEnd);
+                const at = x(point.t);
+                if (!point.fill)
+                  // No value: a short tick on the lower edge says the quarter is
+                  // there; pointing at it says why.
+                  return (
+                    <line
+                      key={point.t}
+                      x1={at}
+                      x2={at}
+                      y1={upper.bottom - 7}
+                      y2={upper.bottom}
+                      stroke="var(--muted-foreground)"
+                      strokeWidth={2}
+                      data-gap
+                    />
+                  );
+                const { value, se, thin } = point.fill;
                 return (
-                  <path
-                    key={point.t}
-                    d={`M${x(point.dayZero)} ${y - 5}l4.5 -8h-9z`}
-                    fill="var(--chart-2)"
-                    stroke="var(--card)"
-                    strokeWidth={1}
-                    opacity={
-                      cursor.active == null || index === cursor.active ? 1 : 0.4
-                    }
-                  />
+                  <g key={point.t}>
+                    {se != null && (
+                      <path
+                        d={`M${at - 3} ${yFill(value + se)}h6m-3 0V${yFill(value - se)}m-3 0h6`}
+                        stroke="var(--chart-1)"
+                        strokeWidth={1.25}
+                        opacity={0.75}
+                        fill="none"
+                      />
+                    )}
+                    <QuarterMark
+                      x={at}
+                      y={yFill(value)}
+                      thin={thin}
+                      heldOut={point.quarter.heldOut}
+                      active={index === cursor.active}
+                    />
+                  </g>
                 );
               })}
             </>
-          ) : (
-            <text
-              x={(LEFT + right) / 2}
-              y={PRICE.top + PRICE.height / 2}
-              textAnchor="middle"
-              className="fill-muted-foreground"
-            >
-              {t(
-                prices?.withheldAfter
-                  ? "chain.allWithheld"
-                  : "chain.noPricesInPanel",
-              )}
-            </text>
           )}
-          {withheldFrom != null && withheldFrom < right && (
-            <g data-testid="withheld-region">
-              <rect
-                x={withheldFrom}
-                y={PRICE.top}
-                width={right - withheldFrom}
-                height={PRICE.height}
-                fill="var(--muted-foreground)"
-                opacity={0.12}
-              />
-              {right - withheldFrom > 90 && (
-                <text
-                  x={(withheldFrom + right) / 2}
-                  y={PRICE.top + PRICE.height / 2}
-                  textAnchor="middle"
-                  className="fill-muted-foreground"
-                >
-                  {t("chain.withheld")}
-                </text>
+
+          {layout.price && prices && (
+            <PricePanel
+              panel={layout.price}
+              prices={prices}
+              reports={points.flatMap((p) =>
+                p.dayZero == null
+                  ? []
+                  : [{ periodEnd: p.quarter.periodEnd, dayZero: p.dayZero }],
               )}
-            </g>
+              active={active?.quarter.periodEnd}
+              x={x}
+              right={right}
+            />
           )}
         </svg>
       </div>
       {active && (
         <ChartTooltip
           x={x(active.t)}
-          top={FILL.top}
+          top={(upper ?? layout.price)?.top}
           width={width}
           title={quarterLabel(t, active.quarter)}
           rows={[

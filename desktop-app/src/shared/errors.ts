@@ -38,8 +38,12 @@ export const ERROR_CODES = [
   "PRICE_BLOCKED_BY_POLICY",
   /** The outline crosses itself or has no area. */
   "OUTLINE_INVALID",
+  /** An estimated area was to be taken as the lot without a change. */
+  "LOT_NOT_DRAWN",
   /** The model release does not exist (yet), so nothing can be downloaded. */
   "MODEL_UNAVAILABLE",
+  /** Its download failed or arrived damaged. Nothing is lost; try again. */
+  "MODEL_DOWNLOAD_FAILED",
   SCAN_NEEDS_MODEL,
   SCAN_NO_IMAGES,
   SCAN_BUSY,

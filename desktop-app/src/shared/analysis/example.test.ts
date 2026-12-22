@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SeriesSceneSchema } from "../image-series";
 import {
   AnalysisOverviewSchema,
+  ChainAnalysisSchema,
   RETURN_WINDOWS,
   SEGMENTS,
   StoreSchema,
@@ -10,7 +11,7 @@ import {
 } from "../types";
 import { analyse, quarterEndsOf } from "./assemble";
 import { EXAMPLE_CHAINS, buildExample } from "./example";
-import { MIN_PAIRS } from "./fill";
+import { MIN_PAIRS, median } from "./fill";
 import { storeOccupancy } from "./occupancy";
 
 const example = buildExample();
@@ -90,6 +91,29 @@ describe("the example watchlist", () => {
     expect(rows.some((r) => r.leftOut === "shared-lot")).toBe(true);
     for (const row of rows)
       expect(row.usable).toBe(row.leftOut ? 0 : row.fillImages);
+  });
+
+  it("lists the images of a chain that enter its figures, one by one", () => {
+    for (const knowledge of ["hindsight", "known"] as const) {
+      const chain = analyse(example, { ...query, knowledge }).chain("EX1")!;
+      ChainAnalysisSchema.parse(chain);
+      const { images, provenance } = chain;
+      const used = provenance.sources.reduce((n, s) => n + s.images, 0);
+      expect(images).toHaveLength(used);
+      expect(images.map((i) => i.date)).toEqual(
+        images.map((i) => i.date).sort(),
+      );
+      const [{ storeId, typical }] = images;
+      const own = images.filter((i) => i.storeId === storeId);
+      expect(typical).toBe(median(own.map((i) => i.fill)));
+      if (knowledge === "hindsight") {
+        const store = example.stores.find((s) => s.id === storeId)!;
+        const scenes = example.scenes.get(storeId)!;
+        const ends = quarterEndsOf(example.reference, store);
+        const row = storeOccupancy(store, scenes, example.instrument, ends);
+        expect(typical).toBeCloseTo(row.typicalFill!, 9);
+      }
+    }
   });
 
   it("keeps some quarters when only known images count", () => {

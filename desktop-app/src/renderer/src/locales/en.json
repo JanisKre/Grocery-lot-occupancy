@@ -19,10 +19,10 @@
     "within": "Within tolerance"
   },
   "add": {
-    "about": "about {{value}} compared",
+    "about": "about {{value}} comparable per quarter",
     "allStores": "All stores",
+    "andAnalyse": "Add and analyse",
     "asOf": "Store locations: OpenStreetMap, as of {{date}}",
-    "columnExpected": "Expected per quarter, 30 needed",
     "cutDensest": "{{chain}} would get only {{part}} of its {{all}} stores. Free images are probably enough only with all of them.",
     "cutText": "Every chain gets the same number of stores, up to its size; the draw is random. For whole chains, choose fewer.",
     "cutTitle": "Only {{room}} of the {{asked}} chosen stores fit",
@@ -31,26 +31,24 @@
     "duplicates_one": "{{formatted}} was not added because the same store is already there.",
     "duplicates_other": "{{formatted}} were not added because the same stores are already there.",
     "effort": {
-      "hours": "Counting takes about {{from}} to {{to}} hours (test runs: 45 seconds to 3 minutes per store). You can stop and resume at any time.",
-      "minutes": "Counting takes about {{from}} to {{to}} minutes (test runs: 45 seconds to 3 minutes per store). You can stop and resume at any time."
+      "hours": "Takes about {{from}} to {{to}} hours. You can stop and resume at any time.",
+      "minutes": "Takes about {{from}} to {{to}} minutes. You can stop and resume at any time."
     },
     "expectKnown": "Before the report almost none of it is known: the archive publishes an image a median of 374 days after it was taken.",
     "expectSource": "Rough estimate from a sample of 300 stores, December 2026, for the free Esri Wayback archive: one store more or less in the sample shifts the Walmart figure by 44.",
     "expectText": "A result needs 30 stores compared per quarter. All Walmart stores give a median of 44, but fewer than 30 in 13 of 35 quarters; Costco gives 6, Kroger 0. The other chains are not measured.",
-    "expectTitle": "Free images are probably enough for Walmart only, and only with all its stores",
+    "expectTitle": "An answer needs 30 comparable stores per quarter. Free images probably reach that only with all Walmart stores.",
     "failed": "The stores could not be added",
     "full": "This watchlist is full ({{max}} stores). Create a new one for more.",
-    "notMeasured": "not measured",
     "onlyDensest": "Only {{chain}}",
-    "partOf": "{{part}} of {{all}}",
+    "partOf": "{{part}} of {{all}} stores",
     "perChain": "Stores per chain",
     "perChainHelp": "A chain needs at least {{count}} stores photographed in the same quarter of two years. Few stores have such images, so a sample of the stores rarely suffices.",
     "pickDensest": "Choose all {{chain}} stores",
     "pickFirst": "Choose at least one chain.",
-    "pickGrocers": "Select food and consumables",
     "pickNone": "Clear selection",
     "random": "{{value}}, random",
-    "recommended": "all stores, recommended",
+    "search": "Search chains, for example Walmart",
     "seedHelp": "The draw is random with a fixed starting number ({{seed}}), so the same choice always gives the same stores.",
     "states": "States",
     "statesChosen_one": "{{count}} state",
@@ -69,7 +67,6 @@
     "withoutState_other": "{{formatted}} stores have no state and are not picked when you filter by state"
   },
   "address": {
-    "add": "Add store",
     "approximate": "Approximate",
     "note": "The text you type is sent to OpenStreetMap’s address search.",
     "placeholder": "Name, street, city",
@@ -160,6 +157,15 @@
     "time": "Time",
     "title": "Record of requests",
     "tokens": "Tokens in / out"
+  },
+  "analyse": {
+    "again_one": "Try {{count}} store again",
+    "again_other": "Try {{count}} stores again",
+    "offline": "You are offline; the images come from the internet.",
+    "resume": "Continue analysis",
+    "scope_one": "{{formatted}} store of the list.",
+    "scope_other": "All {{formatted}} open stores of the list.",
+    "start": "Start analysis"
   },
   "analysis": {
     "announcement": {
@@ -269,21 +275,21 @@
     "shareAlone": "Share alone",
     "storesCounted": "Stores counted",
     "verdict": {
-      "fewChains": "No verdict yet: {{chains}} of {{neededChains}} chains needed.",
+      "fewChains": "No answer yet: {{chains}} of {{neededChains}} chains needed.",
       "knownOf": "The figures were known before the report in {{known}} of them.",
       "limit": {
-        "images-left-out": "No verdict yet: none of the counted images of {{ticker}} can be used.",
-        "no-fiscal-calendar": "No verdict: the app does not know the fiscal quarters of {{ticker}}.",
-        "no-outlines": "No verdict yet: the lots of {{ticker}} have no outlines.",
-        "no-prices": "No verdict yet: prices for {{ticker}} are missing.",
-        "no-report": "No verdict yet: for too many quarters no report is known or chosen.",
-        "no-ticker": "No verdict: the chain has no listed share.",
-        "not-counted": "No verdict yet: no vehicles are counted for {{ticker}}.",
-        "not-known-in-time": "No verdict: enough was known before the report in only {{n}} of {{needed}} quarters needed.",
-        "prices-incomplete": "No verdict yet: the prices for {{ticker}} do not cover enough quarters.",
-        "too-few-pairs": "No verdict yet: {{n}} of {{needed}} quarters needed. Too few stores have images from the same quarter of two years."
+        "images-left-out": "No answer yet: none of the counted images of {{ticker}} can be used.",
+        "no-fiscal-calendar": "No answer: the app does not know the fiscal quarters of {{ticker}}.",
+        "no-outlines": "No answer yet: no parking lot of {{ticker}} is analysed.",
+        "no-prices": "No answer yet: the share prices of {{ticker}} are missing.",
+        "no-report": "No answer yet: for too many quarters the day of the report is not known.",
+        "no-ticker": "No answer: the chain has no listed share.",
+        "not-counted": "No answer yet: no parking lot of {{ticker}} is analysed.",
+        "not-known-in-time": "No answer: enough was known before the report in only {{n}} of the {{needed}} quarters needed.",
+        "prices-incomplete": "No answer yet: the prices of {{ticker}} do not cover enough quarters.",
+        "too-few-pairs": "No answer yet: {{n}} of {{needed}} quarters have enough stores to compare with a year ago."
       },
-      "noVariation": "No verdict: the values do not differ.",
+      "noVariation": "No answer: the values do not differ.",
       "none": {
         "hindsight": {
           "chain": "In hindsight, no clear link between fuller lots and the share’s reaction to the report ({{n}} quarters).",
@@ -315,13 +321,16 @@
           "pooled": "Going by what was known before the report, fuller lots tended to go with a better reaction ({{n}} quarters of {{chains}} chains)."
         }
       },
-      "tooFew": "No verdict yet: {{n}} of {{needed}} quarters needed."
+      "tooFew": "No answer yet: {{n}} of {{needed}} quarters needed.",
+      "unusedWhy": "Main reason: {{reason}}.",
+      "unused_one": "No answer yet: {{cars}} cars are counted in {{formatted}} image, but it cannot be used.",
+      "unused_other": "No answer yet: {{cars}} cars are counted in {{formatted}} images, but none of them can be used."
     },
     "verdictShort": {
       "no-clear-link": "No clear link",
       "not-tested": "Values only",
       "points-to-link": "Points to a link",
-      "too-few": "No verdict yet"
+      "too-few": "No answer yet"
     },
     "window": {
       "announcement": "Around the report",
@@ -370,25 +379,39 @@
     "allWithheld": "Prices withheld (held-out period)",
     "chartLabel": "Fill and share price by fiscal quarter",
     "chartTitle": "{{chain}}: lots and share price",
+    "delisted": "The share of {{chain}} has not been traded since {{year}}.",
+    "delistedAdd": "Add another chain",
+    "delistedText": "Only images and reports up to {{year}} can be set against it, so an answer is unlikely. For a clear test, take a chain that is traded today, such as Walmart.",
+    "fillAbove": "Above it, on the same time axis, the parking lots appear once their images are counted.",
     "infoFill": "Fill rate is the number of counted vehicles in percent of the estimated parking capacity; it can exceed 100%. The change compares the same stores with a year earlier, in percentage points.",
     "infoGaps": "A quarter with fewer than 30 stores compared stays a gap. The change is not adjusted for weekday and holidays.",
     "infoPanels": "Two panels share one time axis; each has its own scale.",
     "infoPrice": "Triangles mark the first trading day on which the market could react to a report. A report after the close counts for the next day.",
-    "metric": "What the upper panel shows",
-    "metricChange": "Change",
-    "metricLevel": "Fill rate",
-    "noPricesInPanel": "No prices imported",
+    "metric": "What the chart shows",
+    "nothingYet": "A chart will set every image against the share price here. See what that looks like:",
     "openHint": "Click for stores and images",
     "panel": {
       "adjusted": "Adjusted close",
       "change": "Change in fill from a year earlier, percentage points",
       "close": "Close, dividends not included",
+      "images": "Fill of each image less what is usual at that store, percentage points",
       "level": "Fill rate, percent of capacity"
     },
+    "pricesBelow": "The share price appears below, on the same time axis, once prices are loaded.",
     "range": "Time range",
     "rangeAll": "All years",
     "rangeYears_one": "Last {{count}} year",
     "rangeYears_other": "Last {{count}} years",
+    "view": {
+      "change": "Compared with a year ago",
+      "images": "Single images",
+      "level": "How full"
+    },
+    "viewText": {
+      "change": "Above: how much fuller the same lots were than a year earlier. Below: the share, with a triangle at each report.",
+      "images": "Each dot is one image: was this lot fuller or emptier than usual? Good to look at, not yet a result.",
+      "level": "Above: how full the lots were on average. Below: the share, with a triangle at each report."
+    },
     "withheld": "Withheld"
   },
   "chart": {
@@ -424,54 +447,6 @@
     "setupText": "Choose a provider with your own key, or a model on this computer.",
     "setupTitle": "The assistant is not set up",
     "switch": "switch conversation"
-  },
-  "checklist": {
-    "dismiss": "Hide this list",
-    "done": "done",
-    "failed": "Failed: {{reason}}",
-    "failedStores_one": "Failed for {{formatted}} store",
-    "failedStores_other": "Failed for {{formatted}} stores",
-    "lots": {
-      "action": "Check the next one",
-      "flagged_one": "{{formatted}} store left out until you answer",
-      "flagged_other": "{{formatted}} stores left out until you answer",
-      "rest_one": "optional: {{formatted}} lot nobody has looked at",
-      "rest_other": "optional: {{formatted}} lots nobody has looked at",
-      "text": "Does each lot belong to its store alone? Other shops’ customers would be counted too.",
-      "title": "Check lots"
-    },
-    "model": {
-      "action": "Install",
-      "text": "Finds the vehicles in the images, on this computer",
-      "title": "Detector"
-    },
-    "of": "{{done}} of {{total}}",
-    "outlines": {
-      "action": "Read outlines",
-      "text": "The parking lots as mapped in OpenStreetMap",
-      "title": "Outlines",
-      "unmapped_one": "{{formatted}} store has no lot in OpenStreetMap. Draw the outline yourself.",
-      "unmapped_other": "{{formatted}} stores have no lot in OpenStreetMap. Draw the outlines yourself."
-    },
-    "prices": {
-      "action": "Add prices",
-      "text": "Daily closes per ticker, from your own source",
-      "title": "Prices"
-    },
-    "scan": {
-      "absent_one": "{{formatted}} almost empty image waits: was the store already there?",
-      "absent_other": "{{formatted}} almost empty images wait: was the store already there?",
-      "action": "Count vehicles",
-      "look": "Look at the image",
-      "text": "Every dated image of every lot",
-      "title": "Vehicles"
-    },
-    "stores": {
-      "action": "Add stores",
-      "text": "The places this watchlist looks at",
-      "title": "Stores"
-    },
-    "title": "To the first result"
   },
   "command": {
     "actions": "Actions",
@@ -511,7 +486,7 @@
   },
   "controls": {
     "hindsight": "All images",
-    "hindsightBadge": "Hindsight",
+    "hindsightBadge": "Looking back",
     "hindsightHelp": "All images: every image taken in the quarter, also those published only later. Good for asking whether the link exists at all, not for asking whether it could have been known.",
     "knowledge": "Images used",
     "known": {
@@ -522,9 +497,9 @@
     },
     "knownHelp": "Known: only images that were already published when the window starts, which is before the report, at the quarter’s end or the day after the report, depending on the window. Free archives publish about a year after capture (median 374 days), so few comparisons remain.",
     "knownOff": "“Known before” does not apply to the fiscal quarter: none of its images is published before it begins.",
-    "options": "Options",
-    "showThin": "Show thin quarters",
+    "showThin": "Show quarters with few stores",
     "showThinHelp": "Quarters with 5 to 29 of the 30 stores needed, drawn hollow. They are never part of the result. Below 5 stores only the number is given.",
+    "title": "How it is calculated",
     "window": "Share move"
   },
   "detector": {
@@ -544,7 +519,9 @@
     "JOB_BUSY": "Another job of this kind is running.",
     "LLM_EMPTY_ANSWER": "The model gave no answer.",
     "LLM_NOT_CONFIGURED": "The assistant is not set up.",
-    "MODEL_UNAVAILABLE": "The detector cannot be downloaded at the moment.",
+    "LOT_NOT_DRAWN": "This area is only assumed. Draw the store’s parking lot.",
+    "MODEL_DOWNLOAD_FAILED": "The download of the car detection broke off. Check the internet connection and try again; nothing is lost.",
+    "MODEL_UNAVAILABLE": "The car detection is not at its download address. Try again later, or put your own model into the folder shown in the settings under Vehicle detection.",
     "NOT_FOUND": "It no longer exists.",
     "OSM_UNAVAILABLE": "No OpenStreetMap server answers right now. Try again in a few minutes.",
     "OUTLINE_INVALID": "The outline crosses itself or has no area.",
@@ -577,6 +554,7 @@
     "duplicate": "Same capture as another image",
     "excluded-by-user": "Taken out by you",
     "incomplete": "Image has gaps over the lot",
+    "lot-estimated": "The area is only assumed, the lot is not drawn yet",
     "lot-unanswered": "Nobody has said whether the lot is shared",
     "new-store": "Store open for less than 13 months",
     "no-exact-date": "No exact capture date",
@@ -741,6 +719,29 @@
     "tooLarge16": "Too large for 16 GB",
     "unfiltered": "No safety training"
   },
+  "hint": {
+    "absent_one": "{{formatted}} almost empty image: was the store already there?",
+    "absent_other": "{{formatted}} almost empty images: was the store already there?",
+    "analyse": "Analyse this store",
+    "answer": "Answer",
+    "askMap": "Ask the map again",
+    "change": "Change",
+    "estimated": "The map knows no parking lot here, so the cars were counted in an assumed area (dashed). Draw the lot to see how full it is.",
+    "failed": "That did not work here. {{reason}}",
+    "look": "Look at the image",
+    "mapSilent": "The map did not answer, so the cars were counted in an assumed area (dashed). Ask it again, or draw the lot yourself.",
+    "modelFirst": "The first time it also loads the car detection.",
+    "noBuildings_one": "The map did not say which buildings stand here, so {{formatted}} counted image cannot be used yet.",
+    "noBuildings_other": "The map did not say which buildings stand here, so {{formatted}} counted images cannot be used yet.",
+    "notCounted": "The parking lot is found (yellow), the cars are not counted yet.",
+    "notStarted": "Not analysed yet. The app finds the parking lot and counts the cars in every image.",
+    "offline": "You are offline. Images and analysis need the internet; what is counted stays.",
+    "ownLot": "Does the lot belong to this store alone? Until you answer, the store stays out of the result.",
+    "shared": "This lot is shared with other shops, so the store stays out of the result.",
+    "unmapped": "The map knows no parking lot here. Draw it once, then the cars can be counted.",
+    "waits": "The running analysis has yet to reach this store.",
+    "working": "This store is being analysed: {{step}}"
+  },
   "imagery": {
     "attribution": "Copyright line",
     "map": "Aerial images on the map",
@@ -775,24 +776,36 @@
     "url": "Address of the tiles",
     "urlHelp": "XYZ with {z}, {x}, {y}, or WMS with {bbox-epsg-3857}"
   },
+  "images": {
+    "chartLabel": "Single images over time, fuller or emptier than usual",
+    "difference": "Difference",
+    "open": "Click shows the image",
+    "usual": "Usual at this store"
+  },
   "jobs": {
+    "analyse": {
+      "cancelled": "Analysis stopped; what is done stays",
+      "done": "Analysis finished",
+      "failed": "The analysis did not work",
+      "title": "Analysing stores"
+    },
+    "awaitingMap_one": "The map did not answer for {{formatted}} store; the next analysis catches up",
+    "awaitingMap_other": "The map did not answer for {{formatted}} stores; the next analysis catches up",
     "failed_one": "{{formatted}} failed",
     "failed_other": "{{formatted}} failed",
+    "hoursLeft_one": "about {{formatted}} hour left",
+    "hoursLeft_other": "about {{formatted}} hours left",
     "images": "image {{done}} of {{total}}",
+    "minutesLeft_one": "about {{formatted}} minute left",
+    "minutesLeft_other": "about {{formatted}} minutes left",
     "moreFailed": "and {{formatted}} more",
-    "outlines": {
-      "cancelled": "Reading outlines stopped",
-      "done": "Outlines read",
-      "failed": "Reading outlines failed",
-      "noneFound": "No lots found in OpenStreetMap",
-      "title": "Reading lot outlines"
+    "phase": {
+      "images": "looking for images",
+      "model": "loading the car detection, only this once",
+      "modelOf": "loading the car detection, {{done}} of {{total}} MB, only this once",
+      "outline": "finding the parking lot"
     },
-    "scan": {
-      "cancelled": "Counting stopped; what is counted is kept",
-      "done": "Vehicles counted",
-      "failed": "Counting failed",
-      "title": "Counting vehicles"
-    },
+    "preparing": "Getting ready",
     "skipped": {
       "no-outline_one": "{{formatted}} store without an outline",
       "no-outline_other": "{{formatted}} stores without an outline",
@@ -803,7 +816,7 @@
       "up-to-date_one": "{{formatted}} store already up to date",
       "up-to-date_other": "{{formatted}} stores already up to date"
     },
-    "stores": "{{done}} of {{total}} stores",
+    "storeOf": "Store {{n}} of {{total}}",
     "why": "Why?",
     "whyTitle": "What failed"
   },
@@ -830,26 +843,7 @@
     "title": "Large moves of {{symbol}}"
   },
   "latest": {
-    "basis": "{{pairs}}, images from {{range}}.",
-    "compared": "Newest quarter with enough comparisons (to {{date}}):",
-    "comparedOut": "Newest quarter with enough comparisons (to {{date}}, not in the result):",
-    "fill": {
-      "down": "lots {{value}} percentage points emptier",
-      "flat": "lots as full as a year earlier",
-      "up": "lots {{value}} percentage points fuller"
-    },
-    "move": "{{share}} {{own}} (market {{market}})",
-    "moveAlone": "{{share}} {{own}} (no market series)",
-    "newest": "Newest quarter (to {{date}}):",
-    "newestOut": "Newest quarter (to {{date}}, not in the result):",
-    "noMove": "{{share}} without a figure: {{reason}}",
-    "open": "Details",
-    "share": {
-      "announcement": "share around the report",
-      "drift": "share after the report",
-      "quarter": "share over the quarter",
-      "runup": "share before the report"
-    }
+    "open": "Details"
   },
   "leftOut": {
     "held-out": "held-out period",
@@ -869,6 +863,7 @@
     "error": "± 1 standard error",
     "gap": "Gap: too few stores",
     "heldOut": "Held-out period",
+    "image": "One image of one store",
     "thin": {
       "pairs": "5 to 29, not in the result",
       "stores": "5 to 29 stores, not in the result"
@@ -878,12 +873,12 @@
     "calendarCounted": "Counted, but this share is not one of the study’s: its fiscal quarters are not known.",
     "images-left-out": "No usable image",
     "no-fiscal-calendar": "Fiscal quarters not known",
-    "no-outlines": "No lot outlines yet",
-    "no-prices": "No prices imported",
+    "no-outlines": "No lot analysed yet",
+    "no-prices": "No prices yet",
     "no-report": "Reports missing",
     "no-ticker": "No listed share",
     "noTickerCounted": "Counted, but not linked to a share without a ticker.",
-    "not-counted": "No vehicles counted yet",
+    "not-counted": "Not analysed yet",
     "not-known-in-time": "Not enough known before the report",
     "prices-incomplete": "Prices incomplete",
     "too-few-pairs": "Too few stores compared"
@@ -902,16 +897,21 @@
     "specification-not-frozen": "Study rules not final yet",
     "synthetic-example": "Synthetic data, fictional chains"
   },
+  "link": {
+    "question": "Are the parking lots of {{chain}} fuller than a year ago, and does the share then rise when the chain reports its quarter?",
+    "questionAll": "When a chain’s parking lots are fuller than a year ago, does its share rise when it reports the quarter?"
+  },
   "lot": {
     "addCorner": "Add a corner here",
     "area": "Area",
     "areaAndSpaces": "{{area}} m², about {{spaces}} spaces",
     "capacityHelp": "Estimated: area divided by {{value}} m² per space, including lanes. The figure is fixed so that all stores are measured the same way.",
+    "changeFirst": "This is still the assumed area. Fit it to the parking lot, then save.",
     "checkText": "Does the outline cover this store’s lot and nothing else?",
     "confirm": "Outline is right",
     "confirmedStillOpen": "The outline is confirmed. The question above is still open.",
     "corner": "Corner {{n}}",
-    "draw": "Draw outline",
+    "draw": "Draw the lot",
     "drawPart": "Draw only this store’s part",
     "earlier": {
       "full": "A store can have at most {{count}} earlier outlines.",
@@ -927,11 +927,15 @@
       "until": "Present outline valid until"
     },
     "edit": "Edit outline",
+    "estimatedStores_one": "{{formatted}} store left out until you draw its parking lot",
+    "estimatedStores_other": "{{formatted}} stores left out until you draw their parking lots",
+    "estimatedText": "The map knows no parking lot here. This is the ground around the building, streets included. It shows how many cars stand there; how full the lot is follows once you draw it.",
+    "fromAssumed": "Start from the assumed area",
     "fromOsm": "Pick from OpenStreetMap",
+    "fromTiles": "Read from the simplified map: whether it is a multi-storey car park and when the store opened is not known.",
     "leftOutUntil": "This store enters no figure until you answer.",
     "mapLabel": "Aerial image with the lot of {{name}}",
     "next": "Next lot to check ({{formatted}} left)",
-    "noImage": "The example has no images",
     "none": "No outline yet. Without one, no vehicles can be counted.",
     "noneMapped": "OpenStreetMap has no parking lot here. Draw the outline yourself.",
     "own": {
@@ -952,8 +956,10 @@
     },
     "sharedText": "This store enters no figure. If the image shows which part is its own, draw only that part.",
     "shownImage": "Image of {{date}}",
+    "silentText": "The map did not answer. This is the ground around the building, streets included. It shows how many cars stand there; how full the lot is follows once the map answers or you draw it.",
     "source": "Source",
     "sourceOf": {
+      "estimated": "Assumed around the store",
       "manual": "Drawn by you",
       "osm": "OpenStreetMap",
       "synthetic": "Example"
@@ -966,7 +972,7 @@
         "title": "Draw the outline"
       },
       "edit": {
-        "text": "Drag the corners, or focus one and use the arrow keys. Delete removes a corner.",
+        "text": "Drag the corners, or focus one and use the arrow keys (with Shift in larger steps). Delete removes a corner.",
         "title": "Edit the outline"
       },
       "pick": {
@@ -990,6 +996,7 @@
     "base": "Map background",
     "fictional": "Fictional places: no map underneath",
     "fillOn": "{{fill}} full on {{date}}",
+    "imageLoading": "Image is loading",
     "legend": "Fill rate in the latest image",
     "legendOver": "{{from}} and more",
     "legendRange": "{{from}} to {{to}}",
@@ -1014,7 +1021,6 @@
   },
   "model": {
     "description": "The app needs a model to find vehicles in the images. It runs on this computer; no image leaves it.",
-    "dismiss": "Do not remind me",
     "done": "Installed. Vehicles can be counted now.",
     "downloadFailed": "The download failed: {{error}}",
     "downloadNow": "Download",
@@ -1022,39 +1028,23 @@
     "folder": "Folder of the model:",
     "idle": "The model comes from this project’s release page and is checked after the download.",
     "install": "Install detector",
-    "missingBar": "Vehicle detection is not installed; images cannot be counted yet.",
     "ready": "The detector is installed.",
     "unavailable": "There is no model to download yet. Put your own ONNX model into this folder; the app finds it by itself."
   },
   "nav": {
-    "map": "Map",
-    "occupancy": "Occupancy",
+    "link": "Link",
     "settings": "Settings",
-    "sharePrice": "Lots vs. price"
+    "stores": "Stores"
   },
   "next": {
-    "draw": "Draw a lot outline",
-    "images-left-out": "See why images are left out",
-    "label": "Next:",
-    "no-model": "Install the vehicle detection",
-    "no-outlines": "Load the lot outlines",
-    "no-prices": "Import prices",
+    "images-left-out": "See why",
+    "no-prices": "Load prices",
     "no-ticker": "Enter the ticker",
-    "not-counted": "Count vehicles",
-    "not-known-in-time": "Use all images, in hindsight",
+    "not-known-in-time": "Use all images, looking back",
     "prices-incomplete": "Check the prices",
-    "running": "A job is running; the figures follow by themselves.",
     "too-few-pairs": "Add stores"
   },
   "occupancy": {
-    "atMost": "At most {{n}} of {{needed}} stores",
-    "chainChart": "Fill per quarter, {{chain}}",
-    "chainsShown": "{{shown}} of {{total}} chains shown",
-    "chartText": {
-      "change": "Percentage points, same stores compared with a year earlier",
-      "level": "Percent of capacity, mean of the counted stores"
-    },
-    "chartTitle": "Fill by chain and fiscal quarter",
     "column": {
       "capacity": "Capacity",
       "chain": "Chain",
@@ -1065,42 +1055,17 @@
       "state": "State",
       "typical": "Typical fill"
     },
-    "countAll": "Count vehicles",
-    "countText_one": "The app loads every dated image of {{formatted}} store and counts the vehicles on this computer. What is counted is kept.",
-    "countText_other": "The app loads every dated image of {{formatted}} stores and counts the vehicles on this computer. What is counted is kept.",
-    "countTitle": "Count the vehicles in all images?",
-    "emptyText": "Charts appear here once vehicles are counted for chains with a known fiscal calendar.",
-    "emptyTitle": "Nothing counted yet",
-    "imagesLeftOut": "{{value}} left out",
-    "imagesUsed": "Images used",
-    "infoLevel": "Fill rates differ between chains because lots are sized differently; compare a chain with itself, not with others.",
-    "leftOutText": "Main reason: {{reason}} ({{n}}). The state of every store is in the list below.",
-    "leftOutTitle_one": "{{formatted}} image counted, not usable",
-    "leftOutTitle_other": "{{formatted}} images counted, none usable",
-    "newest": "Newest from {{date}}",
-    "ofStores_one": "of {{formatted}} store",
-    "ofStores_other": "of {{formatted}} stores",
-    "outlines": "With outline",
-    "readOutlines": "Read outlines",
     "status": {
-      "noOutline": "No outline",
+      "estimated": "Area assumed, lot not drawn",
+      "mapSilent": "Map did not answer",
+      "noOutline": "No lot found, draw it",
       "noQuarters": "Counted, not linked to a share",
       "noneUsable": "No usable image",
-      "notCounted": "Not counted",
+      "notCounted": "Not analysed yet",
       "ok": "Counted",
       "shared": "Shared lot, left out",
       "unanswered": "Left out until you answer"
-    },
-    "stores": "Stores",
-    "storesCounted": "Counted",
-    "tooFew": {
-      "change": "No quarter has {{needed}} stores counted a year apart yet",
-      "level": "No quarter has {{needed}} counted stores yet"
-    },
-    "tooFewText": "At most {{n}} so far. A mean of fewer says little about the chain; each store’s own fill is in the list below.",
-    "unlinkedMore_one": "and {{count}} more chain",
-    "unlinkedMore_other": "and {{count}} more chains",
-    "unlinkedTitle": "Counted, but without a share price"
+    }
   },
   "overpass": {
     "hint": "Outlines come from public OpenStreetMap servers. If you run your own Overpass server, it is asked first.",
@@ -1211,10 +1176,12 @@
     "lag": "Published",
     "lagDays": "a median of {{days}} days after capture",
     "market": "Market series",
+    "mostly": "mostly: {{reason}}",
     "noDetector": "nothing counted",
     "noImages": "none",
     "noMarket": "none, share moves not adjusted",
     "noPrices": "none imported",
+    "noneUsed": "none of {{formatted}} can be used",
     "pilotBadge": "Esri Wayback: pilot only, not for publication",
     "prices": "Prices",
     "pricesUntil": "{{source}}, until {{date}}",
@@ -1334,7 +1301,6 @@
     "legendExcluded": "Left out",
     "legendRange": "Range: stricter or laxer detection, shifted lot edge",
     "looking": "Looking for dated images …",
-    "needsOutline": "Needs a lot outline first",
     "none": "No dated image found",
     "noneText": "The Esri Wayback archive has no image with a date for this lot.",
     "notLooked": "No images looked for yet",
@@ -1381,11 +1347,29 @@
   },
   "start": {
     "addStores": "Add stores",
-    "description": "The app counts the vehicles on store parking lots in dated aerial and satellite images and sets the change against the chain’s share price.",
-    "example": "Open example",
-    "exampleNote": "The example shows everything with invented chains and figures.",
+    "example": "See the example",
+    "exampleAction": "Open example",
+    "exampleText": "Everything at once, with invented chains and figures.",
+    "how": "This app looks at it for US retailers, with images from above. “No link” is an answer too.",
+    "lastYear": "last year",
+    "note": "The cars are counted on this computer; share prices you bring yourself.",
     "openFile": "Open watchlist file",
-    "title": "How full are the lots?"
+    "own": "Choose your own stores",
+    "ownAction": "Choose stores",
+    "ownText": "From 38 listed US chains, from a file or by address.",
+    "question": "Are a retailer’s parking lots fuller than a year ago, and does its share then rise when it reports the quarter?",
+    "report": "report",
+    "step": {
+      "cars": "The app counts the cars",
+      "change": "Fuller than a year ago?",
+      "images": "Dated images of the lots",
+      "share": "What does the share do on the report?"
+    },
+    "thisYear": "this year",
+    "trial": "Try it with Walmart",
+    "trialAction": "Load and analyse",
+    "trialName": "Walmart, trial",
+    "trialText": "{{stores}} real stores, about {{from}} to {{to}} minutes. Shows real images and cars; an answer needs many more stores."
   },
   "store": {
     "about": "Store",
@@ -1403,7 +1387,6 @@
       "state": "State",
       "ticker": "Ticker"
     },
-    "imagesCounted": "{{value}} images counted",
     "latestFill": "Latest fill rate",
     "leftOut": "Left out: is the lot shared?",
     "location": "Location from",
@@ -1434,6 +1417,41 @@
     "usableImages_one": "median of {{formatted}} usable image",
     "usableImages_other": "median of {{formatted}} usable images"
   },
+  "stores": {
+    "backToAll": "Back to all stores",
+    "counted_one": "{{done}} of {{formatted}} store analysed",
+    "counted_other": "{{done}} of {{formatted}} stores analysed",
+    "map": "Map",
+    "mapSilent_one": "The map did not answer for {{formatted}} store; it is not finished.",
+    "mapSilent_other": "The map did not answer for {{formatted}} stores; they are not finished.",
+    "table": "Table",
+    "view": "Show as",
+    "waiting_one": "{{formatted}} store needs an answer from you.",
+    "waiting_other": "{{formatted}} stores need an answer from you."
+  },
+  "strip": {
+    "class": {
+      "orthophoto": "Aircraft",
+      "satellite": "Satellite"
+    },
+    "count": "{{cars}} cars",
+    "countOf": "{{cars}} cars on about {{spaces}} spaces: {{fill}} full",
+    "datesFollow": "dates follow",
+    "dating": "Date follows",
+    "drawing": "A drawing, not an image: the example is invented",
+    "failed": "The image archive does not answer. {{reason}}",
+    "full": "{{value}} full",
+    "keys": "Click or use the arrow keys",
+    "label": "Images of {{name}}",
+    "metres": "{{value}} m",
+    "newer": "Newer image",
+    "notCounted": "not counted",
+    "notUsed": "Not part of the result: {{reason}}",
+    "older": "Older image",
+    "title_one": "{{formatted}} image from above",
+    "title_other": "{{formatted}} images from above, oldest first",
+    "today": "Today’s aerial image"
+  },
   "table": {
     "chain": "Chain",
     "delisted": "listed until {{year}}",
@@ -1459,6 +1477,55 @@
     "light": "Light",
     "system": "As the system",
     "title": "Appearance"
+  },
+  "tile": {
+    "cars": {
+      "none": "Nothing counted yet",
+      "noneNote": "The app counts the cars in every image.",
+      "note_one": "in {{formatted}} image. Usually {{usual}} of the spaces are taken.",
+      "note_other": "in {{formatted}} images. Usually {{usual}} of the spaces are taken.",
+      "title": "2. Cars counted",
+      "unusableNote_one": "in {{formatted}} image. It cannot be compared yet; the store says why.",
+      "unusableNote_other": "in {{formatted}} images. They cannot be compared yet; the stores say why."
+    },
+    "change": {
+      "emptier": "emptier in the quarter to {{date}}, {{stores}} stores compared.",
+      "fewStores_one": "can be compared. The list has {{formatted}} store of this chain; at least {{needed}} are needed.",
+      "fewStores_other": "can be compared. The list has {{formatted}} stores of this chain; at least {{needed}} are needed.",
+      "fuller": "fuller in the quarter to {{date}}, {{stores}} stores compared.",
+      "none": "{{n}} of {{needed}} stores",
+      "noneNote": "have an image from the same quarter of two years, in the best quarter so far.",
+      "same": "as full as before in the quarter to {{date}}, {{stores}} stores compared.",
+      "title": "3. Fuller than a year ago?"
+    },
+    "images": {
+      "none": "No images yet",
+      "noneNote_one": "{{formatted}} store is waiting.",
+      "noneNote_other": "{{formatted}} stores are waiting.",
+      "note_one": "dated images, of {{n}} of {{formatted}} store",
+      "note_other": "dated images, of {{n}} of {{formatted}} stores",
+      "soon": "The first ones appear here in a few minutes.",
+      "title": "1. Images from above"
+    },
+    "label": "How the answer comes about",
+    "share": {
+      "ahead": "{{value}} points better than the market ({{market}}) in the same days.",
+      "alone": "without the market to compare with",
+      "behind": "{{value}} points worse than the market ({{market}}) in the same days.",
+      "level": "the same as the market ({{market}}) in the same days.",
+      "noMove": "No figure",
+      "none": "No prices yet",
+      "noneNote": "Closing prices of {{chain}}, from a file or a provider of yours.",
+      "ofQuarter": "Quarter to {{date}}: {{text}}",
+      "ready": "Prices are there",
+      "readyNote": "They are compared as soon as a quarter has {{needed}} stores.",
+      "title": {
+        "announcement": "4. Share around the report",
+        "drift": "4. Share after the report",
+        "quarter": "4. Share in the quarter itself",
+        "runup": "4. Share before the report"
+      }
+    }
   },
   "ui": {
     "mobileSidebar": "The app’s pages",
@@ -1508,7 +1575,7 @@
     "n_other": "{{formatted}} quarters",
     "range": "{{low}} to {{high}}",
     "rho": "Spearman ρ",
-    "title": "Result",
+    "title": "Answer",
     "withinQuarter": "Chains are compared with each other within the same calendar quarter."
   },
   "watchlist": {

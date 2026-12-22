@@ -14,9 +14,11 @@ Code: `desktop-app/src/shared/imagery-sources.ts`,
 
 - `waybackconfig.json` lists the versions with their publication date. The
   tilemap service says which version changed the tile at a place, so there is
-  one request per change, not one per version.
+  one request per change, not one per version. Up to six stretches of the
+  archive are searched at once.
 - Date, resolution, accuracy and provider of an image come from the metadata
-  service of its version.
+  service of its version. That service is slow at times, so the list of
+  images appears first and the dates follow.
 - At 300 sampled stores the archive holds about 0.3 images per store and year
   that the study can use (`research/imagery_density/README.md`). Fewer than 30
   comparable stores per quarter is therefore the normal case, not an error.

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ChevronsUpDown, Loader2 } from "lucide-react";
+import { ChevronsUpDown, Loader2, Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { MIN_PAIRS } from "@shared/analysis/fill";
 import { drawSizes } from "@shared/catalogue-draw";
@@ -19,9 +19,9 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@renderer/components/ui/alert";
-import { Badge } from "@renderer/components/ui/badge";
 import { Button } from "@renderer/components/ui/button";
 import { Checkbox } from "@renderer/components/ui/checkbox";
+import { Input } from "@renderer/components/ui/input";
 import { Label } from "@renderer/components/ui/label";
 import {
   Popover,
@@ -40,8 +40,8 @@ import type { NewStore } from "@renderer/store/watchlistStore";
 import { useAddStores } from "./useAddStores";
 
 const ALL = "all";
-/** Offered numbers of stores; the free images need all of them. */
-const SAMPLE_SIZES = [ALL, "1000", "200", "100"] as const;
+/** Offered numbers of stores per chain; a result needs nearly all of them. */
+const SAMPLE_SIZES = ["30", "200", "1000", ALL] as const;
 
 /** Stores of a chain that match the states (none chosen: every state). */
 export function matchingStores(
@@ -123,7 +123,8 @@ export function AddChains(): React.JSX.Element {
   const { data, error } = useQuery("catalogue", () => window.api.catalogue());
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [states, setStates] = useState<ReadonlySet<string>>(new Set());
-  const [size, setSize] = useState<(typeof SAMPLE_SIZES)[number]>(ALL);
+  const [size, setSize] = useState<(typeof SAMPLE_SIZES)[number]>("200");
+  const [search, setSearch] = useState("");
   const [drawing, setDrawing] = useState(false);
   const chains = useMemo(() => data?.chains ?? [], [data]);
   const perChain = size === ALL ? null : Number(size);
@@ -147,12 +148,10 @@ export function AddChains(): React.JSX.Element {
   const stateless =
     states.size > 0 ? chosen.reduce((sum, c) => sum + c.withoutState, 0) : 0;
 
-  function toggle(tickers: readonly string[], on: boolean): void {
+  function toggle(ticker: string, on: boolean): void {
     const next = new Set(picked);
-    for (const ticker of tickers) {
-      if (on) next.add(ticker);
-      else next.delete(ticker);
-    }
+    if (on) next.add(ticker);
+    else next.delete(ticker);
     setPicked(next);
   }
 
@@ -194,38 +193,113 @@ export function AddChains(): React.JSX.Element {
       </p>
     );
 
-  const expected = (chain: CatalogueChain): string => {
-    const pairs = expectedPairs(
-      chain.ticker,
-      (drawn.get(chain.ticker) ?? storesOf(chain)) / chain.stores,
-    );
-    return pairs == null
-      ? t("add.notMeasured")
-      : t("add.about", { value: num(pairs) });
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = chains.filter((c) => {
+    const text = [c.chain, c.ticker, ...c.banners.map((b) => b.banner)]
+      .join(" ")
+      .toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+  /** How many of its stores, and what the free images give the chain. */
+  const factsOf = (chain: CatalogueChain): string => {
+    const all = matchingStores(chain, states);
+    const part = drawn.get(chain.ticker);
+    const pairs = expectedPairs(chain.ticker, (part ?? all) / chain.stores);
+    return [
+      part != null && part < all
+        ? t("add.partOf", { part: num(part), all: num(all) })
+        : t("watchlist.stores", { count: all, formatted: num(all) }),
+      pairs != null && t("add.about", { value: num(pairs) }),
+      chain.delistedIn != null &&
+        t("table.delisted", { year: chain.delistedIn }),
+    ]
+      .filter(Boolean)
+      .join(" · ");
   };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <Alert variant="warning" data-testid="expectation">
-        <AlertTitle className="flex items-center gap-1">
-          {t("add.expectTitle")}
-          <InfoButton label={t("add.columnExpected")} align="end">
-            <p>{t("add.expectSource")}</p>
-            <p>{t("add.expectKnown")}</p>
-          </InfoButton>
-        </AlertTitle>
-        {/* The list needs the room when the second notice is there. */}
-        {asked <= total && (
-          <AlertDescription>{t("add.expectText")}</AlertDescription>
-        )}
+      <div className="relative">
+        <Search
+          className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+          aria-hidden
+        />
+        <Input
+          type="search"
+          className="pl-8"
+          value={search}
+          aria-label={t("add.search")}
+          placeholder={t("add.search")}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+      </div>
+      <div
+        className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground"
+        data-testid="expectation"
+      >
+        {t("add.expectTitle")}
+        <InfoButton label={t("add.expectTitle")} align="end">
+          <p>{t("add.expectText")}</p>
+          <p>{t("add.expectSource")}</p>
+          <p>{t("add.expectKnown")}</p>
+        </InfoButton>
         {picked.size === 0 && densest && (
-          <AlertActions>
-            <Button size="xs" variant="outline" onClick={pickDensest}>
-              {t("add.pickDensest", { chain: densest.chain })}
-            </Button>
-          </AlertActions>
+          <Button
+            size="inline"
+            variant="link"
+            className="text-xs"
+            onClick={pickDensest}
+          >
+            {t("add.pickDensest", { chain: densest.chain })}
+          </Button>
         )}
-      </Alert>
+      </div>
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto rounded-lg border p-3">
+        {SEGMENTS.map((segment: Segment) => {
+          const rows = found
+            .filter((c) => c.segment === segment)
+            .sort((a, b) => b.stores - a.stores);
+          if (rows.length === 0) return null;
+          return (
+            <fieldset key={segment}>
+              <legend className="mb-1.5 text-xs font-medium text-muted-foreground">
+                {t(`segment.${segment}`)}
+              </legend>
+              <div className="grid gap-x-6 gap-y-1 md:grid-cols-2">
+                {rows.map((chain) => (
+                  <Label
+                    key={chain.ticker}
+                    className="items-start gap-2 rounded-md px-1.5 py-1 font-normal hover:bg-accent"
+                  >
+                    <Checkbox
+                      className="mt-0.5"
+                      checked={picked.has(chain.ticker)}
+                      onCheckedChange={(on) =>
+                        toggle(chain.ticker, on === true)
+                      }
+                    />
+                    {/* The name wraps; it is what the choice is about. */}
+                    <span className="min-w-0 flex-1">
+                      <span className="font-medium">{chain.chain}</span>{" "}
+                      <span className="text-xs text-muted-foreground">
+                        {chain.ticker}
+                      </span>
+                      <span className="tabular block text-xs text-muted-foreground">
+                        {factsOf(chain)}
+                      </span>
+                    </span>
+                  </Label>
+                ))}
+              </div>
+            </fieldset>
+          );
+        })}
+        {found.length === 0 && (
+          <p className="py-6 text-center text-sm text-muted-foreground">
+            {t("common.noResults")}
+          </p>
+        )}
+      </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <div className="flex items-center gap-2">
           <Label htmlFor="sample-size" className="text-xs">
@@ -250,84 +324,18 @@ export function AddChains(): React.JSX.Element {
           </InfoButton>
         </div>
         <StateFilter chains={chains} states={states} onChange={setStates} />
-        <div className="ml-auto flex gap-1">
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={() =>
-              toggle(
-                chains.filter((c) => c.grocery).map((c) => c.ticker),
-                true,
-              )
-            }
-          >
-            {t("add.pickGrocers")}
-          </Button>
-          <Button
-            variant="ghost"
-            size="xs"
-            disabled={picked.size === 0}
-            onClick={() => setPicked(new Set())}
-          >
-            {t("add.pickNone")}
-          </Button>
-        </div>
-      </div>
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto rounded-lg border p-3">
-        {SEGMENTS.map((segment: Segment) => {
-          const rows = chains
-            .filter((c) => c.segment === segment)
-            .sort((a, b) => b.stores - a.stores);
-          return (
-            <fieldset key={segment}>
-              <legend className="mb-1.5 text-xs font-medium text-muted-foreground">
-                {t(`segment.${segment}`)}
-              </legend>
-              <div className="grid gap-x-6 gap-y-1 md:grid-cols-2">
-                {rows.map((chain) => (
-                  <Label
-                    key={chain.ticker}
-                    className="gap-2 rounded-md px-1.5 py-1 font-normal hover:bg-accent"
-                  >
-                    <Checkbox
-                      checked={picked.has(chain.ticker)}
-                      onCheckedChange={(on) =>
-                        toggle([chain.ticker], on === true)
-                      }
-                    />
-                    <span className="min-w-0 flex-1 truncate">
-                      {chain.chain}{" "}
-                      <span className="text-muted-foreground">
-                        {chain.ticker}
-                      </span>
-                    </span>
-                    {chain.ticker === DENSEST_CHAIN && (
-                      <Badge variant="secondary">{t("add.recommended")}</Badge>
-                    )}
-                    {chain.delistedIn != null && (
-                      <Badge variant="outline">
-                        {t("table.delisted", { year: chain.delistedIn })}
-                      </Badge>
-                    )}
-                    <span className="tabular text-right text-xs text-muted-foreground">
-                      {(drawn.get(chain.ticker) ?? Infinity) <
-                      matchingStores(chain, states)
-                        ? t("add.partOf", {
-                            part: num(drawn.get(chain.ticker)),
-                            all: num(matchingStores(chain, states)),
-                          })
-                        : num(matchingStores(chain, states))}
-                      <span className="block">{expected(chain)}</span>
-                    </span>
-                  </Label>
-                ))}
-              </div>
-            </fieldset>
-          );
-        })}
+        <Button
+          variant="ghost"
+          size="xs"
+          className="ml-auto"
+          disabled={picked.size === 0}
+          onClick={() => setPicked(new Set())}
+        >
+          {t("add.pickNone")}
+        </Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        {t("add.columnExpected")} · {data.attribution} ·{" "}
+        {data.attribution} ·{" "}
         {t("add.asOf", { date: isoDate(data.retrievedOn) })}
         {stateless > 0 &&
           ` · ${t("add.withoutState", { count: stateless, formatted: num(stateless) })}`}
@@ -382,7 +390,7 @@ export function AddChains(): React.JSX.Element {
           onClick={() => void draw()}
         >
           {(busy || drawing) && <Loader2 className="animate-spin" />}
-          {t("start.addStores")}
+          {t("add.andAnalyse")}
         </Button>
       </div>
     </div>

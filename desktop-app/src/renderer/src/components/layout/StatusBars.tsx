@@ -1,15 +1,14 @@
-import { FlaskConical, ScanSearch, X } from "lucide-react";
+import { FlaskConical, Loader2, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Job } from "@shared/types";
 import { InfoButton } from "@renderer/components/common/InfoButton";
 import { Button } from "@renderer/components/ui/button";
-import { HintButton } from "@renderer/components/ui/hint-button";
 import { Progress } from "@renderer/components/ui/progress";
 import { num } from "@renderer/lib/format";
-import { notify } from "@renderer/lib/notify";
+import { errorReason, notify } from "@renderer/lib/notify";
+import { startAnalysis, useAnalyse } from "@renderer/lib/useAnalyse";
+import { phaseText, remainingText } from "@renderer/lib/jobText";
 import { useJobStore } from "@renderer/store/jobStore";
-import { useSettingsStore } from "@renderer/store/settingsStore";
-import { useViewStore } from "@renderer/store/viewStore";
 import { useWatchlistStore } from "@renderer/store/watchlistStore";
 import { JobFailures } from "./JobFailures";
 
@@ -53,89 +52,76 @@ export function ExampleBar(): React.JSX.Element | null {
   );
 }
 
-/** Real stores are open but nothing can count the vehicles yet. */
-export function ModelBar(): React.JSX.Element | null {
-  const { t } = useTranslation();
-  const watchlist = useWatchlistStore((s) => s.active);
-  const model = useSettingsStore((s) => s.model);
-  const dismissed = useSettingsStore((s) => s.settings?.modelPromptDismissed);
-  const update = useSettingsStore((s) => s.update);
-  const setView = useViewStore((s) => s.set);
-  if (
-    !watchlist ||
-    watchlist.synthetic ||
-    watchlist.stores.length === 0 ||
-    model?.available !== false ||
-    dismissed
-  )
-    return null;
-  return (
-    <Bar role="status">
-      <ScanSearch className="size-4 shrink-0 text-primary" aria-hidden />
-      <span>{t("model.missingBar")}</span>
-      <Button
-        variant="outline"
-        size="xs"
-        className="ml-auto"
-        onClick={() => setView({ modelWizardOpen: true })}
-      >
-        {t("model.install")}
-      </Button>
-      <HintButton
-        variant="ghost"
-        size="icon-xs"
-        aria-label={t("model.dismiss")}
-        onClick={() =>
-          void update({ modelPromptDismissed: true }).catch(notify.failed)
-        }
-      >
-        <X />
-      </HintButton>
-    </Bar>
-  );
-}
-
 function JobBar({ job }: Readonly<{ job: Job }>): React.JSX.Element {
   const { t } = useTranslation();
   const cancel = useJobStore((s) => s.cancel);
+  const heardAt = useJobStore((s) => s.heardAt[job.id]);
   const { current } = job;
-  const images = current?.imagesTotal
-    ? t("jobs.images", {
-        done: num(current.imagesDone ?? 0),
-        total: num(current.imagesTotal),
-      })
-    : // Which images there are has to be asked first.
-      job.kind === "scan" && t("series.looking");
+  const left = remainingText(t, job, heardAt);
   return (
     <Bar data-testid="job-bar">
-      <span className="font-medium">{t(`jobs.${job.kind}.title`)}</span>
-      <Progress
-        className="h-2 w-40"
-        value={job.total > 0 ? (100 * job.done) / job.total : 0}
-        aria-label={t(`jobs.${job.kind}.title`)}
+      <Loader2
+        className="size-4 shrink-0 animate-spin text-primary"
+        aria-hidden
       />
-      <span className="tabular text-muted-foreground">
-        {t("jobs.stores", { done: num(job.done), total: num(job.total) })}
+      <span className="tabular font-medium">
+        {current?.phase === "model"
+          ? t("jobs.preparing")
+          : t("jobs.storeOf", {
+              n: num(Math.min(job.done + 1, job.total)),
+              total: num(job.total),
+            })}
       </span>
-      {current && (
-        <span className="min-w-0 truncate text-muted-foreground">
-          {current.name}
-          {images && ` · ${images}`}
-        </span>
-      )}
+      <Progress
+        className="h-2 w-32"
+        value={job.total > 0 ? (100 * job.done) / job.total : 0}
+        aria-label={t("jobs.analyse.title")}
+      />
+      <span className="tabular min-w-0 truncate text-muted-foreground">
+        {[current?.phase !== "model" && current?.name, phaseText(t, job)]
+          .filter(Boolean)
+          .join(" · ")}
+      </span>
       {job.failed > 0 && (
         <span className="text-destructive">
           {t("jobs.failed", { count: job.failed, formatted: num(job.failed) })}{" "}
           <JobFailures job={job} />
         </span>
       )}
+      <span className="ml-auto flex items-center gap-3">
+        {left && <span className="text-muted-foreground">{left}</span>}
+        <Button
+          size="xs"
+          variant="outline"
+          onClick={() => void cancel(job.id).catch(notify.failed)}
+        >
+          {t("common.stop")}
+        </Button>
+      </span>
+    </Bar>
+  );
+}
+
+/**
+ * An analysis that stopped as a whole, such as for want of the car detection:
+ * what failed and what to do, until the next one starts.
+ */
+export function FailedBar(): React.JSX.Element | null {
+  const { t } = useTranslation();
+  const { last, running } = useAnalyse();
+  if (running || last?.state !== "failed") return null;
+  return (
+    <Bar tone="warning" role="alert" data-testid="failed-bar">
+      <TriangleAlert className="size-4 shrink-0" aria-hidden />
+      <span className="font-medium">{t("jobs.analyse.failed")}</span>
+      <span>{errorReason(last.error)}</span>
       <Button
         size="xs"
         variant="outline"
         className="ml-auto"
-        onClick={() => void cancel(job.id).catch(notify.failed)}
+        onClick={() => startAnalysis()}
       >
-        {t("common.stop")}
+        {t("common.retry")}
       </Button>
     </Bar>
   );

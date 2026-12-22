@@ -79,6 +79,22 @@ describe("a lookup without an answer", () => {
     );
   });
 
+  it("takes an error told with status 200 for a failure", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const answers = [
+      "<html>runtime error: open64: No such file</html>",
+      JSON.stringify({ elements: [], remark: "runtime error: timed out" }),
+      JSON.stringify({ message: "busy" }),
+      JSON.stringify({ elements: [{ id: 3 }] }),
+    ];
+    const fetchMock = vi.fn(async () => new Response(answers.shift()));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(fetchOverpass("[out:json];")).resolves.toEqual({
+      elements: [{ id: 3 }],
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
   it("ends at once when it is cancelled while the body stalls", async () => {
     const fetchMock = vi.fn(() => Promise.resolve(stalledBodyResponse()));
     vi.stubGlobal("fetch", fetchMock);

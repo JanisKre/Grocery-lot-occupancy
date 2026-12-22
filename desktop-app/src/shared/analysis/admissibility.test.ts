@@ -2,7 +2,16 @@ import { describe, expect, it } from "vitest";
 import { ABSENCE_REASONS, type SeriesScene } from "../image-series";
 import { archived, counted } from "../image-series.test-support";
 import { EXCLUSION_REASONS, type ExclusionReason } from "../types";
-import { closedOn, imageExclusion } from "./admissibility";
+import {
+  awaitsMap,
+  closedOn,
+  estimateReasonOf,
+  imageExclusion,
+  lotCapacity,
+  lotUnanswered,
+  ownFillExclusion,
+  storeExclusion,
+} from "./admissibility";
 
 const store = { ticker: "KR", ownLot: true };
 const good = counted(archived("2023-05-10"), [12, 10, 8]);
@@ -73,6 +82,57 @@ describe("imageExclusion", () => {
     );
   });
 
+  it("rejects an estimated area until a person made it an outline", () => {
+    const lot = {
+      polygon: { type: "Polygon" as const, coordinates: [] },
+      areaSqm: 3_000,
+      source: "estimated" as const,
+      date: "2026-12-22",
+      needsCheck: true,
+      mayBeShared: ["other-buildings" as const],
+    };
+    // Whether the lot is shared is asked once there is one.
+    for (const ownLot of [true, undefined]) {
+      const of = { ticker: "KR", ownLot, lot };
+      expect(imageExclusion(good, of)).toBe("lot-estimated");
+      expect(ownFillExclusion(good, of)).toBe("lot-estimated");
+      expect(storeExclusion(of)).toBe("lot-estimated");
+      expect(lotUnanswered(of)).toBe(false);
+      expect(lotCapacity(of)).toBeNull();
+    }
+    const drawn = { ...lot, source: "manual" as const, needsCheck: false };
+    const of = { ticker: "KR", ownLot: true, lot: drawn };
+    expect(imageExclusion(good, of)).toBeNull();
+    expect(lotCapacity(of)).toBe(100);
+  });
+
+  it("tells what the map still has to answer from what it answered", () => {
+    const lot = {
+      polygon: { type: "Polygon" as const, coordinates: [] },
+      areaSqm: 3_000,
+      source: "estimated" as const,
+      date: "2026-12-22",
+      needsCheck: true,
+    };
+    const silent = { ...lot, estimateReason: "no-map-answer" as const };
+    const unmapped = { ...lot, estimateReason: "not-mapped" as const };
+    // A list of an earlier version does not say why.
+    expect(estimateReasonOf({ lot })).toBe("no-map-answer");
+    expect(
+      estimateReasonOf({ lot: { ...unmapped, source: "osm" } }),
+    ).toBeNull();
+    expect(awaitsMap({ lot: silent }, [good])).toBe(true);
+    expect(awaitsMap({ lot: unmapped }, [good])).toBe(false);
+    expect(awaitsMap({ lot: silent, ownLot: false }, [good])).toBe(false);
+
+    const unmasked: SeriesScene = { ...good, roofMask: null };
+    expect(awaitsMap({ lot: unmapped }, [good, unmasked])).toBe(true);
+    const noBuildings: SeriesScene = { ...unmasked, noBuildings: true };
+    expect(awaitsMap({ lot: unmapped }, [noBuildings])).toBe(false);
+    // It enters no figure all the same.
+    expect(imageExclusion(noBuildings, store)).toBe("no-roof-mask");
+  });
+
   it("rejects a store until the question about its lot is answered", () => {
     const lot = {
       polygon: { type: "Polygon" as const, coordinates: [] },
@@ -95,7 +155,7 @@ describe("imageExclusion", () => {
   it("has a rejecting case for every reason decided here", () => {
     const tested = new Set([
       ...cases.map(([reason]) => reason),
-      ...["shared-lot", "lot-unanswered"],
+      ...["shared-lot", "lot-estimated", "lot-unanswered"],
     ]);
     // The other three depend on the chain's quarters (assemble.test.ts).
     expect(EXCLUSION_REASONS.filter((r) => !tested.has(r))).toEqual([

@@ -1,3 +1,4 @@
+import { lacksBuildings } from "@shared/analysis/admissibility";
 import { appError } from "@shared/errors";
 import { haversineM } from "@shared/geo";
 import {
@@ -18,6 +19,7 @@ import {
   listScenes,
   readSeriesHeader,
   saveScannedScene,
+  sceneVehicles,
   writeSeriesHeader,
 } from "../../db/image-series.repo";
 import { untilAborted } from "../core/abort";
@@ -33,7 +35,12 @@ import {
   type AerialCapture,
 } from "../imagery/tiles.service";
 import type { OsmSurroundings } from "../lots/osm-areas";
-import { encodeVehicles, type StoredVehicles } from "./box-codec";
+import {
+  decodeVehicles,
+  encodeVehicles,
+  type StoredVehicle,
+  type StoredVehicles,
+} from "./box-codec";
 
 /**
  * Scans of the image series: every archived image of a lot is captured,
@@ -76,6 +83,8 @@ export interface ScanOptions {
   images?: ImageryCandidate[];
   /** Also count the images again that have a count. */
   redo?: boolean;
+  /** No map server answered a moment ago: count without asking again. */
+  withoutMap?: boolean;
 }
 
 /** A store moved beyond this (metres) has other images. */
@@ -105,19 +114,52 @@ export function isStale(
   return (scene.radiusM ?? 0) < radiusM;
 }
 
-/** The vehicles of one sweep with the roof each of them stands on. */
+/** The vehicles found on an image with the roof each of them stands on. */
 export function storedVehiclesOf(
-  sweep: DetectionSweep,
+  vehicles: ReadonlyArray<Omit<StoredVehicle, "roof">>,
   around: OsmSurroundings | null,
 ): StoredVehicles {
   const { roofByPoint, areas } = roofAssignments(
-    sweep.vehicles.map((v) => [v.lon, v.lat]),
+    vehicles.map((v) => [v.lon, v.lat]),
     maskingRoofs(around?.buildings ?? []),
   );
   return {
     roofs: areas,
-    vehicles: sweep.vehicles.map((v, i) => ({ ...v, roof: roofByPoint[i] })),
+    vehicles: vehicles.map((v, i) => ({ ...v, roof: roofByPoint[i] })),
   };
+}
+
+/** What an image keeps about the buildings it was masked with. */
+function maskOf(
+  around: OsmSurroundings | null,
+): Pick<Scene, "roofMask" | "noBuildings"> {
+  if (around?.buildings.length) return { roofMask: ROOF_MASK_SOURCE };
+  // Without a mapped building there is nothing to mask with, which is not
+  // the same as a lot without roofs.
+  return { roofMask: null, ...(around && { noBuildings: true as const }) };
+}
+
+/** Masks images counted while the map did not answer, without the detector. */
+function applyBuildings(
+  ref: StoreRef,
+  scenes: readonly Scene[],
+  around: OsmSurroundings,
+): void {
+  const blobs = sceneVehicles(ref);
+  for (const scene of scenes) {
+    try {
+      const { vehicles } = decodeVehicles(blobs.get(scene.key)!);
+      saveScannedScene(
+        ref,
+        { ...scene, ...maskOf(around) },
+        encodeVehicles(storedVehiclesOf(vehicles, around)),
+      );
+    } catch (error) {
+      // Its vehicles are lost: it is counted again.
+      console.error(`Stored vehicles of ${scene.key} unreadable:`, error);
+      saveScannedScene(ref, queued(scene.image), null);
+    }
+  }
 }
 
 interface Run {
@@ -259,9 +301,16 @@ export class ScanQueue {
     const header = readSeriesHeader(ref);
     if (header && haversineM(header.lat, header.lon, lat, lon) > ANCHOR_MOVE_M)
       clearSeries(ref);
-    // Asked for now, while the archive is walked.
-    const surroundings = this.deps.surroundings(lat, lon, signal);
-    surroundings.catch(() => undefined);
+    // Asked for now, while the archive is walked. Without an answer the images
+    // are counted all the same and masked by a later scan.
+    const surroundings: Promise<OsmSurroundings | null> = options.withoutMap
+      ? Promise.resolve(null)
+      : this.deps.surroundings(lat, lon, signal).catch(() => null);
+    const unmasked = listScenes(ref).filter(lacksBuildings);
+    if (unmasked.length > 0) {
+      const around = await untilAborted(surroundings, signal);
+      if (around) applyBuildings(ref, unmasked, around);
+    }
 
     // Known images keep their description: the series' copy is the sharpest.
     const known = new Set(listScenes(ref).map((s) => s.key));
@@ -304,15 +353,7 @@ export class ScanQueue {
     this.update(run, { state: "scanning", total: due.length });
     if (due.length === 0) return;
 
-    // An image counted without the roof mask enters no figure, so a whole
-    // series is not counted that way; a single image asked for is.
-    const around = await untilAborted(surroundings, signal).catch((error) => {
-      if (!wanted || signal.aborted) throw error;
-      return null;
-    });
-    // Without a mapped building there is nothing to mask with, which is not
-    // the same as a lot without roofs.
-    const roofMask = around?.buildings.length ? ROOF_MASK_SOURCE : null;
+    const around = await untilAborted(surroundings, signal);
     for (const scene of due) {
       signal.throwIfAborted();
       this.update(run, { current: scene.key });
@@ -328,7 +369,7 @@ export class ScanQueue {
           this.deps.sweep(image, signal),
           signal,
         );
-        const stored = storedVehiclesOf(sweep, around);
+        const stored = storedVehiclesOf(sweep.vehicles, around);
         signal.throwIfAborted();
         saveScannedScene(
           ref,
@@ -341,7 +382,7 @@ export class ScanQueue {
             radiusM,
             captureZoom: image.zoom,
             tileCoverage: image.validTileCount / image.tileCount,
-            roofMask,
+            ...maskOf(around),
             candidates: stored.vehicles.length,
             thresholds: sweep.thresholds,
             standard: sweep.standard,

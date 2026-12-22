@@ -3,10 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test as base, expect, type Page } from "@playwright/test";
 import {
-  answerOpenDialog,
   launchApp,
   mainOf,
   openPage,
+  openWatchlistFile,
   removeProfile,
   type LaunchedApp,
 } from "./app";
@@ -53,8 +53,8 @@ export const test = base.extend<{ launch: Launch; folder: string }>({
 });
 
 /**
- * The app on a watchlist of a real chain with invented counts, on the price
- * page, with invented closes imported if `prices` is set.
+ * The app on a watchlist of a real chain with invented counts, on the page
+ * "Link", with invented closes imported if `prices` is set.
  */
 export async function launchMeasured(
   launch: Launch,
@@ -64,30 +64,26 @@ export async function launchMeasured(
   const userData = join(folder, "profile");
   mkdirSync(userData);
   const first = await launch({ userData });
-  await answerOpenDialog(first.app, writeWatchlistFile(folder));
-  await mainOf(first.page)
-    .getByRole("button", { name: "Open watchlist file" })
-    .click();
-  await expect(first.page.getByRole("status")).toContainText([
-    `${STORES} stores`,
-  ]);
+  await openWatchlistFile(first, writeWatchlistFile(folder));
+  await openPage(first.page, "Stores");
+  await expect(mainOf(first.page).getByRole("status")).toContainText(
+    `of ${STORES} stores`,
+  );
   await first.close();
   countImages(userData);
 
   const launched = await launch({ userData });
   const { page } = launched;
-  await openPage(page, "Lots vs. price");
-  await expect(page.getByRole("combobox", { name: "Chain" })).toContainText(
-    CHAIN,
-  );
+  await openPage(page, "Link");
+  await expect(page.getByTestId("question")).toContainText(CHAIN);
   if (prices)
     await importPrices(page, writePriceFile(folder, "invented closes.csv"));
   return { ...launched, userData };
 }
 
-/** Imports a price file from the price page of a chain without prices. */
+/** Imports a price file from the page of a chain without prices. */
 export async function importPrices(page: Page, path: string): Promise<void> {
-  await mainOf(page).getByRole("button", { name: "Import prices" }).click();
+  await mainOf(page).getByRole("button", { name: "Load prices" }).click();
   const dialog = page.getByRole("dialog", { name: "Import share prices" });
   await dialog.locator("input[type=file]").setInputFiles(path);
   await dialog.getByRole("button", { name: "Import prices" }).click();

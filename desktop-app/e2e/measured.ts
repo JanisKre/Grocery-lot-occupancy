@@ -106,10 +106,16 @@ function lotAround({ lat, lon }: Place): [number, number][] {
   ];
 }
 
-/** Writes a watchlist file the app can open. */
-export function writeWatchlistFile(folder: string): string {
+/**
+ * Writes a watchlist file the app can open; with `outlines: false` nobody
+ * has looked for the parking lots of its stores yet.
+ */
+export function writeWatchlistFile(
+  folder: string,
+  { count = STORES, outlines = true } = {},
+): string {
   const path = join(folder, "invented stores.glo");
-  const stores = Array.from({ length: STORES }, (_, n) => {
+  const stores = Array.from({ length: count }, (_, n) => {
     const place = placeOf(n);
     return {
       id: `store-${n + 1}`,
@@ -120,14 +126,16 @@ export function writeWatchlistFile(folder: string): string {
       ...place,
       source: "import",
       addedAt: "2026-01-05T12:00:00.000Z",
-      ownLot: true,
-      lot: {
-        polygon: { type: "Polygon", coordinates: [lotAround(place)] },
-        areaSqm: 6_000,
-        source: "manual",
-        date: "2026-01-05",
-        needsCheck: false,
-      },
+      ...(outlines && {
+        ownLot: true,
+        lot: {
+          polygon: { type: "Polygon", coordinates: [lotAround(place)] },
+          areaSqm: 6_000,
+          source: "manual",
+          date: "2026-01-05",
+          needsCheck: false,
+        },
+      }),
     };
   });
   writeFileSync(

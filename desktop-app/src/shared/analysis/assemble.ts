@@ -15,6 +15,7 @@ import {
   type Announcement,
   type AnnouncementStatus,
   type ChainAnalysis,
+  type ChainImage,
   type ChainQuarter,
   type ChainRow,
   type ExclusionReason,
@@ -31,6 +32,8 @@ import {
 } from "../types";
 import {
   imageExclusion,
+  lotCapacity,
+  lotEstimated,
   lotUnanswered,
   type Instrument,
 } from "./admissibility";
@@ -527,6 +530,9 @@ function markIncomparable(chains: readonly Chain[]): void {
     );
 }
 
+const hasOutline = (store: Store): boolean =>
+  store.lot != null && !lotEstimated(store);
+
 /** What keeps a chain below the quarters an estimate needs. */
 function limitsOf(
   chain: Chain,
@@ -541,7 +547,7 @@ function limitsOf(
   const enough = (test: (q: ChainQuarter) => boolean): boolean =>
     quarters.filter(test).length >= MIN_QUARTERS;
   const fill = ((): EstimateLimit | null => {
-    if (!chain.stores.some((s) => s.lot)) return "no-outlines";
+    if (!chain.stores.some(hasOutline)) return "no-outlines";
     if (
       chain.images.every(
         (i) => i.excluded === "not-counted" || i.excluded === "stale",
@@ -571,7 +577,11 @@ function limitsOf(
 
 /** In the figures, though nobody said that the lot is the store's own. */
 const ownLotUnconfirmed = (store: Store): boolean =>
-  store.ownLot == null && !lotUnanswered(store);
+  store.ownLot == null && !lotUnanswered(store) && !lotEstimated(store);
+
+/** The same of the outline itself. */
+const outlineUnconfirmed = (store: Store): boolean =>
+  hasOutline(store) && store.lot!.needsCheck;
 
 function rowOf(
   input: AnalysisInput,
@@ -582,7 +592,7 @@ function rowOf(
   const used = chain.images.filter((i) => !i.excluded);
   const prices = ticker ? (input.prices.get(ticker) ?? null) : null;
   const withPair = quarters.filter((q) => q.pairs.all > 0);
-  const withOutline = stores.filter((s) => s.lot).length;
+  const withOutline = stores.filter(hasOutline).length;
   const gap = ((): ChainRow["gap"] => {
     if (!ticker) return "no-ticker";
     if (chain.ends.length === 0) return "no-fiscal-calendar";
@@ -604,6 +614,7 @@ function rowOf(
     stores: {
       total: stores.length,
       withOutline,
+      lotEstimated: stores.filter(lotEstimated).length,
       counted: new Set(
         chain.images
           .filter((i) => !i.excluded || i.excluded === "no-quarters")
@@ -612,7 +623,7 @@ function rowOf(
       sharedLot: stores.filter((s) => s.ownLot === false).length,
       lotUnanswered: stores.filter(lotUnanswered).length,
       ownLotUnconfirmed: stores.filter(ownLotUnconfirmed).length,
-      outlineUnconfirmed: stores.filter((s) => s.lot?.needsCheck).length,
+      outlineUnconfirmed: stores.filter(outlineUnconfirmed).length,
     },
     latest:
       withPair.at(-1) ??
@@ -645,6 +656,47 @@ export function byLatestReport(a: ChainRow, b: ChainRow): number {
   return at(b).localeCompare(at(a)) || a.chain.localeCompare(b.chain);
 }
 
+/** The images behind the chain's figures, or those of one quarter. */
+function usedImages(
+  input: AnalysisInput,
+  query: AnalysisQuery,
+  chain: Chain,
+  periodEnd?: string,
+): PlacedImage[] {
+  const today = input.now.slice(0, 10);
+  const used = new Set<PlacedImage>();
+  for (const [end, values] of chain.values) {
+    if (periodEnd != null && end !== periodEnd) continue;
+    for (const image of [...values.now, ...values.earlier])
+      if (
+        query.knowledge === "hindsight" ||
+        isKnown(image, values.cutoff, today)
+      )
+        used.add(image);
+  }
+  return [...used];
+}
+
+/** The same images one by one, each next to what is usual for its store. */
+function chainImages(images: readonly PlacedImage[]): ChainImage[] {
+  const fills = new Map<string, number[]>();
+  const points = images.map(({ store, scene, fill }) => {
+    const { captured, count, capacity } = fill!;
+    const percent = (100 * count) / capacity;
+    fills.set(store.id, [...(fills.get(store.id) ?? []), percent]);
+    return {
+      storeId: store.id,
+      key: scene.key,
+      date: captured,
+      fill: percent,
+    };
+  });
+  const typical = new Map([...fills].map(([id, all]) => [id, median(all)!]));
+  return points
+    .map((p) => ({ ...p, typical: typical.get(p.storeId)! }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
 function provenanceOf(
   input: AnalysisInput,
   query: AnalysisQuery,
@@ -652,29 +704,15 @@ function provenanceOf(
   /** Only the images of these quarters; default: every quarter. */
   periodEnd?: string,
 ): Provenance {
-  const used = new Set<PlacedImage>();
+  const used = new Set(
+    chains.flatMap((chain) => usedImages(input, query, chain, periodEnd)),
+  );
   const excluded: Partial<Record<ExclusionReason, number>> = {};
-  const today = input.now.slice(0, 10);
-  const considered: PlacedImage[] = [];
-  for (const chain of chains) {
-    const quarters = [...chain.values].filter(
-      ([end]) => periodEnd == null || end === periodEnd,
-    );
-    for (const [, values] of quarters) {
-      for (const image of [...values.now, ...values.earlier]) {
-        if (
-          query.knowledge === "hindsight" ||
-          isKnown(image, values.cutoff, today)
-        )
-          used.add(image);
-      }
-    }
-    considered.push(
-      ...(periodEnd == null
-        ? chain.images
-        : quarterImages(chain, periodEnd).map((i) => i.image)),
-    );
-  }
+  const considered = chains.flatMap((chain) =>
+    periodEnd == null
+      ? chain.images
+      : quarterImages(chain, periodEnd).map((i) => i.image),
+  );
   for (const image of considered) {
     if (used.has(image)) continue;
     const reason = image.excluded ?? "not-known-in-time";
@@ -717,7 +755,7 @@ function provenanceOf(
     ["custom-detector", input.customDetector && images.length > 0],
     ["esri-pilot-only", images.some((i) => isPilotOnly(i.scene.image))],
     ["own-lot-unconfirmed", stores.some(ownLotUnconfirmed)],
-    ["outline-unconfirmed", stores.some((s) => s.lot?.needsCheck === true)],
+    ["outline-unconfirmed", stores.some(outlineUnconfirmed)],
     ["no-weekday-adjustment", true],
     ["capture-hour-unknown", true],
     ["no-market-series", input.market == null],
@@ -832,6 +870,7 @@ export function* analysisSteps(
             row: rowOf(input, query, chain),
             quarters: chain.quarters,
             prices: priceLine(input, query, chain),
+            images: chainImages(usedImages(input, query, chain)),
             provenance: provenanceOf(input, query, [chain]),
           }
         : null;
@@ -892,7 +931,7 @@ function quarterStores(
     .map((store) => ({
       storeId: store.id,
       name: store.name,
-      capacity: store.lot ? capacityOf(store.lot.areaSqm) : null,
+      capacity: lotCapacity(store),
       fill: levels.get(store.id) ?? null,
       change: changes.get(store.id) ?? null,
       images: byStore

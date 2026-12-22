@@ -80,14 +80,14 @@ test("the held-out period stays closed until confirmed, and that is recorded", a
   // The invented closes cover the quarters that ended before 2026.
   expect(open.returns).toBe(heldOut.filter((end) => end <= LAST_CLOSE).length);
   expect(open.quartersUsed).toBe(QUARTERS_USED);
-  await expect(page.getByRole("region", { name: "Result" })).toContainText(
+  await expect(page.getByRole("region", { name: "Answer" })).toContainText(
     `(${QUARTERS_USED} quarters)`,
   );
   await close();
 
   // The record is permanent.
   const again = await launch({ userData });
-  await openPage(again.page, "Lots vs. price");
+  await openPage(again.page, "Link");
   const { events } = await again.page.evaluate(() => window.api.studyStatus());
   expect(
     events
@@ -110,9 +110,10 @@ test("a share move of 2024 that runs into 2025 is withheld as well", async ({
   // Reported on December 5, 2024: the days around it lie in 2024, but 60
   // trading days later it is March 2025.
   await expect(move("Nov 9, 2024")).toContainText(/[+−]\d+\.\d%/);
+  await main.getByRole("button", { name: "How it is calculated" }).click();
   await choose(
     page,
-    main.getByRole("combobox", { name: "Share move" }),
+    page.getByRole("combobox", { name: "Share move" }),
     "After the report",
   );
   await expect(move("Nov 9, 2024")).toHaveText("Withheld (held-out period)");

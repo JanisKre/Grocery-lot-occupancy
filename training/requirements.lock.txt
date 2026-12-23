@@ -16,7 +16,7 @@ clip @ git+https://github.com/ultralytics/CLIP.git@7ffa84b3bfa40c42ecc1c77147a85
 colorama==0.4.6
 contourpy==1.4.0
 cycler==0.12.1
-filelock==4.5.3
+filelock==4.6.1
 flatbuffers==26.12.11
 fonttools==4.69.1
 fsspec==2026.9.0
@@ -36,7 +36,7 @@ numpy==2.5.5
 nvidia-ml-py==13.620.70
 onnx==1.23.2
 onnxruntime==1.32.0
-onnxslim==0.1.99
+onnxslim==0.1.100
 opencv-python==5.1.0.95
 packaging==26.4
 pillow==13.0.0
@@ -44,9 +44,9 @@ polars==2.2.0
 polars-runtime-32==2.2.0
 protobuf==7.37.0
 psutil==7.2.2
-pyparsing==3.3.3
+pyparsing==3.3.4
 python-dateutil==4.0.0
-PyYAML==6.0.4
+PyYAML==6.0.5
 regex==2026.12.10
 requests==2.34.2
 setuptools==84.2.1
@@ -54,12 +54,12 @@ six==1.17.0
 sympy==1.14.0
 torch==2.15.0
 torchvision==0.29.2
-tqdm==4.70.1
+tqdm==4.70.2
 truststore==0.10.5
 typing_extensions==4.16.0
 tzdata==2026.6
-ultralytics==8.4.238
-ultralytics-platform==0.2.7
+ultralytics==8.4.242
+ultralytics-platform==0.2.10
 ultralytics-thop==2.2.5
-urllib3==2.8.0
+urllib3==2.8.1
 wcwidth==0.9.6

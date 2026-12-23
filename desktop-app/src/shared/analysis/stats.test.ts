@@ -14,7 +14,11 @@ import {
 const X = [-3, -2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 2, 3];
 const Y = [-2.1, 1, -3.2, 0.4, -1, 2.2, -0.6, 1.9, -1.4, 3, 0.7, 1.5];
 const POINTS = X.map((x, i) => ({ x, y: Y[i] }));
-const tested = { tested: true, marketAdjusted: true };
+const tested = {
+  tested: true,
+  marketAdjusted: true,
+  measure: "fill",
+} as const;
 
 /** Reference vector C, pooled: 8 chains and 5 quarters. */
 const POOLED: PooledPoint[] = [];

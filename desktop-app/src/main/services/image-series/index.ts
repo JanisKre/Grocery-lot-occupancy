@@ -4,19 +4,21 @@ import {
   type ValidationSample,
 } from "@shared/count-validation";
 import type { ImageSeries, SceneReview } from "@shared/image-series";
+import type { StoreRef } from "@shared/ipc-schema";
 import type { Store, Watchlist } from "@shared/types";
 import { readSeriesHeader, writeSceneReview } from "../../db/image-series.repo";
 import { activeModelId, sweepVehicles } from "../imagery/detection.service";
 import { captureImage } from "../imagery/tiles.service";
-import { waybackLotHistory } from "../imagery/wayback.service";
+import { hasNewSources, lotImages } from "../imagery/lot-images.service";
 import { referenceData } from "../reference/firms";
 import { osmSurroundings } from "../lots/osm-areas";
 import { ScanQueue } from "./scan.service";
 import { readSeries } from "./series.service";
 
-/** The app's one scan queue, wired to the archive, the tiles and the detector. */
+/** The app's one scan queue, wired to the image sources, the tiles and the detector. */
 export const scans = new ScanQueue({
-  discover: async (lat, lon) => (await waybackLotHistory(lat, lon)).candidates,
+  discover: async (lat, lon, radiusM) =>
+    (await lotImages(lat, lon, { radiusM })).candidates,
   modelId: activeModelId,
   surroundings: osmSurroundings,
   capture: captureImage,
@@ -32,6 +34,12 @@ export function imageSeries(watchlistId: string, store: Store): ImageSeries {
     quarterEnds: [...quarterEndsOf(referenceData(), store)],
     scan: scans.progress(ref),
   };
+}
+
+/** Whether every source the app has now was asked for the store's images. */
+export function imagesLookedUp(ref: StoreRef): boolean {
+  const at = readSeriesHeader(ref)?.discoveredAt;
+  return at != null && !hasNewSources(at);
 }
 
 /** Every hand count of a watchlist; the example has none. */

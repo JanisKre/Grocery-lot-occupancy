@@ -41,7 +41,7 @@ export const BUILT_IN_EGRESS_HOSTS: readonly string[] = [
   "overpass.private.coffee",
   // The same data as vector tiles (OpenStreetMap Foundation).
   "vector.openstreetmap.org",
-  // Esri World Imagery, its metadata and the Wayback archive.
+  // Esri World Imagery, its metadata and the Wayback archive; NAIP (USGS).
   ...BASEMAP_IMAGE_HOSTS,
   "metadata.maptiles.arcgis.com",
   // The app's own releases and detection model.
@@ -124,7 +124,7 @@ function collectHosts(value: unknown, out: Set<string>, depth: number): void {
 
 /**
  * The hosts of every address saved in the settings or the managed policy:
- * the AI endpoint, the own tile and Overpass servers, the policy's
+ * the AI endpoint, the own tile (dated or not) and Overpass servers, the policy's
  * geocoders. Any setting whose whole value
  * is an http(s) URL counts, so a new address setting needs no entry here.
  * The settings validate these addresses when they are saved; this only

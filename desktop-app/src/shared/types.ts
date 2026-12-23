@@ -16,6 +16,7 @@ export * from "./types/jobs";
 export * from "./types/occupancy";
 export * from "./types/prices";
 export * from "./types/analysis";
+export * from "./types/outcomes";
 export * from "./types/exports";
 export * from "./types/settings";
 export * from "./types/chat";

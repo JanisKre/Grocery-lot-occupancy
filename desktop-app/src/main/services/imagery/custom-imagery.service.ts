@@ -138,14 +138,15 @@ const COVERAGE_TIMEOUT_MS = 8_000;
  * Whether the own source has an image at a point: "ok", or why not. Asked
  * for the tile that contains the point at `zoom` (at most `TEST_ZOOM`), so
  * an overview asks for the area in view and a store for its surroundings.
- * Without a usable template the answer is "unreachable".
+ * Without a usable template the answer is "unreachable". `template`: another
+ * than the map's, for the own dated images.
  */
 export async function customImageryCoverage(
   lat: number,
   lon: number,
   zoom: number = TEST_ZOOM,
+  template: string | undefined = getSettings().customTileUrl,
 ): Promise<ProbeCode> {
-  const template = getSettings().customTileUrl;
   if (!isUsableTileTemplate(template)) return "unreachable";
   const z = Math.max(0, Math.min(Math.round(zoom), TEST_ZOOM));
   const key = `custom-coverage:${cacheKeyFragment(template)}:${z}/${lat2tile(lat, z)}/${lon2tile(lon, z)}`;

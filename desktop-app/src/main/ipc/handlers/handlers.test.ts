@@ -302,8 +302,8 @@ describe("the assistant's stream", () => {
   });
 });
 
-describe("prices of the held-out period", () => {
-  /** Channels that answer something about prices; all are asked below. */
+describe("prices and reported figures of the held-out period", () => {
+  /** Channels that answer something about them; all are asked below. */
   const ABOUT_PRICES: InvokeChannel[] = [
     IPC.priceStatus,
     IPC.previewPriceFile,
@@ -314,6 +314,10 @@ describe("prices of the held-out period", () => {
     IPC.analysisQuarter,
     IPC.studyStatus,
     IPC.exportTable,
+    IPC.outcomeStatus,
+    IPC.previewOutcomeFile,
+    IPC.importOutcomeFile,
+    IPC.outcomeLinks,
   ];
   /**
    * Every other channel, looked at once: it answers nothing about prices, or
@@ -342,7 +346,7 @@ describe("prices of the held-out period", () => {
     ...[IPC.deleteLlmApiKey, IPC.updateStatus, IPC.updateCheck],
     ...[IPC.updateDownload, IPC.updateInstall, IPC.diagnosticsExport],
     ...[IPC.dataResetAll, IPC.policyGet, IPC.backupCreate, IPC.backupRestore],
-    ...[IPC.geocodingCacheClear, IPC.proxyAuthAnswer],
+    ...[IPC.geocodingCacheClear, IPC.proxyAuthAnswer, IPC.removeOutcomes],
   ];
 
   const days = sessionsBetween("2022-01-03", "2026-11-30");
@@ -410,11 +414,43 @@ describe("prices of the held-out period", () => {
     asked.add(IPC.previewPriceFile).add(IPC.importPriceFile);
     await ask(IPC.priceStatus);
 
+    // Invented figures; those of the held-out quarter depend on the seed.
+    const figures = [
+      "ticker,period_end,measure,value,accession,downloaded_on",
+      ...["transactions", "comparable_sales", "revenue_surprise"].flatMap(
+        (measure) =>
+          [
+            ["2024-05-25", 1.5],
+            ["2025-05-24", seed + 0.25],
+          ].map(
+            ([end, value]) =>
+              `KR,${end},${measure},${value},0000000000-24-000001,2026-01-05`,
+          ),
+      ),
+    ].join("\n");
+    asked.add(IPC.previewOutcomeFile).add(IPC.importOutcomeFile);
+    out.set(
+      "preview figures",
+      await call(IPC.previewOutcomeFile, { content: figures }),
+    );
+    out.set(
+      "import figures",
+      await call(IPC.importOutcomeFile, {
+        content: figures,
+        fileName: "figures.csv",
+      }),
+    );
+    await ask(IPC.outcomeStatus);
+
     for (const window of ["announcement", "runup", "drift", "quarter"] as const)
       for (const knowledge of ["hindsight", "known"] as const) {
         for (const includeHeldOut of [false, true]) {
           const q = { watchlistId, window, knowledge, includeHeldOut };
           await ask(IPC.analysisOverview, q);
+          for (const ticker of [null, "KR"])
+            await ask(IPC.outcomeLinks, {
+              ...{ watchlistId, knowledge, includeHeldOut, ticker },
+            });
           const chain = await ask(IPC.analysisChain, { ...q, ticker: "KR" });
           for (const { periodEnd } of chain!.quarters)
             if (periodEnd >= "2024-01-01")
@@ -425,6 +461,7 @@ describe("prices of the held-out period", () => {
           const request = { watchlistId, window, knowledge, rows };
           await ask(IPC.exportTable, {
             ...request,
+            measure: "fill",
             format: "csv",
             locale: "en",
             includePilotOnly: true,
@@ -440,6 +477,7 @@ describe("prices of the held-out period", () => {
           await pictureFacts({
             ...{ watchlistId, ticker: "KR", storeId: null, window, knowledge },
             ...{ mode: "save", locale: "en", includePilotOnly: true },
+            measure: "fill",
           }),
         );
       }

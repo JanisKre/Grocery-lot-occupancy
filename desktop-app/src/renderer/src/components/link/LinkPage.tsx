@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { MIN_PAIRS } from "@shared/analysis/fill";
 import type {
   AnalysisOverview,
+  AnalysisQuery,
   ChainAnalysis,
   Provenance,
   ReturnWindow,
@@ -56,6 +57,7 @@ import {
   mainExclusion,
   imagePoints,
   reactionPoints,
+  shownMetric,
   type ChainView,
 } from "@renderer/lib/analysisView";
 import type { QuarterPrices } from "@renderer/lib/priceJumps";
@@ -68,9 +70,13 @@ import {
   AnalysisControls,
   HeldOutNotice,
 } from "@renderer/components/prices/AnalysisControls";
+import { OutcomeLinks } from "@renderer/components/outcomes/OutcomeLinks";
+import { CrossChecks } from "@renderer/components/prices/CrossChecks";
 import { QuarterTable } from "@renderer/components/prices/QuarterTable";
+import { Regions } from "@renderer/components/prices/Regions";
 import { ScreenerTable } from "@renderer/components/prices/ScreenerTable";
 import {
+  Reach,
   Statistics,
   VerdictPanel,
 } from "@renderer/components/prices/VerdictPanel";
@@ -203,9 +209,26 @@ function ChartOptions({
 
 const YEARS = ["all", "5", "3"] as const;
 
+/** Each step from the parking lot to the share price; asked for on opening. */
+function Outcomes({
+  query,
+  ticker,
+}: Readonly<{
+  query: AnalysisQuery;
+  ticker: string | null;
+}>): React.JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <Disclosure title={t("outcomes.title")} summary={t("outcomes.summary")}>
+      <OutcomeLinks query={query} ticker={ticker} />
+    </Disclosure>
+  );
+}
+
 /** One chain: the answer, what it is made of, one chart, then the details. */
 function ChainPane({
   analysis,
+  query,
   window: returnWindow,
   notice,
   withheld,
@@ -213,6 +236,8 @@ function ChainPane({
   onDetails,
 }: Readonly<{
   analysis: ChainAnalysis;
+  /** What the page asks for now. */
+  query: AnalysisQuery;
   /** The window the analysis was computed with. */
   window: ReturnWindow;
   /** The held-out period, if it withholds anything. */
@@ -279,10 +304,12 @@ function ChainPane({
     storeId: null,
     window: returnWindow,
     knowledge: provenance.knowledge ?? "hindsight",
+    measure: provenance.measure,
   };
   const table = (
     <QuarterTable
       quarters={quarters}
+      measure={provenance.measure}
       window={returnWindow}
       showThin={showThin}
       pricesOf={() => moves}
@@ -378,13 +405,26 @@ function ChainPane({
       {view || priced ? (
         <ChartFrame
           title={t("chain.chartTitle", { chain: row.chain })}
-          description={view && t(`chain.viewText.${view}`)}
+          description={
+            view &&
+            [
+              t(
+                `chain.viewText.${view === "level" ? shownMetric(view, provenance.measure) : view}`,
+              ),
+              view === "images" &&
+                provenance.measure !== "fill" &&
+                t("measure.imagesCounted"),
+            ]
+              .filter(Boolean)
+              .join(" ")
+          }
           info={
             <>
               <p>{t("chain.infoPanels")}</p>
               <p>{t("chain.infoFill")}</p>
               <p>{t("chain.infoPrice")}</p>
               <p>{t("chain.infoGaps")}</p>
+              <p>{t(`measure.help.${provenance.measure}`)}</p>
             </>
           }
           picture={picture}
@@ -443,6 +483,7 @@ function ChainPane({
               quarters={quarters}
               prices={prices}
               metric={metric}
+              measure={provenance.measure}
               window={returnWindow}
               showThin={showThin}
               years={years}
@@ -482,6 +523,7 @@ function ChainPane({
           provenance={provenance}
         >
           <Statistics estimate={row.estimate} scope="chain" />
+          <Reach estimate={row.estimate} scope="chain" />
           {answered && lines}
           {notice}
           {reactions.length > 0 && (
@@ -511,6 +553,15 @@ function ChainPane({
               />
             </ChartFrame>
           )}
+          <div className="space-y-2">
+            <Outcomes query={query} ticker={ticker} />
+            <CrossChecks
+              estimate={row.estimate}
+              robustness={analysis.robustness}
+              scope="chain"
+            />
+            <Regions regions={analysis.regions} />
+          </div>
           {counted && (
             <section className="rounded-lg border bg-card">
               <h2 className="px-4 pt-3 text-sm font-semibold">
@@ -532,6 +583,7 @@ function ChainPane({
 /** All chains: the result over them, the newest quarters, the reactions. */
 function AllChainsPane({
   overview,
+  query,
   window: returnWindow,
   onPick,
   notice,
@@ -539,6 +591,8 @@ function AllChainsPane({
   onDetails,
 }: Readonly<{
   overview: AnalysisOverview;
+  /** What the page asks for now. */
+  query: AnalysisQuery;
   window: ReturnWindow;
   onPick: (ticker: string) => void;
   notice: React.ReactNode;
@@ -569,6 +623,7 @@ function AllChainsPane({
     storeId: null,
     window: returnWindow,
     knowledge: provenance.knowledge ?? "hindsight",
+    measure: provenance.measure,
   };
   return (
     <div className="space-y-6">
@@ -598,6 +653,7 @@ function AllChainsPane({
       </ChartFrame>
       <Details open={details} onOpenChange={onDetails} provenance={provenance}>
         <Statistics estimate={pooled} scope="pooled" />
+        <Reach estimate={pooled} scope="pooled" />
         {notice}
         {reactionPoints(quarters, showThin).length > 0 && (
           <ChartFrame
@@ -616,6 +672,7 @@ function AllChainsPane({
                 quarters={quarters.filter(
                   (q) => q.change.value != null && q.return.value != null,
                 )}
+                measure={provenance.measure}
                 window={returnWindow}
                 showThin={showThin}
                 names={names}
@@ -643,6 +700,14 @@ function AllChainsPane({
             />
           </ChartFrame>
         )}
+        <div className="space-y-2">
+          <Outcomes query={query} ticker={null} />
+          <CrossChecks
+            estimate={pooled}
+            robustness={overview.robustness}
+            scope="pooled"
+          />
+        </div>
         <ProvenanceStrip provenance={provenance} />
       </Details>
     </div>
@@ -665,8 +730,8 @@ export function LinkPage(): React.JSX.Element {
   const [details, setDetails] = useState(false);
 
   const query = { watchlistId: key?.split(" ")[0] ?? "", ...settings };
-  const { window: returnWindow, knowledge, includeHeldOut } = settings;
-  const asked = `${key} ${returnWindow} ${knowledge} ${includeHeldOut}`;
+  const { window: returnWindow, knowledge, includeHeldOut, measure } = settings;
+  const asked = `${key} ${returnWindow} ${knowledge} ${includeHeldOut} ${measure}`;
   // The window goes with its answer: an older answer stays on screen while
   // the next one loads, and must not be read as the new window's.
   const overview = useQuery(key ? asked : null, async () => ({
@@ -719,7 +784,10 @@ export function LinkPage(): React.JSX.Element {
   const several = rows.length > 1;
   const showsThin = useViewStore((s) => s.showThin);
   const changed =
-    returnWindow !== "announcement" || knowledge !== "hindsight" || !showsThin;
+    returnWindow !== "announcement" ||
+    knowledge !== "hindsight" ||
+    measure !== "fill" ||
+    !showsThin;
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 px-6 py-5">
@@ -786,6 +854,7 @@ export function LinkPage(): React.JSX.Element {
               set({
                 window: "announcement",
                 knowledge: "hindsight",
+                measure: "fill",
                 showThin: true,
               })
             }
@@ -799,6 +868,7 @@ export function LinkPage(): React.JSX.Element {
           overview.data && (
             <AllChainsPane
               overview={overview.data.analysis}
+              query={query}
               window={overview.data.window}
               notice={notice}
               details={details}
@@ -813,6 +883,7 @@ export function LinkPage(): React.JSX.Element {
           <ChainPane
             key={chain.data.analysis.row.ticker}
             analysis={chain.data.analysis}
+            query={query}
             window={chain.data.window}
             notice={notice}
             withheld={withheld}

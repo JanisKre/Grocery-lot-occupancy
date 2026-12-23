@@ -23,8 +23,10 @@ import {
   ringCentroid,
   surroundingsOf,
 } from "./geometry";
+import { countedSpaces, mappedSpaces } from "./mapped-spaces";
 import {
   OSM_ATTRIBUTION,
+  spacesTag,
   type OsmArea,
   type OsmSurroundings,
 } from "./osm-areas";
@@ -273,10 +275,12 @@ export function findLots(
       // to it all the same.
       const adjoinsStore =
         building != null && gapM(area.geometry, building.geometry) <= ADJOIN_M;
+      const statedSpaces = spacesTag(area.tags);
       const candidate = {
         osm: area.osm,
         polygon,
         areaSqm,
+        ...(statedSpaces && { statedSpaces }),
         distanceM: contains(area.geometry, store)
           ? 0
           : distanceToEdgeM(store, area.geometry),
@@ -313,7 +317,11 @@ export function findLots(
 /** The proposed outline of a store's lot; null: no area is suggested. */
 export function proposedOutline(
   { candidates, mayBeShared }: LotCandidates,
-  { retrievedOn, detail }: Pick<OsmSurroundings, "retrievedOn" | "detail">,
+  {
+    retrievedOn,
+    detail,
+    spaces,
+  }: Pick<OsmSurroundings, "retrievedOn" | "detail" | "spaces">,
 ): LotOutline | null {
   const parts = candidates.filter((c) => c.suggested);
   if (parts.length === 0) return null;
@@ -323,14 +331,21 @@ export function proposedOutline(
       : (union(featureCollection(parts.map((p) => feature(p.polygon))))
           ?.geometry as BoundaryGeometry | undefined);
   if (!polygon) return null;
+  const areaSqm = geometryAreaSqm(polygon);
+  const mapped = mappedSpaces(
+    parts,
+    countedSpaces({ polygon, areaSqm }, spaces),
+    retrievedOn,
+  );
   return {
     polygon,
-    areaSqm: geometryAreaSqm(polygon),
+    areaSqm,
     source: "osm",
     ...(detail && { detail }),
     date: retrievedOn,
     needsCheck: true,
     osm: parts.map((p) => p.osm),
+    ...(mapped.length > 0 && { mappedSpaces: mapped }),
     ...(mayBeShared.length > 0 && { mayBeShared }),
   };
 }

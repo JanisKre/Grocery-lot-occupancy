@@ -173,6 +173,61 @@ describe("LinkPage", () => {
     expect(useViewStore.getState().knowledge).toBe("hindsight");
   });
 
+  it("names another measure of fill in the answer, and leads back", async () => {
+    mount(exampleInput());
+    expect((await screen.findByTestId("verdict")).textContent).not.toMatch(
+      /Fill is/,
+    );
+    await openDetails();
+    openSettings();
+    fireEvent.click(
+      screen.getByRole("radio", { name: "Adjusted for the day" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("verdict").textContent).toMatch(
+        /Fill is adjusted for weekday and holidays here\.$/,
+      ),
+    );
+    fireEvent.click(
+      within(screen.getByTestId("changed-settings")).getByRole("button"),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("verdict").textContent).not.toMatch(/Fill is/),
+    );
+    expect(useViewStore.getState().measure).toBe("fill");
+  });
+
+  it("says when the measure itself leaves too few stores", async () => {
+    useViewStore.getState().set({ measure: "scene-adjusted" });
+    mount(exampleInput());
+    expect((await screen.findByTestId("steps")).textContent).toMatch(
+      /In the best quarter 7 of 30 stores can be compared\. The chosen way to measure fill leaves images out/,
+    );
+  });
+
+  it("keeps cross-checks, steps and reach in the details, closed at first", async () => {
+    mount(exampleInput());
+    await screen.findByTestId("verdict");
+    expect(screen.queryByTestId("reach")).toBeNull();
+    expect(screen.queryByText("Cross-checks")).toBeNull();
+    await openDetails();
+    expect(screen.getByTestId("reach").textContent).toMatch(
+      /With 39 quarters, only a link of r\s=\s0\.44 or stronger .*85 for r\s=\s0\.3/,
+    );
+    expect(screen.queryByTestId("cross-checks")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Cross-checks/ }));
+    expect(screen.getByTestId("check-quarter-later").textContent).toMatch(
+      /weaker than the answer, not zero/,
+    );
+    // The example knows no closing days and no state of any store.
+    expect(screen.queryByTestId("check-closed-days")).toBeNull();
+    expect(screen.queryByText(/^Which stores the figures/)).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: /^From the lot to the share price/ }),
+    );
+    expect(await screen.findByTestId("link-transactions")).toBeTruthy();
+  });
+
   /** The page's main buttons, of which there is never a second one. */
   const mainButtons = (): Array<string | null> =>
     [

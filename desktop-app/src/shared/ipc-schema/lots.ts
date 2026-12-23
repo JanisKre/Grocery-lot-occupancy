@@ -8,6 +8,8 @@ export const LotCandidateSchema = z.object({
   /** The parking area less the buildings on it. */
   polygon: BoundaryGeometrySchema,
   areaSqm: z.number().positive(),
+  /** Spaces written at the area on the map, not checked; absent: none. */
+  statedSpaces: z.number().int().positive().optional(),
   /** From the store's point to the nearest edge, metres. */
   distanceM: z.number().nonnegative(),
   /** It touches the store's building (within a few metres). */

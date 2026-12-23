@@ -42,6 +42,8 @@ export interface FillImage {
   outline: string;
   count: number;
   capacity: number;
+  /** The adjusted fill, share of capacity; absent: count ÷ capacity. */
+  value?: number;
 }
 
 /** A store's value of one quarter, with the capacity it is weighted by. */
@@ -84,7 +86,9 @@ function cells(images: readonly FillImage[], ends: readonly string[]): Cell[] {
     store: group[0].image.store,
     leg: group[0].leg,
     quarter: group[0].quarter,
-    fill: mean(group.map((p) => p.image.count / p.image.capacity)),
+    fill: mean(
+      group.map((p) => p.image.value ?? p.image.count / p.image.capacity),
+    ),
     capacity: mean(group.map((p) => p.image.capacity)),
   }));
 }

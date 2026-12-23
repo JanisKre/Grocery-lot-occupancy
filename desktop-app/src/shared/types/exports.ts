@@ -1,6 +1,10 @@
 /** Tables and pictures that leave the app. */
 import { z } from "zod";
-import { KnowledgeSchema, ReturnWindowSchema } from "./analysis";
+import {
+  FillBasisSchema,
+  KnowledgeSchema,
+  ReturnWindowSchema,
+} from "./analysis";
 import { LanguageSchema } from "./settings";
 import { IdSchema, TickerSchema } from "./store";
 
@@ -11,6 +15,12 @@ export const ExportTableRequestSchema = z.object({
   rows: z.enum(["quarters", "stores", "images"]),
   window: ReturnWindowSchema,
   knowledge: KnowledgeSchema,
+  /**
+   * The measure of fill in the rows per chain-quarter. Always given, so that
+   * no file holds another one than the page. Stores and images are written
+   * as counted, and say so.
+   */
+  measure: FillBasisSchema,
   /**
    * Also write counts from Esri images and every figure built on them; each
    * such row then says "Esri Wayback: pilot only, not for publication".
@@ -52,6 +62,8 @@ export const CaptureRequestSchema = z.object({
   /** Null: the card shows no returns or prices. */
   window: ReturnWindowSchema.nullable(),
   knowledge: KnowledgeSchema,
+  /** The measure of fill the card was asked for; the footer names it. */
+  measure: FillBasisSchema,
   includePilotOnly: z.boolean(),
   locale: LanguageSchema,
 });

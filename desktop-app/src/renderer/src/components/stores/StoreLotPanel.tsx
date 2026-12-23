@@ -22,6 +22,7 @@ import {
   BOUNDARY_PERIODS_MAX,
   type SharedLotSign,
   type BoundaryGeometry,
+  type LotOutline,
   type Store,
   type StorePatch,
 } from "@shared/types";
@@ -43,7 +44,7 @@ import {
   RadioGroup,
   RadioGroupItem,
 } from "@renderer/components/ui/radio-group";
-import { isoDate, MISSING, num } from "@renderer/lib/format";
+import { isoDate, MISSING, num, signedPercent } from "@renderer/lib/format";
 import { needsLotCheck } from "@renderer/lib/lotCheck";
 import { startAnalysis } from "@renderer/lib/useAnalyse";
 import { useRunningJob } from "@renderer/store/jobStore";
@@ -339,6 +340,38 @@ function OwnLot({
   );
 }
 
+/** What the map states, beside the capacity that follows from the area. */
+function MappedSpacesRow({
+  lot,
+}: Readonly<{ lot: LotOutline }>): React.JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <div className="order-last col-span-3">
+      <dt className="flex items-center gap-1 text-xs text-muted-foreground">
+        {t("lot.mapped.title")}
+        <InfoButton label={t("lot.mapped.title")}>
+          <p>{t("lot.mapped.help")}</p>
+        </InfoButton>
+      </dt>
+      {lot.mappedSpaces!.map(({ origin, spaces }) => {
+        const capacity = capacityOf(lot.areaSqm);
+        const percent = Math.round((100 * (spaces - capacity)) / capacity);
+        return (
+          <dd key={origin}>
+            {t(percent === 0 ? "lot.mapped.same" : "lot.mapped.value", {
+              spaces: num(spaces),
+              deviation: signedPercent(percent, 0),
+            })}{" "}
+            <span className="text-xs text-muted-foreground">
+              ({t(`lot.mapped.origin.${origin}`)})
+            </span>
+          </dd>
+        );
+      })}
+    </div>
+  );
+}
+
 /** The lot of one store: whether it is its own, its outline and capacity. */
 export function StoreLotPanel({
   store,
@@ -450,6 +483,7 @@ export function StoreLotPanel({
                       })}
                 </dd>
               </div>
+              {!estimated && lot.mappedSpaces && <MappedSpacesRow lot={lot} />}
               <div>
                 <dt className="text-xs text-muted-foreground">
                   {t("lot.source")}

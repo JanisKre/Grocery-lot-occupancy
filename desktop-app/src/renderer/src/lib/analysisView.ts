@@ -5,6 +5,7 @@ import type {
   ExclusionReason,
   FillMeasure,
   Provenance,
+  FillBasis,
 } from "@shared/types";
 
 /**
@@ -38,6 +39,21 @@ export function fillPoint(
 }
 
 export type FillMetric = "change" | "level";
+
+/**
+ * What a value is written as. Against the neighbors in the same image a
+ * level is a difference in points and may be negative, not a percentage.
+ */
+export type ShownMetric = FillMetric | "against";
+
+export function shownMetric(
+  metric: FillMetric,
+  measure: FillBasis,
+): ShownMetric {
+  return metric === "level" && measure === "scene-adjusted"
+    ? "against"
+    : metric;
+}
 
 export interface QuarterPoint {
   quarter: ChainQuarter;

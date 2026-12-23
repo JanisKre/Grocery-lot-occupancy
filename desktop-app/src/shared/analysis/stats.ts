@@ -1,3 +1,5 @@
+import type { Power } from "../types";
+
 /**
  * How strongly two series go together, with an interval, and nothing else:
  * no p-values, no fitted lines, no search for a best lag.
@@ -83,6 +85,26 @@ function intervalAround(r: number, halfWidth: number): Interval | null {
 /** 95 % interval of r (Fisher), assuming independent quarters. */
 export function fisherInterval(r: number, n: number): Interval | null {
   return n > 3 ? intervalAround(r, Z_975 / Math.sqrt(n - 3)) : null;
+}
+
+/** 80 % power. */
+const Z_80 = 0.841621;
+/** Small, medium and large by convention (Cohen 1988); not from any data. */
+export const REFERENCE_R = [0.1, 0.3, 0.5] as const;
+
+/**
+ * What `n` independent quarters can show, two-sided at 5 % with 80 % power,
+ * and how many it takes for reference sizes of r (Fisher's z).
+ */
+export function powerOf(n: number): Power {
+  const reach = Z_975 + Z_80;
+  return {
+    detectable: n > 3 ? Math.tanh(reach / Math.sqrt(n - 3)) : null,
+    needed: REFERENCE_R.map((r) => ({
+      r,
+      n: Math.ceil((reach / Math.atanh(r)) ** 2 + 3),
+    })),
+  };
 }
 
 // --- Student's t ----------------------------------------------------------------

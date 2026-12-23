@@ -5,12 +5,20 @@ let db: BetterSqlite3.Database;
 vi.mock("../../db/database", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../db/database")>()),
   getDb: () => db,
+  databaseVersion: () => ({ opening: 0, changes: settingsVersion }),
 }));
 vi.mock("electron", () => ({ app: {}, utilityProcess: {} }));
+
+let datedImagery: DatedImagery[] = [];
+let settingsVersion = 0;
+vi.mock("../core/settings.service", () => ({
+  getSettings: () => ({ datedImagery }),
+}));
 
 import { METRES_PER_DEGREE, metresPerDegreeLon } from "@shared/geo";
 import { emptyImageryMetadata } from "@shared/imagery-metadata";
 import type { ScanProgress, SeriesScene } from "@shared/image-series";
+import { ownImageCandidate, type DatedImagery } from "@shared/imagery-own";
 import type { ImageryCandidate } from "@shared/imagery-sources";
 import { sweepThresholds } from "@shared/threshold-sweep";
 import type { Polygon, Store } from "@shared/types";
@@ -143,7 +151,13 @@ const series = (of: Store = store, model = "fake@1"): SeriesScene[] =>
 const countOf = (scene: ReturnType<typeof series>[number]): number =>
   scene.counts![scene.thresholds!.indexOf(0.3)];
 
+const state = (...entries: DatedImagery[]): void => {
+  datedImagery = entries;
+  settingsVersion++;
+};
+
 beforeEach(() => {
+  state();
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   db = openDatabase(":memory:");
   insertWatchlist(
@@ -375,6 +389,115 @@ describe("image series scan", () => {
     await queueWith({ discover: async () => IMAGES.slice(3) }).start("w", moved)
       .ended;
     expect(listScenes(ref).map((s) => s.key)).toEqual(["2018-08-20|maxar"]);
+  });
+});
+
+describe("images of several sources", () => {
+  const naip = (date: string, resolutionM = 0.3): ImageryCandidate => ({
+    id: `naip:m_${date}`,
+    kind: "naip",
+    label: "NAIP",
+    capturedAt: date,
+    dateSource: "usgs-catalogue",
+    publishedAt: null,
+    resolutionM,
+    zoom: 19,
+    attribution: "USGS",
+    naip: { objectId: 1, name: "m_1", state: "OH", vendor: null },
+  });
+  /** What Esri holds of the same survey. */
+  const esriNaip = (date: string): ImageryCandidate => {
+    const base = image(date, 0.6, 2024);
+    return { ...base, esri: { ...base.esri!, source: "USDA FSA" } };
+  };
+  const entry: DatedImagery = {
+    url: "https://wms.example.test/{z}/{x}/{y}?t={time}",
+    capturedAt: "2024-06-01",
+    name: "Bought",
+    vendor: "Maxar",
+    sourceClass: "satellite",
+    resolutionM: 0.15,
+    licence: "contract",
+    countingAllowed: true,
+    addedAt: "2026-12-23T00:00:00.000Z",
+  };
+  const own = ownImageCandidate(entry, LAT);
+  const capture = vi.fn<ScanDeps["capture"]>(async () => ({
+    ...(await grey()),
+    validTileCount: 4,
+  }));
+  const scan = (...found: ImageryCandidate[]): Promise<ScanProgress> => {
+    capture.mockClear();
+    return queueWith({ capture, discover: async () => found }).start("w", store)
+      .ended;
+  };
+  const kinds = (): string[] => series().map((s) => s.image.kind);
+
+  it("counts a flight anew on the cleared copy instead of relabelling it", async () => {
+    await scan(esriNaip("2023-05-21"));
+    expect(kinds()).toEqual(["esri-wayback"]);
+    await scan(naip("2023-05-21"));
+    expect(capture).toHaveBeenCalledTimes(1);
+    expect(capture.mock.calls[0][0].kind).toBe("naip");
+    expect(kinds()).toEqual(["naip"]);
+    // Neither a second time nor back to Esri's copy.
+    await scan(naip("2023-05-21"));
+    await scan(esriNaip("2023-05-21"));
+    expect(capture).not.toHaveBeenCalled();
+    expect(kinds()).toEqual(["naip"]);
+  });
+
+  it("keeps the old copy with its count while the new one fails", async () => {
+    await scan(esriNaip("2023-05-21"));
+    const failing = queueWith({
+      capture: async () => grey(),
+      discover: async () => [naip("2023-05-21")],
+    });
+    expect((await failing.start("w", store).ended).failed).toBe(1);
+    expect(kinds()).toEqual(["esri-wayback"]);
+    expect(series()[0].status).toBe("done");
+  });
+
+  it("marks a flight stored before under Esri's own date as a repeat", async () => {
+    await scan(esriNaip("2023-06-30"));
+    await scan(naip("2023-05-21"));
+    expect(series().map((s) => [s.image.kind, s.duplicateOf ?? null])).toEqual([
+      ["esri-wayback", "2023-05-21|naip"],
+      ["naip", null],
+    ]);
+  });
+
+  it("never captures an own image that may not be counted", async () => {
+    const shown = { ...own, own: { ...own.own!, countingAllowed: false } };
+    await scan(shown, image("2021-04-10", 0.12, 2022));
+    expect(capture).toHaveBeenCalledTimes(1);
+    expect(kinds()).toEqual(["esri-wayback"]);
+  });
+
+  it("follows the settings: no permission, no count; no entry, no image", async () => {
+    state(entry);
+    await scan(own);
+    expect(series()[0].counts).toBeDefined();
+    state({ ...entry, countingAllowed: false });
+    expect(series()[0]).toMatchObject({ status: "queued" });
+    expect(series()[0].counts).toBeUndefined();
+    expect(readSceneBoxes("w", store, series()[0].key)).toBeNull();
+    state();
+    // Even counts derived meanwhile for another outline are complete.
+    const lot = { ...store.lot!, polygon: rect(-1, -5, 4, 5) };
+    expect(series({ ...store, lot })).toEqual([]);
+    state(entry);
+    expect(series({ ...store, lot })[0].counts).toBeDefined();
+  });
+
+  it("returns to the archive's copy once the own entry is gone", async () => {
+    state(entry);
+    await scan(own);
+    await scan(IMAGES[0]);
+    expect(capture).not.toHaveBeenCalled();
+    state();
+    await scan(IMAGES[0]);
+    expect(kinds()).toEqual(["esri-wayback"]);
   });
 });
 

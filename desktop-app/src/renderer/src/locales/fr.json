@@ -2,6 +2,8 @@
   "accuracy": {
     "all": "Toutes les images",
     "bias": "Écart total",
+    "copied": "Tableau copié en CSV",
+    "copy": "Copier en CSV",
     "images": "Comptées à la main",
     "imagesOfStores": "{{images}} images de {{stores}} magasins",
     "kind": "Type d’image",
@@ -200,6 +202,7 @@
     "imagesFrom_one": "{{formatted}} image du {{range}}",
     "imagesFrom_other": "{{formatted}} images du {{range}}",
     "metric": {
+      "against": "Occupation moins celle des voisins",
       "change": "Variation sur un an",
       "level": "Taux d’occupation"
     },
@@ -390,7 +393,7 @@
     "delistedText": "Seules les images et les publications jusqu’en {{year}} peuvent lui être comparées ; une réponse est donc peu probable. Pour un test clair, prenez une enseigne cotée aujourd’hui, par exemple Walmart.",
     "fillAbove": "Au-dessus, sur le même axe, s’afficheront les parkings dès que leurs images seront comptées.",
     "infoFill": "Le taux d’occupation est le nombre de véhicules comptés en pourcentage de la capacité estimée ; il peut dépasser 100 %. La variation compare les mêmes magasins à un an d’écart, en points de pourcentage.",
-    "infoGaps": "Un trimestre de moins de 30 magasins comparés reste vide. La variation n’est pas corrigée du jour de la semaine ni des jours fériés.",
+    "infoGaps": "Un trimestre de moins de 30 magasins comparés reste vide.",
     "infoPanels": "Deux panneaux partagent un même axe du temps ; chacun a son échelle.",
     "infoPrice": "Les triangles marquent le premier jour de bourse où le marché pouvait réagir à un rapport. Un rapport publié après la clôture compte pour le jour suivant.",
     "metric": "Ce que montre le graphique",
@@ -398,6 +401,7 @@
     "openHint": "Cliquez pour voir magasins et images",
     "panel": {
       "adjusted": "Clôture ajustée",
+      "against": "Occupation moins celle des autres enseignes dans la même image, points de pourcentage",
       "change": "Variation du taux d’occupation sur un an, points de pourcentage",
       "close": "Clôture, hors dividendes",
       "images": "Taux de chaque image par rapport à l’habitude du magasin, points de pourcentage",
@@ -414,6 +418,7 @@
       "level": "Remplissage"
     },
     "viewText": {
+      "against": "En haut : à quel point les parkings étaient plus ou moins remplis que ceux d’autres enseignes dans la même image. En bas : l’action, avec un triangle à chaque rapport.",
       "change": "En haut : de combien les mêmes parkings étaient plus remplis qu’un an avant. En bas : l’action, avec un triangle à chaque rapport.",
       "images": "Chaque point est une image : ce parking était-il plus ou moins rempli que d’habitude ? À regarder, pas encore un résultat.",
       "level": "En haut : le remplissage moyen des parkings. En bas : l’action, avec un triangle à chaque rapport."
@@ -468,6 +473,36 @@
     "setupText": "Choisissez un fournisseur avec votre clé, ou un modèle sur cet ordinateur.",
     "setupTitle": "L’assistant n’est pas configuré",
     "switch": "changer de conversation"
+  },
+  "checks": {
+    "title": "Contre-épreuves",
+    "summary": "Cela apparaît-il aussi là où il ne faudrait pas ?",
+    "intro": "Le même calcul là où un vrai lien devrait être plus faible ou absent. Une contre-épreuve appuie la réponse ou la met en doute, elle ne la remplace jamais.",
+    "check": "Contre-épreuve",
+    "expect": "À quoi s’attendre",
+    "result": "Résultat",
+    "answer": "La réponse elle-même",
+    "answerExpect": "Les lignes suivantes s’y comparent.",
+    "shift": {
+      "quarter-later": "Occupation un trimestre plus tard",
+      "two-years-later": "Occupation deux ans plus tard"
+    },
+    "shiftExpect": {
+      "quarter-later": "L’occupation évolue lentement : une partie d’un vrai lien apparaît donc aussi ici. Elle devrait être plus faible que la réponse, pas nulle.",
+      "two-years-later": "Rien : les voitures deux ans après ne peuvent pas expliquer ce rapport."
+    },
+    "other": "Occupation d’une autre enseigne",
+    "otherExpect": "Un lien propre à cette enseigne se situe hors de la plage que donnent des enseignes du même type.",
+    "otherExpectPooled": "Un lien propre aux enseignes se situe hors de la plage que donnent des enseignes permutées.",
+    "otherResult": "{{low}} à {{high}} dans 95 % de {{draws}} tirages, occupation propre {{r}}",
+    "closed": "Jours de fermeture",
+    "closedExpect": "Des parkings presque vides. Restent le personnel, des voitures garées et des erreurs de comptage.",
+    "closedResult_one": "{{fill}} occupés sur {{formatted}} image, {{open}} les jours d’ouverture",
+    "closedResult_other": "{{fill}} occupés sur {{formatted}} images, {{open}} les jours d’ouverture",
+    "closedFew": "{{n}} images sur {{needed}} requises",
+    "withInterval": "r {{r}}, {{low}} à {{high}}",
+    "few": "{{n}} trimestres sur {{needed}} requis",
+    "fewChains": "{{n}} enseignes sur {{needed}} requises"
   },
   "command": {
     "actions": "Actions",
@@ -550,6 +585,7 @@
     "OSM_UNAVAILABLE": "Aucun serveur OpenStreetMap ne répond. Réessayez dans quelques minutes.",
     "OUTLINE_INVALID": "Le contour se croise ou n’a pas de surface.",
     "PRICE_BLOCKED_BY_POLICY": "Votre administrateur n’autorise que les cours issus de fichiers.",
+    "OUTCOME_FILE_INVALID": "Le fichier ne peut pas être importé tel quel.",
     "PRICE_FILE_INVALID": "Le fichier ne peut pas être importé tel quel.",
     "PRICE_KEY_MISSING": "Aucune clé du fournisseur de cours n’est enregistrée.",
     "PRICE_KEY_REJECTED": "Le fournisseur de cours a refusé la clé.",
@@ -592,6 +628,8 @@
     "shared-lot": "Parking partagé avec d’autres commerces",
     "stale": "Comptée avec un autre détecteur ou contour",
     "store-absent": "Magasin pas encore ouvert ou fermé définitivement",
+    "day-effect-unknown": "Trop peu d’images pour corriger du jour ou du jour férié",
+    "no-scene-peer": "Aucune autre enseigne à proximité sur la même image",
     "store-closed": "Magasin fermé à cette date",
     "store-maybe-absent": "Presque vide, attend votre réponse",
     "too-coarse": "Image trop grossière",
@@ -609,9 +647,11 @@
     "done_one": "{{formatted}} ligne enregistrée : {{name}}",
     "done_other": "{{formatted}} lignes enregistrées : {{name}}",
     "failed": "L’export a échoué",
+    "asCounted": "Les magasins et les images sont toujours écrits tels que comptés, occupation non {{measure}}.",
     "format": "Format",
     "notes": "Inclure mes notes",
     "notesHelp": "Les notes sur les magasins et images peuvent nommer des personnes.",
+    "measure": "Occupation dans ce tableau : {{measure}}.",
     "nothingLeft_one": "Rien à exporter : la seule ligne repose sur des images pilotes.",
     "nothingLeft_other": "Rien à exporter : les {{formatted}} lignes reposent sur des images pilotes.",
     "pilotHelp": "Les comptages d’Esri Wayback sont réservés au pilote et ne doivent pas être publiés. Le fichier l’indique à chaque ligne.",
@@ -769,8 +809,27 @@
   },
   "imagery": {
     "attribution": "Mention de droits",
+    "dated": {
+      "add": "Ajouter des images datées",
+      "captured": "Jour de prise de vue",
+      "counting": "La licence autorise le comptage automatique et la publication des comptages",
+      "countingHelp": "Sinon, les images sont affichées mais jamais comptées.",
+      "duplicate": "Cette adresse est déjà saisie pour ce jour.",
+      "full": "{{max}} entrées au maximum.",
+      "hint": "Scènes achetées ou orthophotos publiques dont le jour de prise de vue est connu. Elles entrent dans la série d’images de chaque magasin qu’elles montrent. Une entrée par jour ; vos déclarations accompagnent chaque comptage.",
+      "kind": "Type d’image",
+      "licence": "Licence ou contrat",
+      "noCounting": "affichées, non comptées",
+      "none": "Pas encore d’images datées.",
+      "remove": "Supprimer {{name}}",
+      "removeText": "Ses images quittent les séries et tous les chiffres. Les comptages restent enregistrés et reviennent si vous saisissez à nouveau la même adresse et le même jour.",
+      "title": "Vos images datées",
+      "urlHelp": "XYZ avec {z}, {x}, {y}, ou WMS avec {bbox-epsg-3857}. {time} devient le jour de prise de vue.",
+      "vendor": "Prises par (facultatif)",
+      "vendorHelp": "Opérateur ou campagne, par exemple Vexcel ou Maxar. La même prise de vue dans l’archive d’Esri n’est alors comptée qu’une fois."
+    },
     "map": "Images aériennes sur la carte",
-    "mapHint": "Pour la carte seulement. Les séries d’images proviennent toujours de l’archive Esri Wayback.",
+    "mapHint": "Pour la carte seulement. Les séries d’images proviennent de l’archive Esri Wayback, de NAIP (USGS) et de vos propres images datées.",
     "own": "Source de tuiles propre",
     "ownHint": "Un service de tuiles que vous avez le droit d’utiliser, pour la carte. Il n’indique pas de date de prise de vue ; ses images n’entrent donc dans aucun chiffre.",
     "problem": {
@@ -796,7 +855,7 @@
       "unreachable": "La source est injoignable."
     },
     "testImage": "Image d’essai de la source",
-    "text": "Esri World Imagery et son archive Wayback sont réservés au pilote, pas à la publication.",
+    "text": "Esri World Imagery et son archive Wayback sont réservés au pilote, pas à la publication. NAIP, la couverture aérienne des États-Unis, est dans le domaine public.",
     "title": "Images",
     "url": "Adresse des tuiles",
     "urlHelp": "XYZ avec {z}, {x}, {y}, ou WMS avec {bbox-epsg-3857}"
@@ -935,6 +994,7 @@
     "esri-pilot-only": "Esri Wayback : pilote seulement, pas pour publication",
     "held-out-opened": "La période réservée a été ouverte",
     "no-market-series": "Variations du cours non ajustées du marché",
+    "day-effects-in-hindsight": "Les effets du jour et des jours fériés utilisent aussi des images publiées plus tard",
     "no-weekday-adjustment": "Non corrigé du jour de la semaine et des jours fériés",
     "outline-unconfirmed": "Certains contours non confirmés",
     "own-lot-unconfirmed": "Parking propre non confirmé pour certains magasins",
@@ -984,6 +1044,16 @@
     "fromTiles": "Lu sur la carte simplifiée : on ne sait pas s’il s’agit d’un parking à étages ni quand le magasin a ouvert.",
     "leftOutUntil": "Ce magasin n’entre dans aucun chiffre avant votre réponse.",
     "mapLabel": "Image aérienne avec le parking de {{name}}",
+    "mapped": {
+      "title": "Places selon la carte",
+      "value": "{{spaces}} places, {{deviation}} par rapport à la capacité",
+      "same": "{{spaces}} places, égal à la capacité",
+      "help": "Une vérification issue d’OpenStreetMap, sans effet sur les chiffres. Les nombres incompatibles avec la surface sont écartés.",
+      "origin": {
+        "capacity-tag": "indiqué pour le parking",
+        "counted": "dessinées une à une"
+      }
+    },
     "next": "Parking suivant ({{formatted}} à vérifier)",
     "none": "Pas encore de contour. Sans lui, aucun véhicule ne peut être compté.",
     "noneMapped": "OpenStreetMap n’a pas de parking ici. Dessinez le contour vous-même.",
@@ -1067,6 +1137,33 @@
     "text": "Les entrées d’une même enseigne au même endroit comptent pour un seul magasin. S’il s’agit de deux magasins, ajoutez de nouveau celui qui manque avec son adresse complète et son numéro.",
     "title": "Magasins non ajoutés"
   },
+  "measure": {
+    "imagesCounted": "Les images seules montrent l’occupation telle que comptée.",
+    "leavesOut": "Au meilleur trimestre, {{n}} magasins sur {{needed}} sont comparables. La mesure choisie pour l’occupation écarte des images : {{reason}}.",
+    "title": "Occupation",
+    "option": {
+      "fill": "Comptée",
+      "day-adjusted": "Corrigée du jour",
+      "scene-adjusted": "Face aux voisins"
+    },
+    "help": {
+      "fill": "Voitures en pourcentage des places, telles que comptées. Un samedi et un mardi sont traités de la même façon.",
+      "day-adjusted": "Retire ce qui est habituel pour le jour de la semaine chez l’enseigne, pour les jours fériés américains et pour le type d’image. Une image dont le jour est trop rare est écartée.",
+      "scene-adjusted": "Chaque parking moins ceux d’autres enseignes à moins de 15 km dans la même image. Cela retire la météo, l’heure et la saison. Une image sans tel voisin est écartée."
+    },
+    "off": {
+      "day-adjusted": "« Corrigée du jour » demande au moins {{n}} magasins dans la liste.",
+      "scene-adjusted": "« Face aux voisins » demande des magasins d’une deuxième enseigne cotée dans la liste."
+    },
+    "basis": {
+      "day-adjusted": "corrigée du jour de la semaine et des jours fériés",
+      "scene-adjusted": "mesurée face aux parkings d’autres enseignes dans la même image"
+    },
+    "verdict": {
+      "day-adjusted": "L’occupation est ici corrigée du jour de la semaine et des jours fériés.",
+      "scene-adjusted": "L’occupation est ici mesurée face aux parkings d’autres enseignes dans la même image."
+    }
+  },
   "model": {
     "description": "L’application a besoin d’un modèle pour trouver les véhicules. Il fonctionne sur cet ordinateur ; aucune image n’en sort.",
     "done": "Installé. Les véhicules peuvent maintenant être comptés.",
@@ -1114,6 +1211,81 @@
       "ok": "Compté",
       "shared": "Parking partagé, exclu",
       "unanswered": "Écarté jusqu’à votre réponse"
+    }
+  },
+  "outcomes": {
+    "caveat": "Quatre liens sont examinés : l’un d’eux peut apparaître par hasard. Les trimestres de la période réservée ne comptent jamais.",
+    "coefficient": "r et son intervalle à 95 %",
+    "dropHint": "Colonnes : ticker, period_end, measure, value, accession, downloaded_on",
+    "dropTitle": "Déposez le fichier CSV ici",
+    "everyQuarter": "Chaque trimestre",
+    "fewChains": "{{n}} des {{needed}} enseignes nécessaires",
+    "fewQuarters": "{{n}} des {{needed}} trimestres nécessaires",
+    "found": "{{values}} chiffres de {{chains}} enseignes, trimestres du {{from}} au {{to}}",
+    "foundHeldOut": "{{n}} d’entre eux appartiennent à la période réservée et restent retenus jusqu’à son ouverture.",
+    "importAction": "Importer",
+    "importFailed": "Les chiffres n’ont pas pu être importés",
+    "importNote": "Dès que vous comparez de vrais chiffres à l’occupation, toute modification ultérieure de la spécification est considérée comme exploratoire.",
+    "importOpen": "Importer les chiffres publiés",
+    "importText": "Un fichier CSV avec ce que les enseignes ont indiqué dans leurs communiqués de résultats. Il remplace les séries qu’il contient.",
+    "importTitle": "Importer les chiffres publiés",
+    "imported": "{{n}} chiffres importés",
+    "infoScope": {
+      "chain": "Les trimestres d’une enseigne sont supposés indépendants.",
+      "pooled": "Les enseignes sont comparées au sein d’un même trimestre civil. L’intervalle vient du retrait d’une enseigne à la fois."
+    },
+    "infoSteps": "Un parking montre des visites. Les visites deviennent des transactions, les transactions des ventes, et les ventes peuvent surprendre le marché. Chaque étape ajoute du bruit : un lien peut être clair au début et absent à la fin.",
+    "infoSurprise": "La surprise est la croissance du chiffre d’affaires par semaine, moins sa moyenne des 8 trimestres précédents, divisée par leur dispersion.",
+    "intro": "Des parkings plus remplis face à chaque étape vers le cours de l’action, une par une.",
+    "loadFailed": "Les étapes n’ont pas pu être calculées.",
+    "missing": {
+      "held-out": "retenu",
+      "no-return": "pas de variation du cours",
+      "not-stored": "non importé"
+    },
+    "none": {
+      "comparable_sales": "Aucun chiffre importé",
+      "return": "Aucune variation du cours connue",
+      "revenue_surprise": "Aucun chiffre importé",
+      "transactions": "Aucun chiffre importé"
+    },
+    "outcome": {
+      "comparable_sales": "Ventes",
+      "return": "Variation du cours",
+      "revenue_surprise": "Surprise de chiffre d’affaires",
+      "transactions": "Clientèle"
+    },
+    "problem": {
+      "bad-accession": "Numéros SEC qui ne sont pas écrits comme 0000000000-24-000001",
+      "bad-date": "Dates qui ne sont pas écrites comme 2024-01-31",
+      "bad-value": "Valeurs qui ne sont pas un simple nombre",
+      "duplicate": "Le même chiffre deux fois",
+      "future-date": "Rapports lus dans le futur",
+      "missing-column": "Il manque une colonne",
+      "no-rows": "Le fichier n’a aucune ligne",
+      "read-before-quarter-end": "Rapports lus avant la fin du trimestre",
+      "unknown-measure": "Mesures inconnues",
+      "unknown-quarter": "Dates qui ne terminent aucun trimestre fiscal de l’enseigne",
+      "unknown-ticker": "Symboles qui ne font pas partie de l’étude",
+      "value-out-of-range": "Valeurs trop grandes ou trop petites pour être justes"
+    },
+    "removeAll": "Supprimer les chiffres",
+    "removeText": "Les chiffres de toutes les enseignes sont supprimés. Le journal de l’étude reste.",
+    "removeTitle": "Supprimer tous les chiffres publiés ?",
+    "removed": "Chiffres publiés supprimés",
+    "sourceFile": "{{name}}, importé le {{date}}",
+    "sources": "Chiffres publiés : {{files}}",
+    "step": "Étape",
+    "stored": "Enregistré : {{values}} chiffres de {{chains}} enseignes",
+    "summary": "Clients, ventes, surprise, variation du cours",
+    "synthetic": "Chiffres inventés",
+    "title": "Du parking au cours de l’action",
+    "unit": {
+      "comparable_sales": "ventes comparables sur un an, telles que publiées",
+      "return": "autour du rapport, moins le marché",
+      "returnRaw": "autour du rapport, non corrigée du marché",
+      "revenue_surprise": "chiffre d’affaires face à sa croissance habituelle, en écarts types",
+      "transactions": "variation des transactions sur un an, telle que publiée"
     }
   },
   "overpass": {
@@ -1272,6 +1444,12 @@
       "weekdays": "Premier jour de bourse suivant : {{date}}, jours fériés non vérifiés"
     },
     "images": "Images utilisées / toutes",
+    "interval": "Intervalle à 95 % de la variation : {{low}} à {{high}}.",
+    "intervalInfo": "Pour l’intervalle, les magasins comparés sont tirés de nouveau {{draws}} fois.",
+    "weights": "Autre pondération : chaque magasin à égalité {{equal}}, par région {{region}}.",
+    "weightsEqual": "Autre pondération : chaque magasin à égalité {{equal}}.",
+    "weightsInfo": "Normalement, un magasin avec plus de places compte davantage. Si d’autres pondérations donnent une variation très différente, elle repose sur peu de magasins.",
+    "weightsNoRegion": "Autre pondération : chaque magasin à égalité {{equal}}. Par région, c’est impossible : une région a trop peu de magasins comparés.",
     "knownOf": "{{known}} comparaisons sur {{all}} pouvaient être connues {{when}}.",
     "leg": {
       "now": "Ce trimestre",
@@ -1286,7 +1464,33 @@
     "showImages": "Afficher les images de {{name}}",
     "span": "Du {{from}} au {{to}}, comparé au trimestre au {{earlier}}",
     "store": "Magasin",
+    "surenessTitle": "Fiabilité de la variation",
     "title": "{{chain}}, trimestre au {{date}}"
+  },
+  "regions": {
+    "title": "Sur quels magasins reposent les chiffres",
+    "summary": "{{paired}} magasins comparés sur {{stores}}",
+    "text": "Magasins de cette liste par région des États-Unis. Si les magasins comparés sont situés ailleurs que les autres, les chiffres ne valent que pour leurs régions.",
+    "region": "Région",
+    "stores": "Magasins dans la liste",
+    "paired": "Comparés à un an plus tôt",
+    "share": "Part",
+    "name": {
+      "northeast": "Nord-Est",
+      "midwest": "Midwest",
+      "south": "Sud",
+      "west": "Ouest",
+      "unknown": "État inconnu"
+    }
+  },
+  "reach": {
+    "title": "Ce que ces trimestres peuvent montrer",
+    "detectable_one": "Avec {{formatted}} trimestre, seul un lien d’au moins r = {{r}} serait trouvé quatre fois sur cinq.",
+    "detectable_other": "Avec {{formatted}} trimestres, seul un lien d’au moins r = {{r}} serait trouvé quatre fois sur cinq.",
+    "needed": "Trimestres requis : {{list}}.",
+    "neededFor": "{{n}} pour r = {{r}}",
+    "pooled": "Sur plusieurs enseignes il en faut davantage, car leurs trimestres se ressemblent.",
+    "info": "« Pas de lien clair » peut aussi vouloir dire : trop peu de trimestres. Cette ligne dépend du seul nombre de trimestres, pas du résultat."
   },
   "review": {
     "failed": "La modification n’a pas été enregistrée",

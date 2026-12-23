@@ -2,6 +2,8 @@ import {
   tileBboxEpsg3857,
   type ImageryCandidate,
 } from "@shared/imagery-sources";
+import { naipTileTemplate } from "@shared/imagery-naip";
+import { ownEntryOf, ownTileTemplate } from "@shared/imagery-own";
 import { waybackTileTemplate } from "@shared/imagery-wayback";
 import { isUsableTileTemplate } from "@shared/tile-template";
 import type { Settings } from "@shared/types";
@@ -78,6 +80,22 @@ export function imageLayer(
       attribution,
       maxNativeZoom: image.zoom,
     };
+  if (image.naip)
+    return {
+      url: naipTileTemplate(image.naip),
+      attribution,
+      maxNativeZoom: image.zoom,
+    };
+  if (image.own) {
+    const entry = ownEntryOf(image, settings?.datedImagery);
+    return entry
+      ? {
+          url: ownTileTemplate(entry),
+          attribution,
+          maxNativeZoom: image.zoom,
+        }
+      : null;
+  }
   return {
     ...aerialLayer(settings),
     maxNativeZoom: image.zoom,

@@ -33,8 +33,15 @@ request:
 4. fill and share price on one time axis; what it shows and over how many
    years is behind "Chart options";
 5. "Details and calculation", closed at first: settings, export, statistics,
-   what is left out and why (`link/useNextSteps`), held-out period, scatter,
-   every quarter, sources. "See why" beside the answer opens it.
+   what these quarters can show at all (`Reach`), what is left out and why
+   (`link/useNextSteps`), held-out period, scatter, three folds, every
+   quarter, sources. "See why" beside the answer opens it.
+
+The three folds are closed until somebody asks: each step from the lot to the
+share price (`outcomes/OutcomeLinks`), the cross-checks
+(`prices/CrossChecks`) and the regions of the compared stores
+(`prices/Regions`). The cross-checks are left out without an answer to check,
+the regions while no store's state is known.
 
 Cars that are counted but may not be used are named as such, with the main
 reason, never as "not counted". If somebody changed how the figures are
@@ -43,8 +50,8 @@ worked out, one line under the answer says so and leads back to the default.
 While no quarter has 30 stores the chart opens with **single images**: a dot
 per usable image, at its fill less what is usual at that store
 (`charts/ImageChart`). It says that it is not a result. How the figures are
-worked out (window, images used, thin quarters) is behind one button in the
-details (`prices/AnalysisControls`), since the page answers without it.
+worked out (window, images used, measure of fill, thin quarters) is behind
+one button in the details (`prices/AnalysisControls`), since the page answers without it.
 
 **Stores** (`stores/StoresPage`): a click on a store shows at once its lot from
 above and the strip of all dated images (`stores/StoreView`). Neither needs an
@@ -199,6 +206,21 @@ sentences about results of their own.
   verdict itself says "in hindsight" and in how many quarters the figures
   were known before; a badge repeats it. The quarter dialog says it per
   comparison and per image, the sources line gives the usual delay.
+- **The measure of fill is named when it is not the default.** The default is
+  fill as counted. Adjusted for the day, or against other chains' lots in the
+  same image, the verdict says so in a sentence of its own (`verdictText`),
+  and so do the quarter's dialog, the export and the picture's footer.
+  Against the neighbors a level is a difference in points, never a "fill
+  rate" in percent (`shownMetric`). Single images are always as counted.
+- **What the quarters can show** is said without the result: the weakest link
+  that would be found four times out of five, and how many quarters weaker
+  ones take. Over several chains the text adds that it takes more.
+- **A cross-check stands beside what to expect of it.** Fill a quarter later
+  is not expected to show nothing: fill moves slowly, so it should be weaker
+  than the answer. A check never replaces the verdict, and none is called
+  passed or failed.
+- **A quarter's change** has its 95% interval and the change under other
+  weights in the quarter's dialog, not in the table.
 - **"Known" names its day.** It depends on the window: before the report,
   or at the quarter's end for the run-up (`whenKnown`).
 - **Expectations before effort:** adding stores says how many comparisons the
@@ -249,7 +271,9 @@ sentences about results of their own.
   not adjusted for weekday and holidays, own lot not confirmed. The first
   stays in sight on the closed details; the others are inside.
 - **Exports** leave out images that are for the pilot only (Esri) unless the
-  user includes them, and say how many were withheld. Tables never contain
+  user includes them, and say how many were withheld. They hold the measure
+  of fill the page shows and name it in a column; the request always carries
+  it. Rows per store and per image are as counted, and the dialog says so. Tables never contain
   prices; backups and pictures of the price chart do, and the texts say so.
 
 See [Share price](share-price.md) for how the figures are computed.

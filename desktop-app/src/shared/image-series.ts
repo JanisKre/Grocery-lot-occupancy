@@ -1,6 +1,8 @@
 import { z } from "zod";
+import { SOURCE_CLASSES, type SourceClass } from "./imagery-class";
 import {
   ImageryCandidateSchema,
+  isPilotOnly,
   type ImageryCandidate,
 } from "./imagery-sources";
 import { sweepIndex } from "./threshold-sweep";
@@ -306,8 +308,9 @@ const ORTHOPHOTO_FAMILIES = new Set([
  * research/imagery_density/measure_density.py.
  */
 export function sceneFamily(image: ImageryCandidate): string {
-  if (image.kind === "custom" || image.kind === "synthetic") return image.kind;
-  const source = (image.esri?.source ?? "").toLowerCase();
+  if (image.kind === "naip" || image.kind === "synthetic") return image.kind;
+  if (image.kind === "custom" && !image.own?.vendor) return image.kind;
+  const source = (image.own?.vendor ?? image.esri?.source ?? "").toLowerCase();
   if (/vantor|maxar|digitalglobe|worldview|geoeye|quickbird/.test(source))
     return "maxar";
   if (/airbus|pleiades|pléiades|spot/.test(source)) return "airbus";
@@ -323,8 +326,7 @@ export function sceneFamily(image: ImageryCandidate): string {
   return first || "unknown";
 }
 
-export const SOURCE_CLASSES = ["orthophoto", "satellite"] as const;
-export type SourceClass = (typeof SOURCE_CLASSES)[number];
+export { SOURCE_CLASSES, type SourceClass };
 
 /**
  * Public bodies that publish aerial surveys, as Esri's metadata spells them.
@@ -359,6 +361,7 @@ const NAMED_ORTHOPHOTO = /ortho(?!rect)/;
  * evidence, both come at 0.3 m.
  */
 export function sourceClassOf(image: ImageryCandidate): SourceClass | null {
+  if (image.own) return image.own.sourceClass;
   const family = sceneFamily(image);
   if (family === "synthetic" || SATELLITE_FAMILIES.has(family))
     return "satellite";
@@ -382,16 +385,43 @@ export function sceneKey(image: ImageryCandidate): string {
   return `id:${image.id}`;
 }
 
-/** Whether `a` is the better copy of one capture: finer, then larger zoom. */
-function betterCopy(a: ImageryCandidate, b: ImageryCandidate): boolean {
+/** An image whose terms allow counting and publishing the counts. */
+function isCleared(image: ImageryCandidate): boolean {
+  return !isPilotOnly(image) && image.own?.countingAllowed !== false;
+}
+
+/**
+ * Whether `a` is the better copy of one capture: one with clear terms unless
+ * it is coarser, then the finer one, then the larger zoom.
+ */
+export function betterCopy(a: ImageryCandidate, b: ImageryCandidate): boolean {
   const ra = a.resolutionM ?? Infinity;
   const rb = b.resolutionM ?? Infinity;
+  if (isCleared(a) !== isCleared(b)) return isCleared(a) ? ra <= rb : ra < rb;
   if (ra !== rb) return ra < rb;
   return a.zoom > b.zoom;
 }
 
 /**
- * One image per capture (`sceneKey`), the sharpest copy, in input order.
+ * Whether two images show one NAIP flight under two dates. The survey flies a
+ * place at most once a year; Esri's copy may carry another day than the USGS
+ * catalogue, which states the day of the single image.
+ */
+export function isSameNaipFlight(
+  a: ImageryCandidate,
+  b: ImageryCandidate,
+): boolean {
+  return (
+    (a.kind === "naip") !== (b.kind === "naip") &&
+    sceneFamily(a) === "naip" &&
+    sceneFamily(b) === "naip" &&
+    a.capturedAt != null &&
+    a.capturedAt.slice(0, 4) === b.capturedAt?.slice(0, 4)
+  );
+}
+
+/**
+ * One image per capture (`sceneKey`), the best copy, in input order.
  * Its `publishedAt` is the earliest of the versions that show the same copy
  * (same resolution): from then on the counted image was public.
  */
@@ -405,6 +435,9 @@ export function distinctScenes(
     if (!held || betterCopy(c, held)) byKey.set(key, c);
   }
   const kept = new Set(byKey.values());
+  for (const a of byKey.values())
+    for (const b of byKey.values())
+      if (isSameNaipFlight(a, b) && betterCopy(a, b)) kept.delete(b);
   return candidates
     .filter((c) => kept.has(c))
     .map((c) => {
@@ -431,13 +464,15 @@ export type CapturePrecision = "day" | "month" | "year";
 /**
  * How exact an image's capture date is. Orthophotos in Esri's archive often
  * carry a nominal date: the first of a month (the flight season) or of the
- * year. Satellite passes give the day. Null without a date.
+ * year. Satellite passes give the day, and so do the USGS catalogue and the
+ * user for an own image. Null without a date.
  */
 export function capturePrecision(
   image: ImageryCandidate,
 ): CapturePrecision | null {
   const date = image.capturedAt;
   if (!date) return null;
+  if (image.kind === "naip" || image.own) return "day";
   if (sourceClassOf(image) === "satellite") return "day";
   if (date.slice(5, 10) === "01-01") return "year";
   if (date.slice(8, 10) === "01") return "month";

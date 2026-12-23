@@ -9,6 +9,7 @@ import {
 import {
   lat2tile,
   lon2tile,
+  tileBboxEpsg3857,
   type ImageryCandidate,
 } from "@shared/imagery-sources";
 import type { BoundaryGeometry } from "@shared/types";
@@ -111,7 +112,7 @@ async function loadTileRgb(
   const cacheKey = `tile:${source.cacheId}:${z}/${y}/${x}`;
   const cachedBytes = tileCacheGet(cacheKey);
   if (cachedBytes) {
-    const data = await decodeTile(cachedBytes);
+    const data = await decodeTile(cachedBytes, source.strict);
     if (data) return data;
     tileCacheDelete(cacheKey);
   }
@@ -129,7 +130,7 @@ async function loadTileRgb(
     // Decoded before it is cached: a status-200 answer that is no image (a
     // WMS ServiceException, an HTML error page, an empty body) is a missing
     // tile, not imagery to keep for 30 days.
-    const data = fetched ? await decodeTile(fetched) : null;
+    const data = fetched ? await decodeTile(fetched, source.strict) : null;
     if (!fetched || !data) return null;
     tileCacheSet(
       cacheKey,
@@ -144,14 +145,88 @@ async function loadTileRgb(
 }
 
 /** Tile bytes as raw RGB at tile size; null when they are not an image. */
-async function decodeTile(bytes: Buffer): Promise<Buffer | null> {
+async function decodeTile(
+  bytes: Buffer,
+  strict = false,
+): Promise<Buffer | null> {
   try {
+    if (strict) {
+      const { isOpaque, channels } = await sharp(bytes).stats();
+      if (!isOpaque || channels.slice(0, 3).every((c) => c.min === c.max))
+        return null;
+    }
     return await sharp(bytes)
       .resize(TILE_SIZE, TILE_SIZE, { fit: "fill" })
       .removeAlpha()
       .raw()
       .toBuffer();
   } catch {
+    return null;
+  }
+}
+
+/** Edge of a block in tiles: 2,048 px, half of what NAIP's service allows. */
+const BLOCK_TILES = 8;
+const BLOCKS_AT_ONCE = 2;
+/** A picture of a lot took 13 s on 23 December 2026, a tile up to 40 s. */
+const BLOCK_TIMEOUT_MS = 90_000;
+const BLOCK_MAX_BYTES = 24 * 1024 * 1024;
+
+interface Block {
+  tx: number;
+  ty: number;
+  /** Tiles across and down. */
+  nx: number;
+  ny: number;
+}
+
+/** A block's pixels as RGBA, from the cache where possible; null: none. */
+async function loadBlock(
+  zoom: number,
+  { tx, ty, nx, ny }: Block,
+  source: TileSource,
+  exportUrl: NonNullable<TileSource["exportUrl"]>,
+  signal?: AbortSignal,
+): Promise<Buffer | null> {
+  const size = [nx * TILE_SIZE, ny * TILE_SIZE] as const;
+  const decode = async (bytes: Buffer): Promise<Buffer | null> => {
+    try {
+      const { data, info } = await sharp(bytes)
+        .toColourspace("srgb")
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      return info.width === size[0] &&
+        info.height === size[1] &&
+        info.channels === 4
+        ? data
+        : null;
+    } catch {
+      return null;
+    }
+  };
+  const cacheKey = `tile:${source.cacheId}:${zoom}/${ty}/${tx}+${nx}x${ny}`;
+  const cachedBytes = tileCacheGet(cacheKey);
+  if (cachedBytes) {
+    const data = await decode(cachedBytes);
+    if (data) return data;
+    tileCacheDelete(cacheKey);
+  }
+  try {
+    const [minX, , , maxY] = tileBboxEpsg3857(zoom, tx, ty);
+    const [, minY, maxX] = tileBboxEpsg3857(zoom, tx + nx - 1, ty + ny - 1);
+    const res = await fetchWithResilience(
+      exportUrl([minX, minY, maxX, maxY], size),
+      { signal },
+      { timeoutMs: BLOCK_TIMEOUT_MS, retries: 0 },
+    );
+    if (!res.ok) return null;
+    const bytes = await readBodyLimited(res, BLOCK_MAX_BYTES);
+    const data = await decode(bytes);
+    if (data) tileCacheSet(cacheKey, bytes, TILE_TTL);
+    return data;
+  } catch {
+    signal?.throwIfAborted();
     return null;
   }
 }
@@ -272,6 +347,52 @@ export async function captureImage(
   for (let ty = yMin; ty <= yMax; ty++)
     for (let tx = xMin; tx <= xMax; tx++) tiles.push({ tx, ty });
 
+  /** The same for a source that sends a rectangle in one answer. */
+  const loadBlocks = async (
+    exportUrl: NonNullable<TileSource["exportUrl"]>,
+  ): Promise<typeof tiles> => {
+    const missing: typeof tiles = [];
+    const blocks: Block[] = [];
+    for (let ty = yMin; ty <= yMax; ty += BLOCK_TILES)
+      for (let tx = xMin; tx <= xMax; tx += BLOCK_TILES)
+        blocks.push({
+          tx,
+          ty,
+          nx: Math.min(BLOCK_TILES, xMax - tx + 1),
+          ny: Math.min(BLOCK_TILES, yMax - ty + 1),
+        });
+    await mapWithConcurrency(blocks, BLOCKS_AT_ONCE, async (block) => {
+      signal?.throwIfAborted();
+      const data =
+        (await loadBlock(zoom, block, source, exportUrl, signal)) ??
+        (await loadBlock(zoom, block, source, exportUrl, signal));
+      const { tx, ty, nx, ny } = block;
+      const stride = nx * TILE_SIZE * 4;
+      for (let n = 0; n < nx * ny; n++) {
+        const [col, row] = [n % nx, Math.floor(n / nx)];
+        const rows = Array.from({ length: data ? TILE_SIZE : 0 }, (_, r) => {
+          const from = (row * TILE_SIZE + r) * stride + col * TILE_SIZE * 4;
+          return data!.subarray(from, from + TILE_SIZE * 4);
+        });
+        const opaque = rows.every((line) => {
+          for (let i = 3; i < line.length; i += 4)
+            if (line[i] !== 255) return false;
+          return true;
+        });
+        if (!data || !opaque) {
+          missing.push({ tx: tx + col, ty: ty + row });
+          continue;
+        }
+        const left = (tx + col - xMin) * TILE_SIZE;
+        const top = (ty + row - yMin) * TILE_SIZE;
+        rows.forEach((line, r) =>
+          rgba.set(line, ((top + r) * width + left) * 4),
+        );
+      }
+    });
+    return missing;
+  };
+
   const load = async (wanted: typeof tiles): Promise<typeof tiles> => {
     const missing: typeof tiles = [];
     await mapWithConcurrency(
@@ -299,9 +420,11 @@ export async function captureImage(
     );
     return missing;
   };
-  let missing = await load(tiles);
+  let missing = source.exportUrl
+    ? await loadBlocks(source.exportUrl)
+    : await load(tiles);
   // Nothing at all: an outage or no imagery here; not worth asking again.
-  if (missing.length > 0 && missing.length < tiles.length)
+  if (!source.exportUrl && missing.length > 0 && missing.length < tiles.length)
     missing = await load(missing);
 
   const originLon = tile2lon(xMin, zoom);

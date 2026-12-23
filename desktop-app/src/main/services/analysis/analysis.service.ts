@@ -46,7 +46,7 @@ import { requireWatchlist } from "../watchlists/watchlists.service";
 
 /** research/SPECIFICATION.md as this version of the app implements it. */
 export const SPECIFICATION = {
-  version: "draft 0.3 of 22 December 2026",
+  version: "draft 0.4 of 23 December 2026",
   frozen: false,
 } as const;
 

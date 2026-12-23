@@ -3,6 +3,7 @@ import type { FillMeasure, ReturnMeasure } from "@shared/types";
 import { QuarterMark } from "@renderer/components/charts/marks";
 import { measureText, returnText } from "@renderer/lib/analysisText";
 import { signedPercent } from "@renderer/lib/format";
+import type { ShownMetric } from "@renderer/lib/analysisView";
 import { confirmedMoves, type QuarterPrices } from "@renderer/lib/priceJumps";
 
 /** A fill or its change in a table; a thin one carries the charts' ring. */
@@ -12,7 +13,7 @@ export function MeasureValue({
   showThin,
 }: Readonly<{
   measure: FillMeasure;
-  metric: "change" | "level";
+  metric: ShownMetric;
   showThin: boolean;
 }>): React.JSX.Element {
   const { t } = useTranslation();

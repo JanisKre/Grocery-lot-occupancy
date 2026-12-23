@@ -1,8 +1,9 @@
 # Outcomes
 
 What the fill rate is tested against (`../SPECIFICATION.md`, section 5).
-On 22 December 2026 this folder holds the frame of the outcome data, not
-the outcomes: no sales figure, no estimate and no share price.
+On 23 December 2026 this folder holds the frame of the outcome data and the
+tools to collect them, not the outcomes: no sales figure, no estimate and no
+share price.
 
 ## Firm records and announcement times
 
@@ -45,6 +46,28 @@ Findings:
 The filings themselves (`www.sec.gov/Archives`) answer only clients that
 state a contact address. Reading the releases is therefore left to the
 owner's own client and is not part of this script.
+
+## Collecting the outcomes
+
+| Script | What it does |
+| --- | --- |
+| `validate.py` | Checks a file of reported figures: one row per value with accession number and download date. The app imports the same format (`docs/outcomes.md`) |
+| `fetch_revenue.py` | Revenue per fiscal quarter as first filed, from EDGAR's XBRL company facts. **Refuses to run while the specification is not frozen**, and has not been run |
+| `surprise.py` | Y3 from that revenue: change of revenue per week on a year earlier, less its mean over the 8 quarters before, divided by their standard deviation (n − 1) |
+| `freeze.py` | Reads from `../SPECIFICATION.md` whether it is frozen: its table must name a date and a commit |
+
+```bash
+python3 validate.py outcomes.csv
+python3 fetch_revenue.py          # only after the freeze
+python3 surprise.py               # writes rows in the format of validate.py
+python3 -m unittest discover -s tests
+```
+
+Held-out quarters are left out by `fetch_revenue.py` and `surprise.py` unless
+`--held-out` is given. The XBRL concepts and their order (`surprise.CONCEPTS`)
+are general knowledge; compare them with the filings before the first run.
+Y1 and Y2 are not in XBRL and are read by hand. The tests use invented
+figures.
 
 ## Who reports transactions
 

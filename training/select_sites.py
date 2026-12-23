@@ -35,7 +35,7 @@ from collections import Counter, defaultdict
 from datetime import date
 from pathlib import Path
 
-from common import DATA, ROOT, TEST_SITES
+from common import DATA, ROOT, TEST_SITES, VALIDATION_US
 from fetch_tiles import imagery_states
 
 STORES_CSV = ROOT.parent / "datasets" / "data" / "retail_stores_us_all.csv"
@@ -89,6 +89,11 @@ def read_existing(path: Path) -> list[dict]:
         return list(csv.DictReader(f))
 
 
+def validation_sites() -> list[dict]:
+    """Sites of the US validation plan (us_plan.py): no training site may lie next to one."""
+    return read_existing(VALIDATION_US / "plan.csv")
+
+
 def distance_m(a: tuple[float, float], b: tuple[float, float]) -> float:
     lat = math.radians((a[0] + b[0]) / 2)
     dy = (a[0] - b[0]) * 111_320
@@ -100,9 +105,9 @@ def position(row: dict) -> tuple[float, float]:
     return float(row["lat"]), float(row["lon"])
 
 
-def choose(stores: list[dict], existing: list[dict], count: int, min_distance: float, seed: int) -> tuple[list[dict], int]:
+def choose(stores: list[dict], existing: list[dict], count: int, min_distance: float, seed: int, avoid: list[dict] | None = None) -> tuple[list[dict], int]:
     """`count` stores, states in turn, the least-picked chain of a state first; also how
-    many candidates were too close to a chosen or existing site."""
+    many candidates were too close to a chosen or existing site, or to one of `avoid`."""
     rng = random.Random(seed)
     pool: dict[str, dict[str, list[dict]]] = defaultdict(lambda: defaultdict(list))
     for r in sorted(stores, key=lambda r: r["id"]):
@@ -112,7 +117,7 @@ def choose(stores: list[dict], existing: list[dict], count: int, min_distance: f
             rng.shuffle(group)
     picks = Counter(r.get("ticker") for r in existing)
     order = {t: rng.random() for t in sorted({r["ticker"] for r in stores})}  # breaks ties between chains
-    near = [position(r) for r in existing]
+    near = [position(r) for r in [*existing, *(avoid or [])]]
     chosen: list[dict] = []
     too_close = 0
     while len(chosen) < count and pool:
@@ -168,7 +173,7 @@ def main() -> None:
             dropped["state without imagery of 0.35 m or better"] += 1
         else:
             candidates.append(r)
-    chosen, dropped[f"within {args.min_distance:.0f} m of a chosen site"] = choose(candidates, existing, args.count, args.min_distance, args.seed)
+    chosen, dropped[f"within {args.min_distance:.0f} m of a chosen site"] = choose(candidates, existing, args.count, args.min_distance, args.seed, validation_sites())
 
     out.parent.mkdir(parents=True, exist_ok=True)
     added = sorted(chosen, key=lambda r: (r["state"], r["id"]))

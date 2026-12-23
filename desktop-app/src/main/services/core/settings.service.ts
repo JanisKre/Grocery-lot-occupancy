@@ -88,6 +88,13 @@ function checkedAddresses(update: SettingsUpdate): SettingsUpdate {
       next.customTileUrl = check.template;
     }
   }
+  if (next.datedImagery)
+    next.datedImagery = next.datedImagery.map((entry) => {
+      const check = validateTileTemplate(entry.url);
+      if (!check.ok)
+        throw new Error(`Invalid tile template (${check.problem})`);
+      return { ...entry, url: check.template };
+    });
   // What was stated about a source goes with the source.
   if (next.customTileUrl === null) next.customImagery = null;
   if (next.overpassUrl != null) {

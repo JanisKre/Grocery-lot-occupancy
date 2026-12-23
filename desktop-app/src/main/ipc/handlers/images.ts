@@ -14,9 +14,9 @@ import {
 import { testCustomImagery } from "../../services/imagery/custom-imagery.service";
 import { buildingOverlay } from "../../services/imagery/detection/roof-mask";
 import { selectImageryForView } from "../../services/imagery/imagery-source.service";
+import { lotImages } from "../../services/imagery/lot-images.service";
 import {
   WAYBACK_QUICK_MS,
-  waybackLotHistory,
   waybackTimeline,
   waybackVersionImage,
 } from "../../services/imagery/wayback.service";
@@ -75,7 +75,7 @@ export function registerImageHandlers(): void {
   handle(IPC.imageryTimeline, ({ lat, lon, zoom, quick, lot }) => {
     const within = quick ? WAYBACK_QUICK_MS : undefined;
     return lot
-      ? waybackLotHistory(lat, lon, within)
+      ? lotImages(lat, lon, { withinMs: within })
       : waybackTimeline(lat, lon, zoom, undefined, within);
   });
   handle(IPC.imageryWaybackImage, ({ lat, lon, zoom, version }) =>

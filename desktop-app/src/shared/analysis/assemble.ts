@@ -19,6 +19,7 @@ import {
   type ChainQuarter,
   type ChainRow,
   type ExclusionReason,
+  type FillBasis,
   type Limitation,
   type PriceLine,
   type PriceSeriesInfo,
@@ -45,7 +46,9 @@ import {
   type Filing,
 } from "./announcements";
 import { daysBetween } from "./dates";
-import { chainEstimate, pooledEstimate } from "./estimates";
+import { dayAdjusted } from "./day-effects";
+import { bootstrapInterval } from "./bootstrap";
+import { chainEstimate, pooledEstimate, type Options } from "./estimates";
 import {
   MIN_PAIRS,
   SQM_PER_SPACE,
@@ -73,6 +76,14 @@ import {
   windowStart,
   type PriceSeries,
 } from "./returns";
+import { changeWeights, regionCoverage } from "./regions";
+import {
+  closedDays,
+  robustnessOf,
+  type DayFill,
+  type RobustChain,
+} from "./robustness";
+import { sceneAdjusted } from "./scene-peers";
 import {
   MIN_CHAINS_PER_QUARTER,
   MIN_QUARTERS,
@@ -173,6 +184,10 @@ interface PlacedImage {
   /** Index into the chain's quarter ends. */
   quarter: number | null;
   fill: FillImage | null;
+  /** Publication day of what the fill rests on; null: not known. */
+  published: string | null;
+  /** Percent of capacity on a day the chain is known to be closed. */
+  closedFill: number | null;
 }
 
 interface QuarterValues {
@@ -208,7 +223,19 @@ function placeImages(
     const excluded = imageExclusion(scene, store, instrument, ends);
     const day = scene.image.capturedAt?.slice(0, 10);
     const quarter = day ? quarterIndex(ends, day) : null;
-    const base = { store, scene, quarter };
+    const base = {
+      store,
+      scene,
+      quarter,
+      published: scene.image.publishedAt,
+      closedFill: null,
+    };
+    if (excluded === "store-closed") {
+      // Every other rule is met: the outline, the count and the day exist.
+      const capacity = capacityOf(scene.outline!.areaSqm!);
+      const closedFill = (100 * sceneCountAt(scene)!) / capacity;
+      return { ...base, excluded, fill: null, closedFill };
+    }
     if (excluded) return { ...base, excluded, fill: null };
     return {
       ...base,
@@ -222,6 +249,65 @@ function placeImages(
         capacity: capacityOf(scene.outline!.areaSqm!),
       },
     };
+  });
+}
+
+/**
+ * Replaces the images' fill by the measure asked for, over all chains at once:
+ * holiday effects are shared by them, and neighbours are other chains. An
+ * image that cannot be adjusted is left out with the reason.
+ */
+function adjust(chains: readonly Chain[], measure: FillBasis): void {
+  if (measure === "fill") return;
+  const used = chains.flatMap(({ ticker, images }) =>
+    ticker
+      ? images.flatMap((image) =>
+          image.fill ? [{ ticker, image, fill: image.fill }] : [],
+        )
+      : [],
+  );
+  const rate = ({ fill }: (typeof used)[number]): number =>
+    fill.count / fill.capacity;
+  const leaveOut = (image: PlacedImage, reason: ExclusionReason): void => {
+    image.excluded = reason;
+    image.fill = null;
+  };
+  if (measure === "day-adjusted") {
+    const values = dayAdjusted(
+      used.map((u) => ({
+        firm: u.ticker,
+        store: u.fill.store,
+        captured: u.fill.captured,
+        sourceClass: u.fill.sourceClass,
+        fill: rate(u),
+      })),
+    );
+    used.forEach(({ image, fill }, i) => {
+      const value = values[i];
+      if (value == null) leaveOut(image, "day-effect-unknown");
+      else image.fill = { ...fill, value };
+    });
+    return;
+  }
+  const values = sceneAdjusted(
+    used.map((u) => ({
+      firm: u.ticker,
+      scene: u.image.scene.key,
+      lat: u.image.store.lat,
+      lon: u.image.store.lon,
+      fill: rate(u),
+    })),
+  );
+  const published = used.map((u) => u.image.published);
+  used.forEach(({ image, fill }, i) => {
+    const adjusted = values[i];
+    if (!adjusted) return leaveOut(image, "no-scene-peer");
+    image.fill = { ...fill, value: adjusted.value };
+    // Known only once the last image it is held against is.
+    const days = [i, ...adjusted.peers].map((p) => published[p]);
+    image.published = days.every((d) => d != null)
+      ? days.reduce((a, b) => (a! > b! ? a : b))
+      : null;
   });
 }
 
@@ -297,7 +383,7 @@ function isKnown(
   cutoff: string | null,
   today: string,
 ): boolean {
-  const published = image.scene.image.publishedAt;
+  const { published } = image;
   if (!published) return false;
   return cutoff == null ? published <= today : published < cutoff;
 }
@@ -306,10 +392,9 @@ function fillsOf(images: readonly PlacedImage[]): FillImage[] {
   return images.flatMap((i) => (i.fill ? [i.fill] : []));
 }
 
-/** Everything about one chain except what needs the other chains. */
-function* buildChain(
+/** One chain with its images in place, before they are adjusted. */
+function* placeChain(
   input: AnalysisInput,
-  query: AnalysisQuery,
   ticker: string | null,
   stores: Store[],
 ): Steps<Chain> {
@@ -331,7 +416,17 @@ function* buildChain(
     quarters: [],
     values: new Map(),
   };
-  if (!ticker) return chain;
+  return chain;
+}
+
+/** The chain's quarters: everything except what needs the other chains. */
+function* buildQuarters(
+  input: AnalysisInput,
+  query: AnalysisQuery,
+  chain: Chain,
+): Steps<void> {
+  const { ticker, firm, ends, images } = chain;
+  if (!ticker) return;
 
   const byQuarter = new Map<number, PlacedImage[]>();
   for (const image of images) {
@@ -456,8 +551,18 @@ function* buildChain(
     const leftOut = estimateGap(quarter, query);
     chain.quarters.push({ ...quarter, inEstimate: leftOut == null, leftOut });
   }
-  return chain;
 }
+
+const measureOf = (query: AnalysisQuery): FillBasis => query.measure ?? "fill";
+
+const estimateOptions = (
+  input: AnalysisInput,
+  query: AnalysisQuery,
+): Options => ({
+  tested: query.window === "announcement",
+  marketAdjusted: input.market != null,
+  measure: measureOf(query),
+});
 
 function mean(values: readonly number[]): number {
   return values.reduce((s, v) => s + v, 0) / values.length;
@@ -602,10 +707,7 @@ function rowOf(
     return prices ? null : "no-prices";
   })();
   const points = usedPoints(quarters);
-  const estimate = chainEstimate(points, {
-    tested: query.window === "announcement",
-    marketAdjusted: input.market != null,
-  });
+  const estimate = chainEstimate(points, estimateOptions(input, query));
   return {
     ticker,
     chain: chain.name,
@@ -740,6 +842,7 @@ function provenanceOf(
       : [],
   );
   const stores = chains.flatMap((c) => c.stores);
+  const measure = measureOf(query);
   const unadjusted =
     input.market?.adjusted === false ||
     chains.some(
@@ -756,7 +859,13 @@ function provenanceOf(
     ["esri-pilot-only", images.some((i) => isPilotOnly(i.scene.image))],
     ["own-lot-unconfirmed", stores.some(ownLotUnconfirmed)],
     ["outline-unconfirmed", stores.some(outlineUnconfirmed)],
-    ["no-weekday-adjustment", true],
+    ["no-weekday-adjustment", measure !== "day-adjusted"],
+    [
+      "day-effects-in-hindsight",
+      measure === "day-adjusted" &&
+        query.knowledge === "known" &&
+        images.length > 0,
+    ],
     ["capture-hour-unknown", true],
     ["no-market-series", input.market == null],
     ["dividends-not-included", unadjusted],
@@ -772,6 +881,7 @@ function provenanceOf(
   ];
   const first = images[0]?.scene;
   return {
+    measure,
     synthetic: input.synthetic,
     computedAt: input.now,
     detector: input.instrument.detector ?? first?.model ?? null,
@@ -814,6 +924,41 @@ function quarterImages(
   return out;
 }
 
+/** The checks beside the estimate of `shown`: one chain, or all. */
+function checksOf(
+  input: AnalysisInput,
+  query: AnalysisQuery,
+  shown: readonly Chain[],
+  all: readonly Chain[],
+  pooled: boolean,
+): ReturnType<typeof robustnessOf> {
+  const part = (chains: readonly Chain[]): RobustChain[] =>
+    chains.flatMap(({ ticker, firm, ends, quarters }) =>
+      ticker
+        ? [{ ticker, segment: firm?.segment ?? null, ends, quarters }]
+        : [],
+    );
+  const closed: DayFill[] = [];
+  const open: DayFill[] = [];
+  for (const { store, fill, closedFill } of shown.flatMap((c) => c.images)) {
+    if (closedFill != null) closed.push({ store: store.id, fill: closedFill });
+    // As counted, whatever the measure: so are the closing days.
+    else if (fill)
+      open.push({ store: store.id, fill: (100 * fill.count) / fill.capacity });
+  }
+  return robustnessOf(
+    part(shown),
+    part(all),
+    pooled,
+    closedDays(closed, open),
+    estimateOptions(input, query),
+  );
+}
+
+/** Stores with a pair in any of the quarters. */
+const pairedStores = (values: Iterable<QuarterValues>): Set<string> =>
+  new Set([...values].flatMap((v) => v.changes.map((c) => c.store)));
+
 export interface Analysis {
   overview(): AnalysisOverview;
   /** Null: the watchlist has no store with the ticker. */
@@ -842,7 +987,9 @@ export function* analysisSteps(
   }
   const chains: Chain[] = [];
   for (const stores of groups.values())
-    chains.push(yield* buildChain(input, query, stores[0].ticker, stores));
+    chains.push(yield* placeChain(input, stores[0].ticker, stores));
+  adjust(chains, measureOf(query));
+  for (const chain of chains) yield* buildQuarters(input, query, chain);
   compareWithSegment(chains);
   markIncomparable(chains);
   const find = (ticker: string): Chain | undefined =>
@@ -856,10 +1003,11 @@ export function* analysisSteps(
           .map((chain) => rowOf(input, query, chain))
           .sort(byLatestReport),
         quarters,
-        pooled: pooledEstimate(usedPoints(quarters), {
-          tested: query.window === "announcement",
-          marketAdjusted: input.market != null,
-        }),
+        pooled: pooledEstimate(
+          usedPoints(quarters),
+          estimateOptions(input, query),
+        ),
+        robustness: checksOf(input, query, chains, chains, true),
         provenance: provenanceOf(input, query, chains),
       };
     },
@@ -871,6 +1019,11 @@ export function* analysisSteps(
             quarters: chain.quarters,
             prices: priceLine(input, query, chain),
             images: chainImages(usedImages(input, query, chain)),
+            robustness: checksOf(input, query, [chain], chains, false),
+            regions: regionCoverage(
+              chain.stores,
+              pairedStores(chain.values.values()),
+            ),
             provenance: provenanceOf(input, query, [chain]),
           }
         : null;
@@ -881,11 +1034,25 @@ export function* analysisSteps(
       return chain && quarter
         ? {
             quarter,
+            ...quarterChecks(chain, periodEnd),
             stores: quarterStores(input, query, chain, periodEnd),
             provenance: provenanceOf(input, query, [chain], periodEnd),
           }
         : null;
     },
+  };
+}
+
+/** How sure the quarter's change is, and what it rests on. */
+function quarterChecks(
+  chain: Chain,
+  periodEnd: string,
+): Pick<QuarterAnalysis, "interval" | "weights" | "regions"> {
+  const values = chain.values.get(periodEnd)!;
+  return {
+    interval: bootstrapInterval(values.changes, MIN_PAIRS),
+    weights: changeWeights(values.changes, chain.stores, MIN_PAIRS),
+    regions: regionCoverage(chain.stores, pairedStores([values])),
   };
 }
 

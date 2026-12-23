@@ -61,6 +61,23 @@ export const EstimateReasonSchema = z.enum([
 ]);
 export type EstimateReason = z.infer<typeof EstimateReasonSchema>;
 
+/**
+ * Parking spaces OpenStreetMap states for an outline. A check on the capacity
+ * from the area and data for a robustness run; no figure divides by it.
+ * Only plausible numbers are kept (main process, mapped-spaces.ts).
+ */
+export const MappedSpacesSchema = z.object({
+  /**
+   * "capacity-tag": the number written at the parking areas. "counted": the
+   * single spaces drawn inside the outline.
+   */
+  origin: z.enum(["capacity-tag", "counted"]),
+  spaces: z.number().int().positive(),
+  /** Day OpenStreetMap was asked. */
+  date: IsoDaySchema,
+});
+export type MappedSpaces = z.infer<typeof MappedSpacesSchema>;
+
 /** The customer parking lot of a store. */
 export const LotOutlineSchema = z.object({
   polygon: BoundaryGeometrySchema,
@@ -92,6 +109,8 @@ export const LotOutlineSchema = z.object({
   needsCheck: z.boolean(),
   /** The parking areas it was built from (source "osm"). */
   osm: z.array(LotAreaRefSchema).max(200).optional(),
+  /** Absent: none is mapped, none is plausible, or read before this existed. */
+  mappedSpaces: z.array(MappedSpacesSchema).min(1).max(2).optional(),
   /**
    * Signs found with a proposal; absent: none. They stay when the outline is
    * confirmed: only `Store.ownLot` answers them, or an outline drawn by hand.

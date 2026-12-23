@@ -153,7 +153,7 @@ function useChain(wants: (row: ChainRow) => boolean): {
     watchlistId: useWatchlistStore((s) => s.active!.id),
     ...settings,
   };
-  const asked = `${key} ${settings.window} ${settings.knowledge}`;
+  const asked = `${key} ${settings.window} ${settings.knowledge} ${settings.measure}`;
   const overview = useQuery(asked, () => window.api.analysisOverview(query));
   const rows = (overview.data?.chains ?? []).filter(
     (row) => row.ticker != null && wants(row),
@@ -183,12 +183,13 @@ const pricesOf = ({ row, provenance }: ChainAnalysis): QuarterPrices => ({
 
 const pictureOf = (
   ticker: string | null,
-  { window, knowledge }: ReturnType<typeof useAnalysisSettings>,
+  { window, knowledge, measure }: ReturnType<typeof useAnalysisSettings>,
 ): React.ComponentProps<typeof ChartFrame>["picture"] => ({
   ticker,
   storeId: null,
   window,
   knowledge,
+  measure,
 });
 
 /** The change in fill against a year earlier, quarter by quarter. */
@@ -213,6 +214,7 @@ function CompareScene(): React.JSX.Element {
             quarters={analysis.quarters}
             prices={null}
             metric="change"
+            measure={analysis.provenance.measure}
             window={settings.window}
             showThin={false}
             years={null}

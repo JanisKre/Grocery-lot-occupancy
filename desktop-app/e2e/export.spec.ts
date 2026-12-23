@@ -101,6 +101,37 @@ test("exported example figures say that they are invented", async ({
   expect(rows.filter((row) => !row.includes("invented"))).toEqual([]);
 });
 
+test("the table holds the measure of fill the page shows", async ({
+  launch,
+  folder,
+}) => {
+  const { app, page } = await launch();
+  await openExample(page);
+  await openDetails(page);
+  const main = mainOf(page);
+  await main.getByRole("button", { name: "How it is calculated" }).click();
+  await page.getByRole("radio", { name: "Adjusted for the day" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("verdict")).toContainText(
+    "Fill is adjusted for weekday and holidays here.",
+  );
+  await expect(page.getByTestId("changed-settings")).toBeVisible();
+
+  const path = join(folder, "adjusted.csv");
+  await answerSaveDialog(app, path);
+  const dialog = await openExport(page, "Chain and quarter");
+  await expect(dialog.getByTestId("export-measure")).toContainText(
+    "adjusted for weekday and holidays",
+  );
+  await dialog.getByRole("button", { name: "Save file" }).click();
+  await expect(dialog).toBeHidden();
+  const rows = readRows(path);
+  expect(rows.length).toBeGreaterThan(50);
+  expect(
+    rows.filter((row) => !row.includes("adjusted for weekday and holidays")),
+  ).toEqual([]);
+});
+
 test("a saved picture shows the chart alone, without dialog and buttons", async ({
   launch,
   folder,

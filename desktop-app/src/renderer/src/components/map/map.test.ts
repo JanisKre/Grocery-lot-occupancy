@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { BoundaryGeometry, Settings } from "@shared/types";
 import type { ImageryCandidate } from "@shared/imagery-sources";
 import { fillColor } from "@renderer/lib/fillScale";
+import { ownImageCandidate, type DatedImagery } from "@shared/imagery-own";
 import { aerialLayer, escapeHtml, imageLayer } from "./baseLayers";
 import { boundsOf, joinAreas, readPolygon, toLatLngs } from "./geometry";
 
@@ -59,6 +60,25 @@ describe("base layers", () => {
       attribution: "© Esri",
       maxNativeZoom: 20,
     });
+  });
+
+  it("draws an own dated image only while the settings have it", () => {
+    const entry: DatedImagery = {
+      url: "https://wms.example.test/?B={bbox-epsg-3857}&T={time}",
+      capturedAt: "2024-05-05",
+      name: "Mine",
+      sourceClass: "orthophoto",
+      resolutionM: 0.15,
+      licence: "contract",
+      countingAllowed: false,
+      addedAt: "2026-12-23T00:00:00.000Z",
+    };
+    const own = ownImageCandidate(entry, 40);
+    expect(
+      imageLayer(own, { ...custom, datedImagery: [entry] })?.url,
+    ).toContain("T=2024-05-05");
+    // Never the undated source of the map instead.
+    expect(imageLayer(own, custom)).toBeNull();
   });
 });
 

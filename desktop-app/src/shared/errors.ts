@@ -29,6 +29,7 @@ export const ERROR_CODES = [
   /** No OpenStreetMap server answered. */
   "OSM_UNAVAILABLE",
   "PRICE_FILE_INVALID",
+  "OUTCOME_FILE_INVALID",
   "PRICE_KEY_MISSING",
   "PRICE_KEY_REJECTED",
   "PRICE_SYMBOL_UNKNOWN",

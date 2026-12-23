@@ -1,6 +1,7 @@
 /** App settings: language, AI provider, imagery source, price provider. */
 import { z } from "zod";
 import { AiLogRetentionSchema } from "../ai-log";
+import { DatedImageryListSchema } from "../imagery-own";
 import { LlmCapabilitiesSchema } from "../llm-capabilities";
 
 export const LANGUAGES = ["en", "de", "fr"] as const;
@@ -52,6 +53,8 @@ export const SettingsSchema = z.object({
   /** XYZ/WMS tile template with placeholders (provider "custom"). */
   customTileUrl: z.string().max(2_048).optional(),
   customImagery: CustomImagerySchema.optional(),
+  /** Own images with a stated capture day: part of every image series. */
+  datedImagery: DatedImageryListSchema.optional(),
   /**
    * Own Overpass server (e.g. a local instance with a US extract). Asked
    * first; the public servers stay the fallback. Unset: public servers only.
@@ -95,6 +98,7 @@ export const SettingsUpdateSchema = z
     llm: LlmSettingsSchema.omit({ hasApiKey: true }).nullable(),
     customTileUrl: SettingsSchema.shape.customTileUrl.unwrap().nullable(),
     customImagery: CustomImagerySchema.nullable(),
+    datedImagery: DatedImageryListSchema.nullable(),
     overpassUrl: SettingsSchema.shape.overpassUrl.unwrap().nullable(),
     aiLogRetention: AiLogRetentionSchema.nullable(),
     setupCompleted: z.boolean(),

@@ -87,6 +87,28 @@ describe("parseSurroundings", () => {
     expect(found.buildings).toHaveLength(1);
   });
 
+  it("reads single parking spaces and rows of them as places", () => {
+    const space = { amenity: "parking_space" };
+    const found = parseSurroundings(
+      [
+        { type: "node", id: 1, tags: space, lat: 1, lon: 2 },
+        {
+          type: "way",
+          id: 2,
+          tags: { ...space, capacity: "12" },
+          center: { lat: 3, lon: 4 },
+        },
+        { type: "way", id: 3, tags: { ...space, capacity: "yes" } },
+      ],
+      "2026-12-22",
+    );
+    expect(found.spaces).toEqual([
+      { at: [2, 1], count: 1 },
+      { at: [4, 3], count: 12 },
+    ]);
+    expect(found.parking).toEqual([]);
+  });
+
   it("keeps the holes of a multipolygon", () => {
     const { parking } = parseSurroundings(
       [
@@ -127,7 +149,8 @@ describe("osmSurroundings", () => {
   it("asks for ways and relations with their full geometry", () => {
     const query = surroundingsQuery(40, -83);
     expect(query).toContain('relation(around:600,40,-83)["amenity"="parking"]');
-    expect(query.trim().endsWith("out tags geom;")).toBe(true);
+    expect(query).toContain("out tags geom;");
+    expect(query.trim().endsWith("out tags center;")).toBe(true);
   });
 
   it("asks once for a store and keeps the answer", async () => {

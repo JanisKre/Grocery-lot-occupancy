@@ -238,7 +238,9 @@ describe("the study's record", () => {
       fill(live, {}, events);
       if (older !== "none") {
         const db = new Database(older === "backup" ? source : live);
-        db.exec("ALTER TABLE study_events DROP COLUMN jump");
+        db.exec(
+          "ALTER TABLE study_events DROP COLUMN jump; DROP TABLE outcomes",
+        );
         db.pragma("user_version = 2");
         db.close();
       }

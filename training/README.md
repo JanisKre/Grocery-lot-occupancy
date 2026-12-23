@@ -185,6 +185,48 @@ a restart, in place of the model it ships with. The manifest
 (`desktop-app/src/shared/model-manifest.ts`) holds resolution, classes and threshold.
 Methodology and results: [docs/detection-benchmark.md](../docs/detection-benchmark.md).
 
+## Validation on US images
+
+Check V1 of the study: does the detector count right on US lots, per source class and
+resolution? Nobody has labelled the set yet, so there is no result. What the figures mean:
+[docs/detection-benchmark.md](../docs/detection-benchmark.md), "Validation on US images".
+
+```bash
+python us_plan.py draw                    # → data/validation-us/: which sites and dates, fixed seed
+```
+
+The draw uses locations and image metadata only and loads no image. Two routes:
+
+- **Public-domain aerial images (0.3 m)**, labelled with boxes in a blind folder:
+
+  ```bash
+  export TRAINING_DATA_DIR=$PWD/data/validation-us TRAINING_APP_MODELS_DIR=$PWD/data/validation-us/models
+  python fetch_tiles.py data/validation-us/sites.csv
+  ./start_studio.sh                       # every tile by hand, no suggestions
+  python us_plan.py build                 # finished sites → data/validation-us/dataset, split "test"
+  python evaluate.py --weights <best.pt> --split test --partial-test --no-map --sweep --json data/validation-us/tiles.json
+  cd ../desktop-app && DETECTION_SWEEP_MODEL=<lot_vehicles.onnx> DETECTION_SWEEP_SPLIT=test \
+    DETECTION_SWEEP_TILES=$TRAINING_DATA_DIR/dataset DETECTION_SWEEP_JSON=$TRAINING_DATA_DIR/bench.json npm run benchmark:detection
+  ```
+
+- **Images of the Esri archive**, satellite above all: add the stores of the plan in the
+  app, open the dates listed, count each image by hand on the lot, with the
+  detected vehicles hidden, then "Counting accuracy" → "Copy as CSV"
+  (`pbpaste > data/validation-us/app-counts.csv`; up to about 500 images at a time).
+  These images are never fetched here and never used for training, and the result is not
+  published.
+
+```bash
+python us_plan.py status --app data/validation-us/app-counts.csv   # what is missing, also by fill
+python us_report.py --app data/validation-us/app-counts.csv        # → us-validation.md and .json
+python us_report.py --benchmark data/validation-us/bench.json --tiles data/validation-us/tiles.json
+```
+
+Run the last three without `TRAINING_DATA_DIR`. Weights and ONNX file must be the same
+model. `select_sites.py` and `harvest_app.py` keep training sites 400 m away from the
+plan, so a model fine-tuned later on US images can be judged on the same set. A set that
+has chosen a threshold or a model is no longer unseen for that choice.
+
 ## Releasing a model
 
 1. **Labels**: `snapshot.py take "message"` records the label files in a private git

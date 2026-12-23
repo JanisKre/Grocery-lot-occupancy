@@ -26,6 +26,7 @@ function mount(
         }
       }
       metric="change"
+      measure="fill"
       window="announcement"
       showThin={false}
       years={null}

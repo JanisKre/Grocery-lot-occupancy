@@ -20,6 +20,7 @@ vi.mock("electron", () => ({
     getPath: () => testProfile,
     getAppPath: () => process.cwd(),
     getVersion: () => "9.9.9",
+    getLocale: () => "en",
     isPackaged: false,
   },
   utilityProcess: {},
@@ -63,6 +64,7 @@ const request = (
   rows: "images",
   window: "announcement",
   knowledge: "hindsight",
+  measure: "fill",
   includePilotOnly: false,
   includeNotes: true,
   locale: "en",
@@ -201,6 +203,42 @@ describe("tables", () => {
     expect(all.every((r) => r.inPooled === (r.leftOut == null))).toBe(true);
   });
 
+  it("carry the measure of fill they were asked for, and its name", async () => {
+    const measured = async (
+      measure: ExportTableRequest["measure"],
+      rows: ExportTableRequest["rows"] = "quarters",
+    ): Promise<{ named: unknown[]; levels: unknown[]; columns: string[] }> => {
+      const { table } = await buildTable(
+        request({ watchlistId: example, rows, measure }),
+      );
+      const all = [...table.rows.values()];
+      return {
+        named: [...new Set(all.map((r) => r.measure))],
+        levels: all.map((r) => r.level ?? r.levelAgainst ?? null),
+        columns: [...table.columns],
+      };
+    };
+    const counted = await measured("fill");
+    const adjusted = await measured("day-adjusted");
+    const against = await measured("scene-adjusted");
+    expect(counted.named).toEqual(["as counted"]);
+    expect(adjusted.named).toEqual(["adjusted for weekday and holidays"]);
+    expect(against.named).toEqual([
+      "less the lots of other chains in the same image",
+    ]);
+    expect(adjusted.levels).not.toEqual(counted.levels);
+    // A difference in points is not written under "Fill (%)".
+    expect(against.columns).toContain("levelAgainst");
+    expect(against.columns).not.toContain("level");
+    // One store has no quarter to be adjusted in, and says so.
+    expect(await measured("day-adjusted", "stores")).toEqual(
+      await measured("fill", "stores"),
+    );
+    expect((await measured("scene-adjusted", "images")).named).toEqual([
+      "as counted",
+    ]);
+  });
+
   it("mark every row of the example as synthetic", async () => {
     const { rows } = (
       await buildTable(request({ watchlistId: example, rows: "quarters" }))
@@ -298,6 +336,7 @@ describe("pictures", () => {
     storeId: null,
     window: "announcement",
     knowledge: "hindsight",
+    measure: "fill",
     includePilotOnly: true,
     locale: "en",
     ...change,
@@ -324,6 +363,22 @@ describe("pictures", () => {
     const fill = await footer({ window: null });
     for (const word of ["Share move:", "Prices:", "Market series"])
       expect(fill).not.toContain(word);
+  });
+
+  it("name a measure of fill other than the one counted", async () => {
+    const shown = { watchlistId: example, ticker: "EX1" };
+    expect(await footer(shown)).not.toContain("Fill of the quarters");
+    expect(await footer({ ...shown, measure: "day-adjusted" })).toContain(
+      "Fill of the quarters: adjusted for weekday and holidays",
+    );
+    expect(
+      await footer({
+        ...shown,
+        storeId: "example-ex1-1",
+        window: null,
+        measure: "day-adjusted",
+      }),
+    ).not.toContain("Fill of the quarters");
   });
 
   it("count the chain's own images and name its own price source", async () => {

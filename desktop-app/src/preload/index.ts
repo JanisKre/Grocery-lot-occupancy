@@ -140,6 +140,11 @@ const api = {
   setPriceApiKey: call(IPC.setPriceApiKey),
   deletePriceApiKey: ask(IPC.deletePriceApiKey),
   testPriceApiKey: ask(IPC.testPriceApiKey),
+  outcomeStatus: ask(IPC.outcomeStatus),
+  previewOutcomeFile: call(IPC.previewOutcomeFile),
+  importOutcomeFile: call(IPC.importOutcomeFile),
+  removeOutcomes: call(IPC.removeOutcomes),
+  outcomeLinks: call(IPC.outcomeLinks),
 
   // --- What leaves the app ----------------------------------------------------
   exportTable: call(IPC.exportTable),

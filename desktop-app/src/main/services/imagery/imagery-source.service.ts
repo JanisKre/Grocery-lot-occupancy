@@ -4,6 +4,9 @@ import {
   type ImageryCandidate,
   type ImagerySelection,
 } from "@shared/imagery-sources";
+import { buildNaipExportUrl, type Bbox } from "@shared/imagery-naip";
+import { ownEntryOf, ownTileTemplate } from "@shared/imagery-own";
+import { tileBboxEpsg3857 } from "@shared/imagery-sources";
 import { buildWaybackTileUrl } from "@shared/imagery-wayback";
 import { isUsableTileTemplate } from "@shared/tile-template";
 import { cacheKeyFragment } from "../core/cache.service";
@@ -75,6 +78,16 @@ export interface TileSource {
    * address check, without redirects and capped (custom-tile-fetch.ts).
    */
   userConfigured?: true;
+  /**
+   * A tile with pixels that are transparent, or all of one colour, counts as
+   * missing: the image does not reach there.
+   */
+  strict?: true;
+  /**
+   * A rectangle of any size in one request, for a service that takes as long
+   * for a tile as for the whole lot.
+   */
+  exportUrl?: (bbox: Bbox, size: readonly [number, number]) => string;
 }
 
 export function tileSourceForCandidate(
@@ -91,7 +104,34 @@ export function tileSourceForCandidate(
         url: (z, y, x) => buildWaybackTileUrl(release, z, y, x),
       };
     }
+    case "naip": {
+      const image = candidate.naip;
+      if (!image) break;
+      return {
+        cacheId: `naip:${image.name}`,
+        url: (z, y, x) =>
+          buildNaipExportUrl(image, tileBboxEpsg3857(z, x, y), [256, 256]),
+        strict: true,
+        exportUrl: (bbox, size) => buildNaipExportUrl(image, bbox, size),
+      };
+    }
     case "custom": {
+      if (candidate.own) {
+        // The settings decide, not what the image says about itself.
+        const entry = ownEntryOf(candidate, getSettings().datedImagery);
+        if (!entry) break;
+        if (!entry.countingAllowed)
+          throw new Error(
+            `Counting on "${entry.name}" is not allowed by its licence, as stated in the settings`,
+          );
+        const template = ownTileTemplate(entry);
+        return {
+          cacheId: `own:${cacheKeyFragment(template)}`,
+          url: (z, y, x) => buildTileUrl(template, z, y, x),
+          userConfigured: true,
+          strict: true,
+        };
+      }
       const template = getSettings().customTileUrl;
       if (!template || !isUsableTileTemplate(template)) break;
       return {

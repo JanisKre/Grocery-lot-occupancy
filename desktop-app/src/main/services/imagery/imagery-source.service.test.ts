@@ -17,6 +17,7 @@ vi.mock("./imagery-metadata.service", () => ({
 }));
 
 import { emptyImageryMetadata } from "@shared/imagery-metadata";
+import { ownImageCandidate, type DatedImagery } from "@shared/imagery-own";
 import { customImageryCandidate } from "@shared/imagery-sources";
 import {
   selectImageryForView,
@@ -71,6 +72,38 @@ describe("selectImageryForView", () => {
     const selection = await selectImageryForView(40, -83, 19);
     expect(selection.image.kind).toBe("esri");
     expect(selection.fallbackFrom?.gap).toBe("blank");
+  });
+});
+
+describe("own dated images", () => {
+  const entry: DatedImagery = {
+    url: "https://wms.example.test/?B={bbox-epsg-3857}&T={time}",
+    capturedAt: "2024-05-05",
+    name: "Mine",
+    sourceClass: "orthophoto",
+    resolutionM: 0.15,
+    licence: "contract",
+    countingAllowed: true,
+    addedAt: "2026-12-23T00:00:00.000Z",
+  };
+  const image = ownImageCandidate(entry, 40);
+
+  it("are fetched like the own source, with their day", () => {
+    mocks.getSettings.mockReturnValue({ datedImagery: [entry] });
+    const source = tileSourceForCandidate(image);
+    expect(source).toMatchObject({ userConfigured: true, strict: true });
+    expect(source.url(20, 1, 1)).toContain("T=2024-05-05");
+  });
+
+  it("are not counted without a licence for it, whatever the image says", () => {
+    mocks.getSettings.mockReturnValue({
+      datedImagery: [{ ...entry, countingAllowed: false }],
+    });
+    expect(() => tileSourceForCandidate(image)).toThrow(/not allowed/);
+  });
+
+  it("have no tiles once their entry is gone", () => {
+    expect(() => tileSourceForCandidate(image)).toThrow(/no tiles/);
   });
 });
 

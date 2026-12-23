@@ -49,10 +49,26 @@ export type ReturnWindow = z.infer<typeof ReturnWindowSchema>;
 export const KnowledgeSchema = z.enum(["hindsight", "known"]);
 export type Knowledge = z.infer<typeof KnowledgeSchema>;
 
+/**
+ * What a store-image's fill is before stores and quarters are formed.
+ * - `fill`: vehicles ÷ capacity as counted (default).
+ * - `day-adjusted`: less the usual effect of its weekday at the chain, of a
+ *   US holiday window and of the kind of image (`analysis/day-effects.ts`).
+ * - `scene-adjusted`: less the mean fill of other chains' stores within
+ *   15 km in the same image (`analysis/scene-peers.ts`). A level is then a
+ *   difference in points and may be negative.
+ * An image that cannot be adjusted is left out, never used unadjusted.
+ */
+export const FILL_BASES = ["fill", "day-adjusted", "scene-adjusted"] as const;
+export const FillBasisSchema = z.enum(FILL_BASES);
+export type FillBasis = z.infer<typeof FillBasisSchema>;
+
 export const AnalysisQuerySchema = z.object({
   watchlistId: IdSchema,
   window: ReturnWindowSchema,
   knowledge: KnowledgeSchema,
+  /** Absent: `fill`. */
+  measure: FillBasisSchema.optional(),
   /**
    * Also send the returns of held-out quarters. Only honoured for tickers
    * whose held-out period was opened (`study:openHeldOut`); such quarters
@@ -267,8 +283,25 @@ export const VerdictSchema = z.enum([
 ]);
 export type Verdict = z.infer<typeof VerdictSchema>;
 
+/**
+ * What the number of chain-quarters can show at all: 80 % power, two-sided
+ * 5 %, independent quarters. A lower bound over all chains, whose quarters
+ * are not independent. Uses n alone, never the data.
+ */
+export const PowerSchema = z.object({
+  /** Smallest |r| found four times in five with `n`; null: n below 4. */
+  detectable: z.number().nullable(),
+  /** Chain-quarters needed to find reference sizes of r. */
+  needed: z.array(z.object({ r: z.number(), n: Count })).max(10),
+});
+export type Power = z.infer<typeof PowerSchema>;
+
 export const EstimateSchema = z.object({
   verdict: VerdictSchema,
+  /** The measure of fill the verdict speaks about. */
+  measure: FillBasisSchema,
+  /** Null: the window is not tested. */
+  power: PowerSchema.nullable(),
   /** Pearson's r of the change in fill and the return; null with `reason`. */
   r: z.number().nullable(),
   /** 95 % interval of r. */
@@ -325,6 +358,121 @@ export const ESTIMATE_LIMITS = [
 ] as const;
 export const EstimateLimitSchema = z.enum(ESTIMATE_LIMITS);
 export type EstimateLimit = z.infer<typeof EstimateLimitSchema>;
+
+// --- Robustness ---------------------------------------------------------------------------
+
+export const PLACEBO_SHIFTS = [
+  /**
+   * The change in fill one quarter later against this quarter's return. Fill
+   * moves slowly, so part of a real link shows here too: it should be weaker
+   * than the estimate, not nothing.
+   */
+  "quarter-later",
+  /**
+   * The same two years later. Not one year: that change contains this
+   * quarter's fill with the opposite sign, so it would never be a placebo.
+   */
+  "two-years-later",
+] as const;
+export const PlaceboShiftSchema = z.enum(PLACEBO_SHIFTS);
+export type PlaceboShift = z.infer<typeof PlaceboShiftSchema>;
+
+/**
+ * Another chain of the same segment and calendar quarter in the chain's
+ * place, drawn at random with a fixed seed.
+ */
+export const OtherChainPlaceboSchema = z.object({
+  /** The estimate's own r over the quarters that have another chain. */
+  r: z.number().nullable(),
+  /** Middle, and the range that holds 95 % of the draws. */
+  median: z.number().nullable(),
+  low: z.number().nullable(),
+  high: z.number().nullable(),
+  draws: Count,
+  n: Count,
+  needed: Count,
+  chains: Count,
+  neededChains: Count,
+  /** Why there is no range; null: there is one. */
+  reason: z.enum(["few-quarters", "few-chains", "no-variation"]).nullable(),
+});
+export type OtherChainPlacebo = z.infer<typeof OtherChainPlaceboSchema>;
+
+/**
+ * Counted images of days on which the chain is known to be closed: the fill
+ * should be near zero. What remains is staff, abandoned cars and errors.
+ */
+export const ClosedDaysSchema = z.object({
+  images: Count,
+  stores: Count,
+  /** Images needed for a value. */
+  needed: Count,
+  /** Median fill, percent of capacity; null below `needed`. */
+  fill: z.number().nullable(),
+  /** The same stores' median on open days; null without `fill` or images. */
+  openFill: z.number().nullable(),
+});
+export type ClosedDays = z.infer<typeof ClosedDaysSchema>;
+
+/**
+ * Checks beside the estimate. They use the estimate's own chain-quarters, so
+ * nothing of the held-out period, opened or not. Null: window not tested.
+ */
+export const RobustnessSchema = z.object({
+  shifts: z
+    .array(z.object({ shift: PlaceboShiftSchema, estimate: EstimateSchema }))
+    .max(PLACEBO_SHIFTS.length),
+  otherChain: OtherChainPlaceboSchema.nullable(),
+  closedDays: ClosedDaysSchema,
+});
+export type Robustness = z.infer<typeof RobustnessSchema>;
+
+// --- Which stores the figures rest on --------------------------------------------------------
+
+/** Census regions, and the stores whose state is not known. */
+export const REGIONS = [
+  "northeast",
+  "midwest",
+  "south",
+  "west",
+  "unknown",
+] as const;
+export const RegionSchema = z.enum(REGIONS);
+export type Region = z.infer<typeof RegionSchema>;
+
+/** Every region of `REGIONS` with a store, in that order. */
+export const RegionCoverageSchema = z
+  .array(
+    z.object({
+      region: RegionSchema,
+      /** The chain's stores in the watchlist (not of the whole chain). */
+      stores: Count,
+      /** Of those, the ones with a same-store pair. */
+      paired: Count,
+    }),
+  )
+  .max(REGIONS.length);
+export type RegionCoverage = z.infer<typeof RegionCoverageSchema>;
+
+/** The change of a quarter weighted in other ways, percentage points. */
+export const ChangeWeightsSchema = z.object({
+  /** Every store the same. */
+  equal: z.number().nullable(),
+  /**
+   * Regions weighted by their stores in the watchlist; null: a region with
+   * stores has fewer than 5 pairs.
+   */
+  region: z.number().nullable(),
+});
+export type ChangeWeights = z.infer<typeof ChangeWeightsSchema>;
+
+/** 95 % bootstrap interval over stores, percentage points; fixed seed. */
+export const BootstrapIntervalSchema = z.object({
+  low: z.number(),
+  high: z.number(),
+  draws: Count,
+});
+export type BootstrapInterval = z.infer<typeof BootstrapIntervalSchema>;
 
 // --- Chains --------------------------------------------------------------------------------
 
@@ -428,6 +576,10 @@ export const EXCLUSION_REASONS = [
   "no-quarters",
   /** Not published before the window (`known`). */
   "not-known-in-time",
+  /** `day-adjusted`: too few images to know the effect of its weekday or holiday. */
+  "day-effect-unknown",
+  /** `scene-adjusted`: no other chain's store within 15 km in the image. */
+  "no-scene-peer",
 ] as const;
 export const ExclusionReasonSchema = z.enum(EXCLUSION_REASONS);
 export type ExclusionReason = z.infer<typeof ExclusionReasonSchema>;
@@ -448,6 +600,11 @@ export const LIMITATIONS = [
   "custom-detector",
   /** Weekday and holiday weeks are not adjusted for. */
   "no-weekday-adjustment",
+  /**
+   * The weekday and holiday effects come from every image, also from ones
+   * published after the report ("known" with `day-adjusted`).
+   */
+  "day-effects-in-hindsight",
   "esri-pilot-only",
   "own-lot-unconfirmed",
   "outline-unconfirmed",
@@ -462,6 +619,7 @@ export const LimitationSchema = z.enum(LIMITATIONS);
 export type Limitation = z.infer<typeof LimitationSchema>;
 
 export const ProvenanceSchema = z.object({
+  measure: FillBasisSchema,
   synthetic: z.boolean(),
   computedAt: TimestampSchema,
   /** Null: nothing is counted yet. */
@@ -507,6 +665,7 @@ export const AnalysisOverviewSchema = z.object({
   quarters: z.array(ChainQuarterSchema).max(50_000),
   /** All chains together, each less the calendar quarter's mean. */
   pooled: EstimateSchema,
+  robustness: RobustnessSchema.nullable(),
   provenance: ProvenanceSchema,
 });
 export type AnalysisOverview = z.infer<typeof AnalysisOverviewSchema>;
@@ -547,6 +706,9 @@ export const ChainAnalysisSchema = z.object({
   prices: PriceLineSchema.nullable(),
   /** Every image that enters the figures as asked for, oldest first. */
   images: z.array(ChainImageSchema).max(1_000_000),
+  robustness: RobustnessSchema.nullable(),
+  /** Stores with a pair in any quarter, against all of the watchlist. */
+  regions: RegionCoverageSchema,
   provenance: ProvenanceSchema,
 });
 export type ChainAnalysis = z.infer<typeof ChainAnalysisSchema>;
@@ -575,7 +737,7 @@ export const QuarterStoreSchema = z.object({
   name: z.string(),
   /** Parking spaces, estimated from the outline's area; null: no outline. */
   capacity: z.number().nullable(),
-  /** Mean fill of the used images of the quarter, percent. */
+  /** Mean of the used images of the quarter in `Provenance.measure`, percent. */
   fill: z.number().nullable(),
   /**
    * The store's same-store change, points; null: no image of the same kind
@@ -589,6 +751,11 @@ export type QuarterStore = z.infer<typeof QuarterStoreSchema>;
 /** What a chain-quarter is made of. */
 export const QuarterAnalysisSchema = z.object({
   quarter: ChainQuarterSchema,
+  /** Of `quarter.change`; null while that has no value. */
+  interval: BootstrapIntervalSchema.nullable(),
+  weights: ChangeWeightsSchema,
+  /** Stores with a pair in this quarter. */
+  regions: RegionCoverageSchema,
   stores: z.array(QuarterStoreSchema),
   provenance: ProvenanceSchema,
 });
@@ -602,12 +769,17 @@ export const HELD_OUT_FROM = "2025-01-01";
 export const StudyEventSchema = z.object({
   /**
    * `first-pairing`: fill of a real chain was first set against its return.
+   * `first-pairing-transactions`, `-sales`, `-surprise`: the same against a
+   * figure the chain reported (`outcomes:links`).
    * `held-out-opened`: the held-out period was opened for the tickers.
    * `jump-confirmed`: the user called a jump in the ticker's prices a real
    * move, which gives the quarter its return; `jump-withdrawn` took it back.
    */
   kind: z.enum([
     "first-pairing",
+    "first-pairing-transactions",
+    "first-pairing-sales",
+    "first-pairing-surprise",
     "held-out-opened",
     "jump-confirmed",
     "jump-withdrawn",

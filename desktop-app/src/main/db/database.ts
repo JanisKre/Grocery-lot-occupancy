@@ -10,7 +10,7 @@ import { join } from "node:path";
  */
 
 export const DATABASE_FILE = "lot-occupancy.db";
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 /**
  * Counts on the lot of each store's images, derived from their vehicles for
@@ -26,6 +26,20 @@ const LOT_COUNTS = `
     PRIMARY KEY (watchlist_id, store_id),
     FOREIGN KEY (watchlist_id, store_id)
       REFERENCES stores(watchlist_id, id) ON DELETE CASCADE
+  );
+`;
+
+/**
+ * Figures the chains reported. info: OutcomeSeriesInfo as JSON; points:
+ * OutcomePoint[] as JSON (outcomes.repo.ts). Replaced as a whole.
+ */
+const OUTCOMES = `
+  CREATE TABLE outcomes (
+    ticker  TEXT NOT NULL,
+    measure TEXT NOT NULL,
+    info    TEXT NOT NULL,
+    points  TEXT NOT NULL,
+    PRIMARY KEY (ticker, measure)
   );
 `;
 
@@ -189,7 +203,9 @@ export function openDatabase(path: string): Database.Database {
         if (version === 0) database.exec(SCHEMA);
         if (version < 2) database.exec(LOT_COUNTS);
         // The jump a study event is about (StudyEvent.jump) as JSON.
-        database.exec("ALTER TABLE study_events ADD COLUMN jump TEXT");
+        if (version < 3)
+          database.exec("ALTER TABLE study_events ADD COLUMN jump TEXT");
+        if (version < 4) database.exec(OUTCOMES);
         database.pragma(`user_version = ${SCHEMA_VERSION}`);
       })();
     }

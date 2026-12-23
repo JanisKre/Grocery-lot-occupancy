@@ -78,6 +78,10 @@ export function Steps({
   const comparable = quarters.filter((q) => q.change.value != null).length;
   const best = bestQuarter(quarters);
   const priced = row.prices != null || prices != null;
+  // The chosen measure of fill itself can be what leaves the images out.
+  const byMeasure = (["no-scene-peer", "day-effect-unknown"] as const).find(
+    (reason) => (provenance.excluded[reason] ?? 0) > 0,
+  );
   const working = running != null || (unfinished > 0 && !again);
   const addStores: NextStep = {
     label: t("next.too-few-pairs"),
@@ -159,12 +163,18 @@ export function Steps({
           ? t("limit.not-known-in-time")
           : counted === 0 && own >= MIN_PAIRS
             ? t("tile.change.later")
-            : `${t("tile.change.none", { n: num(best), needed: num(MIN_PAIRS) })} ${t(
-                own < MIN_PAIRS
-                  ? "tile.change.fewStores"
-                  : "tile.change.noneNote",
-                { count: own, formatted: num(own), needed: num(MIN_PAIRS) },
-              )}`,
+            : byMeasure
+              ? t("measure.leavesOut", {
+                  n: num(best),
+                  needed: num(MIN_PAIRS),
+                  reason: t(`exclusion.${byMeasure}`),
+                })
+              : `${t("tile.change.none", { n: num(best), needed: num(MIN_PAIRS) })} ${t(
+                  own < MIN_PAIRS
+                    ? "tile.change.fewStores"
+                    : "tile.change.noneNote",
+                  { count: own, formatted: num(own), needed: num(MIN_PAIRS) },
+                )}`,
       action: buttons([...compare, ...more]),
     },
     {

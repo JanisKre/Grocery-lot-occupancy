@@ -2,6 +2,8 @@
   "accuracy": {
     "all": "All images",
     "bias": "Total deviation",
+    "copied": "Table copied as CSV",
+    "copy": "Copy as CSV",
     "images": "Counted by hand",
     "imagesOfStores": "{{images}} images of {{stores}} stores",
     "kind": "Kind of image",
@@ -200,6 +202,7 @@
     "imagesFrom_one": "{{formatted}} image from {{range}}",
     "imagesFrom_other": "{{formatted}} images from {{range}}",
     "metric": {
+      "against": "Fill less the neighbors’",
       "change": "Change from a year earlier",
       "level": "Fill rate"
     },
@@ -390,7 +393,7 @@
     "delistedText": "Only images and reports up to {{year}} can be set against it, so an answer is unlikely. For a clear test, take a chain that is traded today, such as Walmart.",
     "fillAbove": "Above it, on the same time axis, the parking lots appear once their images are counted.",
     "infoFill": "Fill rate is the number of counted vehicles in percent of the estimated parking capacity; it can exceed 100%. The change compares the same stores with a year earlier, in percentage points.",
-    "infoGaps": "A quarter with fewer than 30 stores compared stays a gap. The change is not adjusted for weekday and holidays.",
+    "infoGaps": "A quarter with fewer than 30 stores compared stays a gap.",
     "infoPanels": "Two panels share one time axis; each has its own scale.",
     "infoPrice": "Triangles mark the first trading day on which the market could react to a report. A report after the close counts for the next day.",
     "metric": "What the chart shows",
@@ -398,6 +401,7 @@
     "openHint": "Click for stores and images",
     "panel": {
       "adjusted": "Adjusted close",
+      "against": "Fill less the other chains’ lots in the same image, percentage points",
       "change": "Change in fill from a year earlier, percentage points",
       "close": "Close, dividends not included",
       "images": "Fill of each image less what is usual at that store, percentage points",
@@ -414,6 +418,7 @@
       "level": "How full"
     },
     "viewText": {
+      "against": "Above: how much fuller or emptier the lots were than other chains’ lots in the same image. Below: the share, with a triangle at each report.",
       "change": "Above: how much fuller the same lots were than a year earlier. Below: the share, with a triangle at each report.",
       "images": "Each dot is one image: was this lot fuller or emptier than usual? Good to look at, not yet a result.",
       "level": "Above: how full the lots were on average. Below: the share, with a triangle at each report."
@@ -468,6 +473,36 @@
     "setupText": "Choose a provider with your own key, or a model on this computer.",
     "setupTitle": "The assistant is not set up",
     "switch": "switch conversation"
+  },
+  "checks": {
+    "title": "Cross-checks",
+    "summary": "Does it also show where it should not?",
+    "intro": "The same calculation where a real link should be weaker or missing. A check supports the answer or casts doubt on it; it never replaces it.",
+    "check": "Check",
+    "expect": "What to expect",
+    "result": "Result",
+    "answer": "The answer itself",
+    "answerExpect": "What the rows below are compared with.",
+    "shift": {
+      "quarter-later": "Fill one quarter later",
+      "two-years-later": "Fill two years later"
+    },
+    "shiftExpect": {
+      "quarter-later": "Fill moves slowly, so part of a real link shows here too. It should be weaker than the answer, not zero.",
+      "two-years-later": "Nothing: cars two years on cannot explain this report."
+    },
+    "other": "Another chain’s fill",
+    "otherExpect": "A link that belongs to this chain lies outside the range that chains of the same kind give.",
+    "otherExpectPooled": "A link that belongs to the chains lies outside the range that swapped chains give.",
+    "otherResult": "{{low}} to {{high}} in 95% of {{draws}} draws, own fill {{r}}",
+    "closed": "Days the stores were closed",
+    "closedExpect": "Almost empty lots. What remains is staff, parked cars and counting errors.",
+    "closedResult_one": "{{fill}} full in {{formatted}} image, {{open}} on open days",
+    "closedResult_other": "{{fill}} full in {{formatted}} images, {{open}} on open days",
+    "closedFew": "{{n}} of {{needed}} images needed",
+    "withInterval": "r {{r}}, {{low}} to {{high}}",
+    "few": "{{n}} of {{needed}} quarters needed",
+    "fewChains": "{{n}} of {{needed}} chains needed"
   },
   "command": {
     "actions": "Actions",
@@ -550,6 +585,7 @@
     "OSM_UNAVAILABLE": "No OpenStreetMap server answers right now. Try again in a few minutes.",
     "OUTLINE_INVALID": "The outline crosses itself or has no area.",
     "PRICE_BLOCKED_BY_POLICY": "Your administrator allows prices from files only.",
+    "OUTCOME_FILE_INVALID": "The file cannot be imported as it is.",
     "PRICE_FILE_INVALID": "The file cannot be imported as it is.",
     "PRICE_KEY_MISSING": "No key for the price provider is stored.",
     "PRICE_KEY_REJECTED": "The price provider rejected the key.",
@@ -592,6 +628,8 @@
     "shared-lot": "Lot shared with other shops",
     "stale": "Counted with another detector or outline",
     "store-absent": "Store not open yet or closed for good",
+    "day-effect-unknown": "Too few images to adjust for its weekday or holiday",
+    "no-scene-peer": "No other chain nearby in the same image",
     "store-closed": "Store closed at the time",
     "store-maybe-absent": "Almost empty, waits for your answer",
     "too-coarse": "Image too coarse",
@@ -609,9 +647,11 @@
     "done_one": "{{formatted}} row saved: {{name}}",
     "done_other": "{{formatted}} rows saved: {{name}}",
     "failed": "The export failed",
+    "asCounted": "Stores and images are always written as counted, not {{measure}}.",
     "format": "Format",
     "notes": "Include my notes",
     "notesHelp": "Notes on stores and images can name people.",
+    "measure": "Fill in this table: {{measure}}.",
     "nothingLeft_one": "Nothing to export: the only row rests on pilot images.",
     "nothingLeft_other": "Nothing to export: all {{formatted}} rows rest on pilot images.",
     "pilotHelp": "Counts from Esri Wayback are for a pilot only and must not be published. The file says so in every row.",
@@ -769,8 +809,27 @@
   },
   "imagery": {
     "attribution": "Copyright line",
+    "dated": {
+      "add": "Add dated images",
+      "captured": "Capture day",
+      "counting": "The licence allows automated counting and publishing the counts",
+      "countingHelp": "Without this the images are shown but never counted.",
+      "duplicate": "This address is already entered for this day.",
+      "full": "At most {{max}} entries.",
+      "hint": "Purchased scenes or public orthophotos with a known capture day. They join the image series of every store they show. Enter one entry per day; what you state is kept with every count.",
+      "kind": "Kind of image",
+      "licence": "Licence or contract",
+      "noCounting": "shown only, not counted",
+      "none": "No dated images yet.",
+      "remove": "Remove {{name}}",
+      "removeText": "Its images leave the image series and all figures. The counts stay stored and return if you enter the same address and day again.",
+      "title": "Own dated images",
+      "urlHelp": "XYZ with {z}, {x}, {y}, or WMS with {bbox-epsg-3857}. {time} becomes the capture day.",
+      "vendor": "Taken by (optional)",
+      "vendorHelp": "Operator or survey, e.g. Vexcel or Maxar. The same capture in Esri's archive is then counted once."
+    },
     "map": "Aerial images on the map",
-    "mapHint": "For the map only. The image series always come from the Esri Wayback archive.",
+    "mapHint": "For the map only. The image series come from the Esri Wayback archive, NAIP (USGS) and your own dated images.",
     "own": "Own tile source",
     "ownHint": "A tile service you are licensed to use, for the map. It gives no capture dates, so its images enter no figure.",
     "problem": {
@@ -796,7 +855,7 @@
       "unreachable": "The source cannot be reached."
     },
     "testImage": "Sample image of the source",
-    "text": "Esri World Imagery and its archive Wayback are for a pilot only, not for publication.",
+    "text": "Esri World Imagery and its archive Wayback are for a pilot only, not for publication. NAIP, the US aerial survey, is public domain.",
     "title": "Images",
     "url": "Address of the tiles",
     "urlHelp": "XYZ with {z}, {x}, {y}, or WMS with {bbox-epsg-3857}"
@@ -935,6 +994,7 @@
     "esri-pilot-only": "Esri Wayback: pilot only, not for publication",
     "held-out-opened": "Held-out period was opened",
     "no-market-series": "Share moves not market-adjusted",
+    "day-effects-in-hindsight": "Weekday and holiday effects also use images published later",
     "no-weekday-adjustment": "Not adjusted for weekday and holidays",
     "outline-unconfirmed": "Some outlines not confirmed",
     "own-lot-unconfirmed": "Own lot not confirmed for some stores",
@@ -984,6 +1044,16 @@
     "fromTiles": "Read from the simplified map: whether it is a multi-storey car park and when the store opened is not known.",
     "leftOutUntil": "This store enters no figure until you answer.",
     "mapLabel": "Aerial image with the lot of {{name}}",
+    "mapped": {
+      "title": "Spaces on the map",
+      "value": "{{spaces}} spaces, {{deviation}} against the capacity",
+      "same": "{{spaces}} spaces, the same as the capacity",
+      "help": "A check from OpenStreetMap, not used in any figure. Numbers that do not fit the area are left out.",
+      "origin": {
+        "capacity-tag": "written at the lot",
+        "counted": "drawn one by one"
+      }
+    },
     "next": "Next lot to check ({{formatted}} left)",
     "none": "No outline yet. Without one, no vehicles can be counted.",
     "noneMapped": "OpenStreetMap has no parking lot here. Draw the outline yourself.",
@@ -1067,6 +1137,33 @@
     "text": "Entries of the same brand at the same place count as one store. If two of them are different stores, add the missing one again with its full address and house number.",
     "title": "Stores not added"
   },
+  "measure": {
+    "imagesCounted": "Single images show fill as counted.",
+    "leavesOut": "In the best quarter {{n}} of {{needed}} stores can be compared. The chosen way to measure fill leaves images out: {{reason}}.",
+    "title": "Fill",
+    "option": {
+      "fill": "As counted",
+      "day-adjusted": "Adjusted for the day",
+      "scene-adjusted": "Against neighbors"
+    },
+    "help": {
+      "fill": "Cars in percent of the spaces, as counted. A Saturday and a Tuesday are treated alike.",
+      "day-adjusted": "Takes out what is usual for the weekday at the chain, for US holidays and for the kind of image. An image whose day is too rare to judge is left out.",
+      "scene-adjusted": "Each lot less the lots of other chains within 15 km in the same image. That takes out weather, hour and season. An image without such a neighbor is left out."
+    },
+    "off": {
+      "day-adjusted": "“Adjusted for the day” needs at least {{n}} stores in the list.",
+      "scene-adjusted": "“Against neighbors” needs stores of a second listed chain in the list."
+    },
+    "basis": {
+      "day-adjusted": "adjusted for weekday and holidays",
+      "scene-adjusted": "measured against other chains’ lots in the same image"
+    },
+    "verdict": {
+      "day-adjusted": "Fill is adjusted for weekday and holidays here.",
+      "scene-adjusted": "Fill is measured against other chains’ lots in the same image here."
+    }
+  },
   "model": {
     "description": "The app needs a model to find vehicles in the images. It runs on this computer; no image leaves it.",
     "done": "Installed. Vehicles can be counted now.",
@@ -1114,6 +1211,81 @@
       "ok": "Counted",
       "shared": "Shared lot, left out",
       "unanswered": "Left out until you answer"
+    }
+  },
+  "outcomes": {
+    "caveat": "Four links are looked at, so one may show up by chance. Quarters of the held-out period never count.",
+    "coefficient": "r and its 95% interval",
+    "dropHint": "Columns: ticker, period_end, measure, value, accession, downloaded_on",
+    "dropTitle": "Drop the CSV file here",
+    "everyQuarter": "Every quarter",
+    "fewChains": "{{n}} of {{needed}} chains needed",
+    "fewQuarters": "{{n}} of {{needed}} quarters needed",
+    "found": "{{values}} figures of {{chains}} chains, quarters from {{from}} to {{to}}",
+    "foundHeldOut": "{{n}} of them belong to the held-out period and stay withheld until it is opened.",
+    "importAction": "Import",
+    "importFailed": "The figures could not be imported",
+    "importNote": "Once you view real figures against fill, later changes to the specification count as exploratory.",
+    "importOpen": "Import reported figures",
+    "importText": "One CSV file with what the chains stated in their earnings releases. It replaces the series it contains.",
+    "importTitle": "Import reported figures",
+    "imported": "{{n}} figures imported",
+    "infoScope": {
+      "chain": "One chain’s quarters are taken as independent of each other.",
+      "pooled": "Chains are compared within the same calendar quarter. The interval comes from leaving out one chain at a time."
+    },
+    "infoSteps": "A parking lot shows visits. Visits become transactions, transactions sales, and sales may surprise the market. Each step adds noise, so a link can be clear at the start and gone at the end.",
+    "infoSurprise": "The revenue surprise is the growth of revenue per week less its mean over the 8 quarters before, divided by their spread.",
+    "intro": "Fuller lots against each step on the way to the share price, one at a time.",
+    "loadFailed": "The steps could not be worked out.",
+    "missing": {
+      "held-out": "withheld",
+      "no-return": "no share move",
+      "not-stored": "not imported"
+    },
+    "none": {
+      "comparable_sales": "No figures imported",
+      "return": "No share move known",
+      "revenue_surprise": "No figures imported",
+      "transactions": "No figures imported"
+    },
+    "outcome": {
+      "comparable_sales": "Sales",
+      "return": "Share move",
+      "revenue_surprise": "Revenue surprise",
+      "transactions": "Customers"
+    },
+    "problem": {
+      "bad-accession": "Accession numbers not written as 0000000000-24-000001",
+      "bad-date": "Dates that are not written as 2024-01-31",
+      "bad-value": "Values that are no plain number",
+      "duplicate": "The same figure twice",
+      "future-date": "Filings read in the future",
+      "missing-column": "A column is missing",
+      "no-rows": "The file has no rows",
+      "read-before-quarter-end": "Filings read before the quarter ended",
+      "unknown-measure": "Unknown measures",
+      "unknown-quarter": "Dates that are no fiscal quarter end of the chain",
+      "unknown-ticker": "Tickers that are not in the study",
+      "value-out-of-range": "Values too large or too small to be right"
+    },
+    "removeAll": "Delete figures",
+    "removeText": "The figures of every chain are deleted. The study record stays.",
+    "removeTitle": "Delete all reported figures?",
+    "removed": "Reported figures deleted",
+    "sourceFile": "{{name}}, imported {{date}}",
+    "sources": "Reported figures: {{files}}",
+    "step": "Step",
+    "stored": "Stored: {{values}} figures of {{chains}} chains",
+    "summary": "Customers, sales, surprise, share move",
+    "synthetic": "Invented figures",
+    "title": "From the lot to the share price",
+    "unit": {
+      "comparable_sales": "comparable sales on a year earlier, as reported",
+      "return": "around the report, minus the market",
+      "returnRaw": "around the report, not market-adjusted",
+      "revenue_surprise": "revenue against its usual growth, in standard deviations",
+      "transactions": "change in transactions on a year earlier, as reported"
     }
   },
   "overpass": {
@@ -1272,6 +1444,12 @@
       "weekdays": "First trading day after it: {{date}}, holidays not checked"
     },
     "images": "Images used / all",
+    "interval": "95% interval of the change: {{low}} to {{high}}.",
+    "intervalInfo": "The interval comes from drawing the compared stores again {{draws}} times.",
+    "weights": "Weighted differently: every store alike {{equal}}, by region {{region}}.",
+    "weightsEqual": "Weighted differently: every store alike {{equal}}.",
+    "weightsInfo": "Normally a store with more spaces counts for more. If other weights give a very different change, it rests on few stores.",
+    "weightsNoRegion": "Weighted differently: every store alike {{equal}}. By region is not possible: one region has too few stores compared.",
     "knownOf": "{{known}} of {{all}} comparisons could be known {{when}}.",
     "leg": {
       "now": "This quarter",
@@ -1286,7 +1464,33 @@
     "showImages": "Show the images of {{name}}",
     "span": "{{from}} to {{to}}, compared with the quarter to {{earlier}}",
     "store": "Store",
+    "surenessTitle": "How sure the change is",
     "title": "{{chain}}, quarter to {{date}}"
+  },
+  "regions": {
+    "title": "Which stores the figures rest on",
+    "summary": "{{paired}} of {{stores}} stores compared",
+    "text": "Stores of this list by region of the US. If the compared stores sit elsewhere than the others, the figures speak for their regions only.",
+    "region": "Region",
+    "stores": "Stores in the list",
+    "paired": "Compared with a year ago",
+    "share": "Share",
+    "name": {
+      "northeast": "Northeast",
+      "midwest": "Midwest",
+      "south": "South",
+      "west": "West",
+      "unknown": "State not known"
+    }
+  },
+  "reach": {
+    "title": "What these quarters can show",
+    "detectable_one": "With {{formatted}} quarter, only a link of r = {{r}} or stronger would be found four times out of five.",
+    "detectable_other": "With {{formatted}} quarters, only a link of r = {{r}} or stronger would be found four times out of five.",
+    "needed": "Quarters needed: {{list}}.",
+    "neededFor": "{{n}} for r = {{r}}",
+    "pooled": "Over several chains it takes more, because their quarters resemble each other.",
+    "info": "“No clear link” can also mean too few quarters. This line depends on the number of quarters alone, not on the result."
   },
   "review": {
     "failed": "The change was not saved",

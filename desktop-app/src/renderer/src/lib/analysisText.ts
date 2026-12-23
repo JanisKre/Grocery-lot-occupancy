@@ -5,6 +5,7 @@ import type {
   Estimate,
   EstimateLimit,
   ExclusionReason,
+  FillBasis,
   FillMeasure,
   Knowledge,
   ReturnMeasure,
@@ -20,6 +21,7 @@ import {
   signedPercent,
   size,
 } from "./format";
+import { shownMetric, type FillMetric, type ShownMetric } from "./analysisView";
 
 /**
  * How results are put into words. The rules of docs/ui-system.md,
@@ -54,11 +56,11 @@ export function measureCount(
 export function measureText(
   t: TFunction,
   measure: FillMeasure,
-  metric: "change" | "level",
+  metric: ShownMetric,
   showThin: boolean,
 ): string {
   const write = (value: number, se: number | null): string => {
-    const text = metric === "change" ? points(value) : percent(value, 1);
+    const text = metric === "level" ? percent(value, 1) : points(value);
     return se == null
       ? text
       : t("analysis.withError", { value: text, se: size(se) });
@@ -177,6 +179,11 @@ export function fillSentence(t: TFunction, quarter: ChainQuarter): string {
   });
 }
 
+/** What fill is held against here; empty for the fill as counted. */
+export function measureSentence(t: TFunction, measure: FillBasis): string {
+  return measure === "fill" ? "" : t(`measure.verdict.${measure}`);
+}
+
 /** What a chain without a single usable image is said to lack. */
 const WITHOUT_USABLE: ReadonlySet<EstimateLimit> = new Set([
   "no-outlines",
@@ -192,8 +199,24 @@ export interface UnusedCounts {
   reason: ExclusionReason | null;
 }
 
-/** The verdict in one plain sentence, or what stands in its way. */
+/**
+ * The verdict in one plain sentence, or what stands in its way. A measure
+ * other than the fill as counted is named with it.
+ */
 export function verdictText(
+  t: TFunction,
+  estimate: Estimate,
+  context: Parameters<typeof verdictSentence>[2],
+): string {
+  return [
+    verdictSentence(t, estimate, context),
+    measureSentence(t, estimate.measure),
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function verdictSentence(
   t: TFunction,
   estimate: Estimate,
   {
@@ -299,12 +322,14 @@ export function quarterSentence(
   t: TFunction,
   quarter: ChainQuarter,
   window: ReturnWindow,
-  metric: "change" | "level",
+  metric: FillMetric,
   showThin: boolean,
+  measure: FillBasis,
 ): string {
+  const shown = shownMetric(metric, measure);
   return [
     quarterLabel(t, quarter),
-    `${t(`analysis.metric.${metric}`)}: ${measureText(t, quarter[metric], metric, showThin)}, ${measureCount(t, quarter[metric], metric === "change" ? "pairs" : "stores")}`,
+    `${t(`analysis.metric.${shown}`)}: ${measureText(t, quarter[metric], shown, showThin)}, ${measureCount(t, quarter[metric], metric === "change" ? "pairs" : "stores")}`,
     `${t("analysis.report")}: ${reportText(t, quarter)}`,
     `${returnLabel(t, window, quarter.return.marketAdjusted)}: ${returnText(t, quarter.return)}`,
     ...(quarter.heldOut

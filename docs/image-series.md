@@ -10,11 +10,19 @@ Code: `desktop-app/src/shared/image-series.ts` and
 ## Scanning
 
 1. **Find the images.** Every version of Esri World Imagery Wayback in which
-   the lot changed, at two zoom levels.
+   the lot changed, at two zoom levels; the NAIP flight of the USGS; your own
+   dated images ([imagery-sources.md](./imagery-sources.md)). If the USGS or
+   your server does not answer, the store is counted without it, and counting
+   that store again asks once more.
 2. **One record per capture.** Esri files one satellite pass under several
    names and dates of publication. Capture day and operator identify it; the
    sharpest copy is counted, and its earliest publication date is kept,
    because that decides whether anybody could have known the image in time.
+   A capture held by two sources is taken from the one whose terms allow
+   publishing counts, unless that copy is coarser. A count made on Esri's copy
+   is then made anew on the other one, never just relabelled. NAIP flies a
+   place at most once a year, so NAIP images of one year from Esri and the
+   USGS are one flight even if their dates differ.
 3. **Count.** The detector runs once per image and its boxes are stored at
    every threshold ([detection-benchmark.md](./detection-benchmark.md)). A new
    outline or threshold then needs no second run.
@@ -54,6 +62,23 @@ tiles say less, so an outline from them is marked as such
 
 The next analysis replaces an outline from the tiles by one from Overpass if
 a server answers, unless you confirmed or drew it.
+
+### Spaces on the map
+
+The capacity is always the area ÷ 30 m². Where OpenStreetMap states parking
+spaces, the app keeps that number beside it as a check (`mappedSpaces`) and
+shows how far the two are apart. It enters no figure. There are two origins:
+
+- `capacity-tag`: the `capacity` written at the parking areas, only if every
+  area of the outline has one.
+- `counted`: the single spaces (`amenity=parking_space`) whose centre lies in
+  the outline, a row with its own `capacity` as that many.
+
+A number is dropped if it leaves less than 15 or more than 60 m² of ground per
+space, a factor of two either way: often only the disabled spaces are drawn.
+The vector tiles carry neither. For an outline drawn by hand only `counted`
+is available, and only while the map's answer for the store is kept (a week).
+Outlines read before this existed have no number until they are read again.
 
 ### Estimated areas
 
@@ -113,7 +138,11 @@ count:
 ## What limits a count
 
 - **Date.** Some aerial surveys carry the first of a month or year instead of
-  the day. They are drawn but enter no quarterly figure.
+  the day. They are drawn but enter no quarterly figure. The day in the USGS
+  catalogue, and the one you state for your own images, is taken as it is.
+- **Publication.** The USGS catalogue does not say since when an image is
+  public, and your own images have no such date either. They never count as
+  known before a quarter was reported.
 - **Was the store there?** The archive reaches back before some stores were
   built. A near-empty image (fill below 2 %) at the beginning or end of a
   series is held back until somebody has looked at it, if the median fill of

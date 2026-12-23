@@ -2,6 +2,8 @@
   "accuracy": {
     "all": "Alle Bilder",
     "bias": "Abweichung gesamt",
+    "copied": "Tabelle als CSV kopiert",
+    "copy": "Als CSV kopieren",
     "images": "Von Hand gezählt",
     "imagesOfStores": "{{images}} Bilder von {{stores}} Filialen",
     "kind": "Bildart",
@@ -200,6 +202,7 @@
     "imagesFrom_one": "{{formatted}} Bild vom {{range}}",
     "imagesFrom_other": "{{formatted}} Bilder vom {{range}}",
     "metric": {
+      "against": "Auslastung abzüglich der Nachbarn",
       "change": "Veränderung zum Vorjahr",
       "level": "Auslastung"
     },
@@ -390,7 +393,7 @@
     "delistedText": "Nur Bilder und Berichte bis {{year}} lassen sich mit ihr vergleichen, eine Antwort ist deshalb unwahrscheinlich. Nimm für einen klaren Test eine Kette, die heute gehandelt wird, zum Beispiel Walmart.",
     "fillAbove": "Darüber erscheinen auf derselben Zeitachse die Parkplätze, sobald ihre Bilder gezählt sind.",
     "infoFill": "Die Auslastung ist die Zahl der gezählten Fahrzeuge in Prozent der geschätzten Stellplatzkapazität; sie kann über 100 % liegen. Die Veränderung vergleicht dieselben Filialen mit dem Vorjahr, in Prozentpunkten.",
-    "infoGaps": "Ein Quartal mit weniger als 30 verglichenen Filialen bleibt eine Lücke. Die Veränderung ist nicht um Wochentag und Feiertage bereinigt.",
+    "infoGaps": "Ein Quartal mit weniger als 30 verglichenen Filialen bleibt eine Lücke.",
     "infoPanels": "Zwei Flächen teilen sich eine Zeitachse; jede hat ihre eigene Skala.",
     "infoPrice": "Dreiecke markieren den ersten Handelstag, an dem der Markt auf einen Bericht reagieren konnte. Ein Bericht nach Börsenschluss zählt für den nächsten Tag.",
     "metric": "Was das Diagramm zeigt",
@@ -398,6 +401,7 @@
     "openHint": "Klick zeigt Filialen und Bilder",
     "panel": {
       "adjusted": "Bereinigter Schlusskurs",
+      "against": "Auslastung abzüglich der Parkplätze anderer Ketten im selben Bild, Prozentpunkte",
       "change": "Veränderung der Auslastung zum Vorjahr, Prozentpunkte",
       "close": "Schlusskurs, ohne Dividenden",
       "images": "Auslastung je Bild gegenüber dem Üblichen der Filiale, Prozentpunkte",
@@ -414,6 +418,7 @@
       "level": "Wie voll"
     },
     "viewText": {
+      "against": "Oben: wie viel voller oder leerer die Parkplätze waren als die anderer Ketten im selben Bild. Unten: die Aktie, mit einem Dreieck an jedem Bericht.",
       "change": "Oben: wie viel voller dieselben Parkplätze waren als im Vorjahr. Unten: die Aktie, mit einem Dreieck an jedem Bericht.",
       "images": "Jeder Punkt ist ein Bild: War dieser Parkplatz voller oder leerer als sonst? Zum Ansehen, noch kein Ergebnis.",
       "level": "Oben: wie voll die Parkplätze im Mittel waren. Unten: die Aktie, mit einem Dreieck an jedem Bericht."
@@ -468,6 +473,36 @@
     "setupText": "Wähle einen Anbieter mit eigenem Schlüssel oder ein Modell auf diesem Rechner.",
     "setupTitle": "Der Assistent ist nicht eingerichtet",
     "switch": "Gespräch wechseln"
+  },
+  "checks": {
+    "title": "Gegenproben",
+    "summary": "Zeigt es sich auch dort, wo es nicht sollte?",
+    "intro": "Dieselbe Rechnung dort, wo ein echter Zusammenhang schwächer sein oder fehlen sollte. Eine Gegenprobe stützt die Antwort oder weckt Zweifel, sie ersetzt sie nie.",
+    "check": "Gegenprobe",
+    "expect": "Was zu erwarten ist",
+    "result": "Ergebnis",
+    "answer": "Die Antwort selbst",
+    "answerExpect": "Daran werden die Zeilen darunter gemessen.",
+    "shift": {
+      "quarter-later": "Auslastung ein Quartal später",
+      "two-years-later": "Auslastung zwei Jahre später"
+    },
+    "shiftExpect": {
+      "quarter-later": "Die Auslastung ändert sich langsam, ein Teil eines echten Zusammenhangs zeigt sich also auch hier. Er sollte schwächer sein als die Antwort, nicht null.",
+      "two-years-later": "Nichts: Autos zwei Jahre danach können diesen Bericht nicht erklären."
+    },
+    "other": "Auslastung einer anderen Kette",
+    "otherExpect": "Ein Zusammenhang, der zu dieser Kette gehört, liegt außerhalb des Bereichs, den Ketten derselben Art ergeben.",
+    "otherExpectPooled": "Ein Zusammenhang, der zu den Ketten gehört, liegt außerhalb des Bereichs, den vertauschte Ketten ergeben.",
+    "otherResult": "{{low}} bis {{high}} in 95 % von {{draws}} Ziehungen, eigene Auslastung {{r}}",
+    "closed": "Tage, an denen geschlossen war",
+    "closedExpect": "Fast leere Parkplätze. Was bleibt, sind Personal, abgestellte Autos und Zählfehler.",
+    "closedResult_one": "{{fill}} belegt in {{formatted}} Bild, {{open}} an offenen Tagen",
+    "closedResult_other": "{{fill}} belegt in {{formatted}} Bildern, {{open}} an offenen Tagen",
+    "closedFew": "{{n}} von {{needed}} nötigen Bildern",
+    "withInterval": "r {{r}}, {{low}} bis {{high}}",
+    "few": "{{n}} von {{needed}} nötigen Quartalen",
+    "fewChains": "{{n}} von {{needed}} nötigen Ketten"
   },
   "command": {
     "actions": "Aktionen",
@@ -550,6 +585,7 @@
     "OSM_UNAVAILABLE": "Gerade antwortet kein OpenStreetMap-Server. Versuche es in ein paar Minuten erneut.",
     "OUTLINE_INVALID": "Der Umriss überschneidet sich oder hat keine Fläche.",
     "PRICE_BLOCKED_BY_POLICY": "Deine Administration erlaubt Kurse nur aus Dateien.",
+    "OUTCOME_FILE_INVALID": "Die Datei lässt sich so nicht importieren.",
     "PRICE_FILE_INVALID": "Die Datei lässt sich so nicht importieren.",
     "PRICE_KEY_MISSING": "Für den Kursanbieter ist kein Schlüssel gespeichert.",
     "PRICE_KEY_REJECTED": "Der Kursanbieter hat den Schlüssel abgelehnt.",
@@ -592,6 +628,8 @@
     "shared-lot": "Parkplatz mit anderen Läden geteilt",
     "stale": "Mit anderer Erkennung oder anderem Umriss gezählt",
     "store-absent": "Filiale noch nicht eröffnet oder endgültig geschlossen",
+    "day-effect-unknown": "Zu wenige Bilder, um Wochentag oder Feiertag zu bereinigen",
+    "no-scene-peer": "Keine andere Kette in der Nähe auf demselben Bild",
     "store-closed": "Filiale damals geschlossen",
     "store-maybe-absent": "Fast leer, wartet auf deine Antwort",
     "too-coarse": "Bild zu grob",
@@ -609,9 +647,11 @@
     "done_one": "{{formatted}} Zeile gespeichert: {{name}}",
     "done_other": "{{formatted}} Zeilen gespeichert: {{name}}",
     "failed": "Der Export ist fehlgeschlagen",
+    "asCounted": "Filialen und Bilder stehen immer wie gezählt in der Datei, nicht {{measure}}.",
     "format": "Format",
     "notes": "Meine Notizen mitnehmen",
     "notesHelp": "Notizen zu Filialen und Bildern können Personen nennen.",
+    "measure": "Auslastung in dieser Tabelle: {{measure}}.",
     "nothingLeft_one": "Nichts zu exportieren: Die einzige Zeile beruht auf Pilotbildern.",
     "nothingLeft_other": "Nichts zu exportieren: Alle {{formatted}} Zeilen beruhen auf Pilotbildern.",
     "pilotHelp": "Zählungen aus Esri Wayback sind nur für den Pilot und dürfen nicht veröffentlicht werden. Die Datei vermerkt das in jeder Zeile.",
@@ -769,8 +809,27 @@
   },
   "imagery": {
     "attribution": "Urhebervermerk",
+    "dated": {
+      "add": "Datierte Bilder hinzufügen",
+      "captured": "Aufnahmetag",
+      "counting": "Die Lizenz erlaubt automatisches Zählen und die Veröffentlichung der Zahlen",
+      "countingHelp": "Ohne das werden die Bilder gezeigt, aber nie gezählt.",
+      "duplicate": "Diese Adresse ist für diesen Tag schon eingetragen.",
+      "full": "Höchstens {{max}} Einträge.",
+      "hint": "Gekaufte Aufnahmen oder öffentliche Orthofotos mit bekanntem Aufnahmetag. Sie gehen in die Bildreihe jedes Marktes ein, den sie zeigen. Ein Eintrag je Tag; deine Angaben bleiben bei jeder Zählung stehen.",
+      "kind": "Art des Bildes",
+      "licence": "Lizenz oder Vertrag",
+      "noCounting": "nur gezeigt, nicht gezählt",
+      "none": "Noch keine datierten Bilder.",
+      "remove": "{{name}} entfernen",
+      "removeText": "Die Bilder verlassen die Bildreihen und alle Zahlen. Die Zählungen bleiben gespeichert und kommen zurück, wenn du dieselbe Adresse mit demselben Tag wieder einträgst.",
+      "title": "Eigene datierte Bilder",
+      "urlHelp": "XYZ mit {z}, {x}, {y} oder WMS mit {bbox-epsg-3857}. {time} wird zum Aufnahmetag.",
+      "vendor": "Aufgenommen von (optional)",
+      "vendorHelp": "Betreiber oder Befliegung, z. B. Vexcel oder Maxar. Dieselbe Aufnahme im Esri-Archiv zählt dann nur einmal."
+    },
     "map": "Luftbilder auf der Karte",
-    "mapHint": "Nur für die Karte. Die Bildreihen stammen immer aus dem Archiv Esri Wayback.",
+    "mapHint": "Nur für die Karte. Die Bildreihen stammen aus dem Archiv Esri Wayback, von NAIP (USGS) und aus deinen eigenen datierten Bildern.",
     "own": "Eigene Kachelquelle",
     "ownHint": "Ein Kacheldienst, den du nutzen darfst, für die Karte. Er nennt kein Aufnahmedatum; seine Bilder gehen deshalb in keine Zahl ein.",
     "problem": {
@@ -796,7 +855,7 @@
       "unreachable": "Die Quelle ist nicht erreichbar."
     },
     "testImage": "Beispielbild der Quelle",
-    "text": "Esri World Imagery und das Archiv Wayback sind nur für den Pilot, nicht zur Veröffentlichung.",
+    "text": "Esri World Imagery und das Archiv Wayback sind nur für den Pilot, nicht zur Veröffentlichung. NAIP, die US-Luftbildbefliegung, ist gemeinfrei.",
     "title": "Bilder",
     "url": "Adresse der Kacheln",
     "urlHelp": "XYZ mit {z}, {x}, {y} oder WMS mit {bbox-epsg-3857}"
@@ -935,6 +994,7 @@
     "esri-pilot-only": "Esri Wayback: nur Pilot, nicht zur Veröffentlichung",
     "held-out-opened": "Prüfzeitraum wurde geöffnet",
     "no-market-series": "Kursbewegungen nicht marktbereinigt",
+    "day-effects-in-hindsight": "Wochentags- und Feiertagseffekte nutzen auch später veröffentlichte Bilder",
     "no-weekday-adjustment": "Nicht um Wochentag und Feiertage bereinigt",
     "outline-unconfirmed": "Umrisse teils nicht bestätigt",
     "own-lot-unconfirmed": "Eigener Parkplatz teils nicht bestätigt",
@@ -984,6 +1044,16 @@
     "fromTiles": "Aus der vereinfachten Karte gelesen: Ob es ein Parkhaus ist und wann die Filiale eröffnet hat, ist nicht bekannt.",
     "leftOutUntil": "Diese Filiale geht in keine Zahl ein, bis du antwortest.",
     "mapLabel": "Luftbild mit dem Parkplatz von {{name}}",
+    "mapped": {
+      "title": "Stellplätze laut Karte",
+      "value": "{{spaces}} Stellplätze, {{deviation}} gegenüber der Kapazität",
+      "same": "{{spaces}} Stellplätze, gleich der Kapazität",
+      "help": "Eine Gegenprobe aus OpenStreetMap, die in keine Zahl eingeht. Angaben, die nicht zur Fläche passen, fehlen.",
+      "origin": {
+        "capacity-tag": "am Parkplatz eingetragen",
+        "counted": "einzeln eingezeichnet"
+      }
+    },
     "next": "Nächster Parkplatz (noch {{formatted}} zu prüfen)",
     "none": "Noch kein Umriss. Ohne ihn lassen sich keine Fahrzeuge zählen.",
     "noneMapped": "OpenStreetMap kennt hier keinen Parkplatz. Zeichne den Umriss selbst.",
@@ -1067,6 +1137,33 @@
     "text": "Einträge derselben Marke am selben Ort gelten als eine Filiale. Sind es doch zwei, füge die fehlende mit vollständiger Adresse und Hausnummer erneut hinzu.",
     "title": "Nicht hinzugefügte Filialen"
   },
+  "measure": {
+    "imagesCounted": "Einzelne Bilder zeigen die Auslastung wie gezählt.",
+    "leavesOut": "Im besten Quartal sind {{n}} von {{needed}} Filialen vergleichbar. Die gewählte Messung der Auslastung lässt Bilder weg: {{reason}}.",
+    "title": "Auslastung",
+    "option": {
+      "fill": "Wie gezählt",
+      "day-adjusted": "Tagesbereinigt",
+      "scene-adjusted": "Gegen Nachbarn"
+    },
+    "help": {
+      "fill": "Autos in Prozent der Stellplätze, wie gezählt. Samstag und Dienstag werden gleich behandelt.",
+      "day-adjusted": "Zieht ab, was bei der Kette am jeweiligen Wochentag, an US-Feiertagen und bei der Bildart üblich ist. Ein Bild, dessen Tag dafür zu selten ist, bleibt draußen.",
+      "scene-adjusted": "Jeder Parkplatz abzüglich der Parkplätze anderer Ketten im Umkreis von 15 km im selben Bild. Das nimmt Wetter, Uhrzeit und Jahreszeit heraus. Ein Bild ohne solchen Nachbarn bleibt draußen."
+    },
+    "off": {
+      "day-adjusted": "„Tagesbereinigt“ braucht mindestens {{n}} Filialen in der Liste.",
+      "scene-adjusted": "„Gegen Nachbarn“ braucht Filialen einer zweiten börsennotierten Kette in der Liste."
+    },
+    "basis": {
+      "day-adjusted": "um Wochentag und Feiertage bereinigt",
+      "scene-adjusted": "gemessen an Parkplätzen anderer Ketten im selben Bild"
+    },
+    "verdict": {
+      "day-adjusted": "Die Auslastung ist hier um Wochentag und Feiertage bereinigt.",
+      "scene-adjusted": "Die Auslastung ist hier an Parkplätzen anderer Ketten im selben Bild gemessen."
+    }
+  },
   "model": {
     "description": "Um Fahrzeuge in den Bildern zu finden, braucht die App ein Modell. Es läuft auf diesem Rechner; kein Bild verlässt ihn.",
     "done": "Installiert. Fahrzeuge können jetzt gezählt werden.",
@@ -1114,6 +1211,81 @@
       "ok": "Gezählt",
       "shared": "Geteilter Parkplatz, weggelassen",
       "unanswered": "Zählt erst nach deiner Antwort"
+    }
+  },
+  "outcomes": {
+    "caveat": "Vier Zusammenhänge werden betrachtet, einer kann zufällig erscheinen. Quartale des Prüfzeitraums zählen nie mit.",
+    "coefficient": "r mit 95-%-Intervall",
+    "dropHint": "Spalten: ticker, period_end, measure, value, accession, downloaded_on",
+    "dropTitle": "CSV-Datei hierher ziehen",
+    "everyQuarter": "Jedes Quartal",
+    "fewChains": "{{n}} von {{needed}} nötigen Handelsketten",
+    "fewQuarters": "{{n}} von {{needed}} nötigen Quartalen",
+    "found": "{{values}} Zahlen von {{chains}} Handelsketten, Quartale vom {{from}} bis {{to}}",
+    "foundHeldOut": "{{n}} davon gehören zum Prüfzeitraum und bleiben zurückgehalten, bis er geöffnet wird.",
+    "importAction": "Importieren",
+    "importFailed": "Die Zahlen konnten nicht importiert werden",
+    "importNote": "Sobald du echte Zahlen neben der Auslastung siehst, gelten spätere Änderungen an der Spezifikation als explorativ.",
+    "importOpen": "Geschäftszahlen importieren",
+    "importText": "Eine CSV-Datei mit dem, was die Ketten in ihren Quartalsmeldungen angegeben haben. Sie ersetzt die Reihen, die sie enthält.",
+    "importTitle": "Geschäftszahlen importieren",
+    "imported": "{{n}} Zahlen importiert",
+    "infoScope": {
+      "chain": "Die Quartale einer Kette gelten als voneinander unabhängig.",
+      "pooled": "Handelsketten werden innerhalb desselben Kalenderquartals verglichen. Das Intervall entsteht durch Weglassen je einer Kette."
+    },
+    "infoSteps": "Ein Parkplatz zeigt Besuche. Aus Besuchen werden Einkäufe, aus Einkäufen Umsatz, und Umsatz kann den Markt überraschen. Jeder Schritt bringt Rauschen dazu; ein Zusammenhang kann am Anfang klar sein und am Ende fehlen.",
+    "infoSurprise": "Die Umsatzüberraschung ist das Wachstum des Umsatzes je Woche abzüglich seines Mittels der 8 Quartale davor, geteilt durch deren Streuung.",
+    "intro": "Vollere Parkplätze im Vergleich mit jedem Schritt auf dem Weg zum Aktienkurs, einzeln betrachtet.",
+    "loadFailed": "Die Schritte konnten nicht berechnet werden.",
+    "missing": {
+      "held-out": "zurückgehalten",
+      "no-return": "keine Kursbewegung",
+      "not-stored": "nicht importiert"
+    },
+    "none": {
+      "comparable_sales": "Keine Zahlen importiert",
+      "return": "Keine Kursbewegung bekannt",
+      "revenue_surprise": "Keine Zahlen importiert",
+      "transactions": "Keine Zahlen importiert"
+    },
+    "outcome": {
+      "comparable_sales": "Umsatz",
+      "return": "Kursbewegung",
+      "revenue_surprise": "Umsatzüberraschung",
+      "transactions": "Kundschaft"
+    },
+    "problem": {
+      "bad-accession": "SEC-Nummern, die nicht wie 0000000000-24-000001 geschrieben sind",
+      "bad-date": "Daten, die nicht wie 2024-01-31 geschrieben sind",
+      "bad-value": "Werte, die keine einfache Zahl sind",
+      "duplicate": "Dieselbe Zahl doppelt",
+      "future-date": "Meldungen, die in der Zukunft gelesen wurden",
+      "missing-column": "Eine Spalte fehlt",
+      "no-rows": "Die Datei hat keine Zeilen",
+      "read-before-quarter-end": "Meldungen, die vor dem Quartalsende gelesen wurden",
+      "unknown-measure": "Unbekannte Messgrößen",
+      "unknown-quarter": "Tage, an denen kein Geschäftsquartal der Kette endet",
+      "unknown-ticker": "Ticker, die nicht zur Studie gehören",
+      "value-out-of-range": "Werte, die zu groß oder zu klein sind, um zu stimmen"
+    },
+    "removeAll": "Zahlen löschen",
+    "removeText": "Die Zahlen aller Ketten werden gelöscht. Das Studienprotokoll bleibt.",
+    "removeTitle": "Alle Geschäftszahlen löschen?",
+    "removed": "Geschäftszahlen gelöscht",
+    "sourceFile": "{{name}}, importiert am {{date}}",
+    "sources": "Berichtete Zahlen: {{files}}",
+    "step": "Schritt",
+    "stored": "Gespeichert: {{values}} Zahlen von {{chains}} Handelsketten",
+    "summary": "Kunden, Umsatz, Überraschung, Kursbewegung",
+    "synthetic": "Erfundene Zahlen",
+    "title": "Vom Parkplatz zum Aktienkurs",
+    "unit": {
+      "comparable_sales": "flächenbereinigter Umsatz zum Vorjahr, wie berichtet",
+      "return": "rund um den Bericht, abzüglich Markt",
+      "returnRaw": "rund um den Bericht, nicht marktbereinigt",
+      "revenue_surprise": "Umsatz gemessen an seinem üblichen Wachstum, in Standardabweichungen",
+      "transactions": "Veränderung der Einkäufe zum Vorjahr, wie berichtet"
     }
   },
   "overpass": {
@@ -1272,6 +1444,12 @@
       "weekdays": "Erster Handelstag danach: {{date}}, Feiertage nicht geprüft"
     },
     "images": "Bilder verwendet / alle",
+    "interval": "95-%-Intervall der Veränderung: {{low}} bis {{high}}.",
+    "intervalInfo": "Für das Intervall werden die verglichenen Filialen {{draws}} Mal neu gezogen.",
+    "weights": "Anders gewichtet: jede Filiale gleich {{equal}}, nach Region {{region}}.",
+    "weightsEqual": "Anders gewichtet: jede Filiale gleich {{equal}}.",
+    "weightsInfo": "Normalerweise zählt eine Filiale mit mehr Stellplätzen mehr. Ergeben andere Gewichte eine ganz andere Veränderung, beruht sie auf wenigen Filialen.",
+    "weightsNoRegion": "Anders gewichtet: jede Filiale gleich {{equal}}. Nach Region geht es nicht: Eine Region hat zu wenige verglichene Filialen.",
     "knownOf": "{{known}} von {{all}} Vergleichen konnten {{when}} bekannt sein.",
     "leg": {
       "now": "Dieses Quartal",
@@ -1286,7 +1464,33 @@
     "showImages": "Bilder von {{name}} zeigen",
     "span": "{{from}} bis {{to}}, verglichen mit dem Quartal bis {{earlier}}",
     "store": "Filiale",
+    "surenessTitle": "Wie sicher die Veränderung ist",
     "title": "{{chain}}, Quartal bis {{date}}"
+  },
+  "regions": {
+    "title": "Auf welchen Filialen die Zahlen beruhen",
+    "summary": "{{paired}} von {{stores}} Filialen verglichen",
+    "text": "Filialen dieser Liste nach Region der USA. Liegen die verglichenen woanders als die übrigen, sprechen die Zahlen nur für ihre Regionen.",
+    "region": "Region",
+    "stores": "Filialen in der Liste",
+    "paired": "Mit dem Vorjahr verglichen",
+    "share": "Anteil",
+    "name": {
+      "northeast": "Nordosten",
+      "midwest": "Mittlerer Westen",
+      "south": "Süden",
+      "west": "Westen",
+      "unknown": "Bundesstaat unbekannt"
+    }
+  },
+  "reach": {
+    "title": "Was diese Quartale zeigen können",
+    "detectable_one": "Mit {{formatted}} Quartal würde nur ein Zusammenhang ab r = {{r}} in vier von fünf Fällen gefunden.",
+    "detectable_other": "Mit {{formatted}} Quartalen würde nur ein Zusammenhang ab r = {{r}} in vier von fünf Fällen gefunden.",
+    "needed": "Nötige Quartale: {{list}}.",
+    "neededFor": "{{n}} für r = {{r}}",
+    "pooled": "Über mehrere Ketten braucht es mehr, weil sich ihre Quartale ähneln.",
+    "info": "„Kein klarer Zusammenhang“ kann auch heißen: zu wenige Quartale. Diese Zeile hängt nur von der Zahl der Quartale ab, nicht vom Ergebnis."
   },
   "review": {
     "failed": "Die Änderung wurde nicht gespeichert",

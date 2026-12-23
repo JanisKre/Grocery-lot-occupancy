@@ -25,7 +25,8 @@ import type { OsmArea, OsmSurroundings } from "./osm-areas";
  * Parking areas, buildings and shops from the vector tiles of the
  * OpenStreetMap Foundation (Shortbread schema), for when no Overpass server
  * answers. The tiles hold the same shapes on a grid of about half a metre,
- * but neither the type of a car park nor opening dates nor object ids.
+ * but neither the type of a car park nor its number of spaces nor opening dates
+ * nor object ids.
  *
  * The usage policy (operations.osmfoundation.org/policies/vector) asks for a
  * User-Agent of the app's own, a cache of at least seven days, and no

@@ -1,4 +1,4 @@
-import type { Estimate, Verdict } from "../types";
+import type { Estimate, FillBasis, Verdict } from "../types";
 import {
   MIN_CHAIN_QUARTERS,
   MIN_CHAINS,
@@ -7,6 +7,7 @@ import {
   fisherInterval,
   pearson,
   pooledCorrelation,
+  powerOf,
   spearman,
   type Interval,
   type PooledPoint,
@@ -24,7 +25,14 @@ export function verdictOf(interval: Interval): Verdict {
 function empty(
   part: Pick<
     Estimate,
-    "n" | "needed" | "chains" | "neededChains" | "reason" | "marketAdjusted"
+    | "n"
+    | "needed"
+    | "chains"
+    | "neededChains"
+    | "reason"
+    | "marketAdjusted"
+    | "measure"
+    | "power"
   >,
 ): Estimate {
   return {
@@ -37,18 +45,22 @@ function empty(
   };
 }
 
-interface Options {
+export interface Options {
   /** False for every window but the announcement's. */
   tested: boolean;
   marketAdjusted: boolean;
+  /** Named with the verdict. */
+  measure: FillBasis;
 }
 
 /** One chain: change in fill (x) and return (y) per quarter. */
 export function chainEstimate(
   points: ReadonlyArray<{ x: number; y: number }>,
-  { tested, marketAdjusted }: Options,
+  { tested, marketAdjusted, measure }: Options,
 ): Estimate {
   const base = {
+    measure,
+    power: tested ? powerOf(points.length) : null,
     n: points.length,
     needed: MIN_QUARTERS,
     chains: 1,
@@ -76,11 +88,13 @@ export function chainEstimate(
 /** All chains, each compared within its calendar quarter. */
 export function pooledEstimate(
   points: readonly PooledPoint[],
-  { tested, marketAdjusted }: Options,
+  { tested, marketAdjusted, measure }: Options,
 ): Estimate {
   const used = comparablePoints(points);
   const chains = new Set(used.map((p) => p.chain)).size;
   const base = {
+    measure,
+    power: tested ? powerOf(used.length) : null,
     n: used.length,
     needed: MIN_CHAIN_QUARTERS,
     chains,

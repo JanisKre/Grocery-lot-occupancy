@@ -87,6 +87,70 @@ an angle and compressed differently, so they probably cost more. This is why
 the study admits images up to 0.35 m, compares a store only with itself, and
 never mixes an aerial with a satellite count.
 
+## Validation on US images
+
+This is check V1 of the study. The tools exist, the labels do not: **no figure
+for US images has been measured.** `training/us_plan.py` draws what a person
+has to label, `training/us_report.py` turns the labels into figures
+([training/README.md](../training/README.md), "Validation on US images").
+
+**The set.** Four cells: satellite at 0.20–0.32 m and 0.32–0.35 m, aerial up to
+0.20 m and at 0.20–0.32 m, each spread over census regions, segments and
+chains, at least 400 m from every training site. Where the archive has several
+dates, half of the sites or more are counted twice, since the study uses changes.
+
+| Assumed, not measured | |
+| --- | --- |
+| Spread of the relative count error between images | 15 % (about 6 % on the German test sites) |
+| Correlation of the error between two images of one site | 0.5 |
+| Wanted 95 % interval of the relative error | ± 5 % per cell |
+
+That takes 58 sites per archive cell and 70 for the aerial cell with one date
+each: 244 sites, 338 images, some 34,000 vehicles at 100 per image. Half of the
+sites choose the threshold, the other half is reported, and the ± 5 % is that
+of the reported half. The known images suffice for all four cells. The archive
+cells consist mostly of Walmart, Kroger and Costco, because their images are
+the ones that were surveyed.
+
+**The report**, per source class and resolution band: mean absolute error,
+relative bias, images within 20 %, precision and recall (only where vehicles
+were labelled with boxes), the bias in four bands of fill, and how many points
+the measured fill rises per point of true fill, across lots and within a store.
+Intervals resample whole sites. Below 12 sites or 100 labelled vehicles there
+is no figure, only what is missing.
+
+**Draft bars**, for the owner to decide: the 95 % interval of the bias inside
+±10 %, at least 80 % of images within 20 %, at least 0.8 points measured per
+true point of fill. An interval that crosses a bar is "undecided", not passed.
+
+### What missed vehicles do to a change in fill
+
+Let recall be *r₀ − r₁ · f* at fill *f*, and let false detections add a constant
+*c*. The app then measures *(r₀ − r₁ f) f + c*, and a change from *f₁* to *f₂* as
+
+*(f₂ − f₁) · (r₀ − r₁ (f₁ + f₂))*
+
+The constant *c* cancels. The rest does not. Invented rates, for illustration:
+
+| Case | True change | Measured |
+| --- | --- | --- |
+| Recall 90 % everywhere, fill 40 → 43 % | +3.00 | +2.70 |
+| Recall 98 % less 15 points at a full lot, 40 → 43 % | +3.00 | +2.57 |
+| The same, 70 → 73 % | +3.00 | +2.30 |
+| No change at 40 %, but 0.40 m a year ago and 0.30 m now, with the losses of the table above | 0.00 | **+2.84** |
+
+- A constant miss rate shrinks every change by the same share. It scales the
+  slope of a regression and leaves its sign and its test unchanged.
+- A miss rate that grows with fill shrinks changes more at full lots, so it
+  differs between chains and seasons. The bias of the count alone does not
+  show it; the slope does.
+- **A different image quality in the two years creates a change where there is
+  none**, as large as the changes the study looks for. The comparison is
+  within a source class, but resolution may still differ inside the admitted
+  range. Two images of 0.31 m and 0.34 m can carry a smaller error of this kind.
+
+`python training/us_report.py propagate` computes other cases.
+
 ## Limits
 
 - Only vehicles visible from above on the day of the image. Vehicles under

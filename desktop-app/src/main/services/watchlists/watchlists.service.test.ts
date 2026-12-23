@@ -14,6 +14,7 @@ vi.mock("electron", () => ({
 
 import { WatchlistSchema } from "@shared/types";
 import { listScenes } from "../../db/image-series.repo";
+import { cacheSet } from "../core/cache.service";
 import { importWatchlistFile, watchlistFile } from "./watchlist-file";
 import {
   addStores,
@@ -96,6 +97,27 @@ describe("changing a store", () => {
     expect(lot!.areaSqm).toBeGreaterThan(9_000);
     expect(lot!.areaSqm).toBeLessThan(10_000);
     expect(updateStore(ref, { lot: null }).lot).toBeUndefined();
+  });
+
+  it("counts the spaces the map shows in a drawn outline", () => {
+    const ref = setUp();
+    const { lat, lon } = storeInput(0);
+    const at: [number, number] = [lon, lat];
+    cacheSet(
+      `osm-areas:v3:${lat.toFixed(5)},${lon.toFixed(5)}`,
+      {
+        parking: [],
+        buildings: [],
+        shops: [],
+        spaces: [{ at, count: 300 }],
+        retrievedOn: "2026-12-22",
+      },
+      60_000,
+    );
+    const { lot } = updateStore(ref, { lot: { polygon: lotAround(lat, lon) } });
+    expect(lot!.mappedSpaces).toEqual([
+      { origin: "counted", spaces: 300, date: "2026-12-22" },
+    ]);
   });
 
   it("refuses an outline that crosses itself", () => {

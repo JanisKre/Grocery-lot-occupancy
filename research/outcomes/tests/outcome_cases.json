@@ -1,0 +1,25 @@
+{
+  "note": "Invented values. Read by tests/test_outcomes.py and by desktop-app/src/main/services/outcomes/outcomes.service.test.ts: both must agree.",
+  "today": "2026-12-22",
+  "periods": { "KR": ["2024-05-25", "2024-08-17", "2025-02-01"], "WMT": ["2024-04-30"] },
+  "header": "ticker,period_end,measure,value,accession,downloaded_on,note",
+  "valid": [
+    "KR,2024-05-25,comparable_sales,1.5,0000000000-24-000001,2026-12-01,invented",
+    "kr,2024-05-25,transactions,-0.4,0000000000-24-000001,2026-12-01,",
+    "WMT,2024-04-30,revenue_surprise,+0.75,0000000000-24-000002,2026-12-01,"
+  ],
+  "invalid": [
+    ["ZZZ,2024-05-25,comparable_sales,1.5,0000000000-24-000001,2026-12-01,", "unknown-ticker"],
+    ["KR,25.05.2024,comparable_sales,1.5,0000000000-24-000001,2026-12-01,", "bad-date"],
+    ["KR,2024-02-30,comparable_sales,1.5,0000000000-24-000001,2026-12-01,", "bad-date"],
+    ["KR,2024-05-26,comparable_sales,1.5,0000000000-24-000001,2026-12-01,", "unknown-quarter"],
+    ["KR,2024-05-25,sales,1.5,0000000000-24-000001,2026-12-01,", "unknown-measure"],
+    ["KR,2024-05-25,comparable_sales,1.5%,0000000000-24-000001,2026-12-01,", "bad-value"],
+    ["KR,2024-05-25,comparable_sales,,0000000000-24-000001,2026-12-01,", "bad-value"],
+    ["KR,2024-05-25,comparable_sales,1500,0000000000-24-000001,2026-12-01,", "value-out-of-range"],
+    ["KR,2024-05-25,comparable_sales,1.5,24-1,2026-12-01,", "bad-accession"],
+    ["KR,2024-05-25,comparable_sales,1.5,0000000000-24-000001,,", "bad-date"],
+    ["KR,2024-05-25,comparable_sales,1.5,0000000000-24-000001,2026-12-23,", "future-date"],
+    ["KR,2024-05-25,comparable_sales,1.5,0000000000-24-000001,2024-05-25,", "read-before-quarter-end"]
+  ]
+}

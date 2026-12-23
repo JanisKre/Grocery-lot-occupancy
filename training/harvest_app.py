@@ -28,7 +28,7 @@ from pathlib import Path
 
 from common import APP_DB, APP_SITES, DATA
 from fetch_tiles import imagery_states
-from select_sites import COLUMNS, RADIUS_LARGE_M, distance_m, position, read_existing
+from select_sites import COLUMNS, RADIUS_LARGE_M, distance_m, position, read_existing, validation_sites
 
 # Same rule as select_sites.py: closer sites share tiles or neighbouring lots.
 MIN_DISTANCE_M = 400
@@ -68,14 +68,14 @@ def site_row(store: dict) -> dict:
     return {"id": f"app{digest}", "lat": store["lat"], "lon": store["lon"], "state": store["state"], "radius_m": RADIUS_LARGE_M}
 
 
-def new_sites(stores: list[dict], existing: list[dict], states: set[str]) -> tuple[list[dict], dict[str, int]]:
+def new_sites(stores: list[dict], existing: list[dict], states: set[str], avoid: list[dict] | None = None) -> tuple[list[dict], dict[str, int]]:
     """Rows to append to sites.csv, and why the other stores were left out."""
     added: list[dict] = []
     skipped = {"without a state that has sharp imagery": 0, f"within {MIN_DISTANCE_M} m of a listed site": 0}
     for store in stores:
         if store["state"] not in states:
             skipped["without a state that has sharp imagery"] += 1
-        elif any(distance_m(position(store), position(r)) < MIN_DISTANCE_M for r in existing + added):
+        elif any(distance_m(position(store), position(r)) < MIN_DISTANCE_M for r in [*existing, *added, *(avoid or [])]):
             skipped[f"within {MIN_DISTANCE_M} m of a listed site"] += 1
         else:
             added.append(site_row(store))
@@ -91,7 +91,7 @@ def main() -> None:
         raise SystemExit(f"app database not found: {db}")
     sites_csv = DATA / "sites.csv"
     existing = read_existing(sites_csv)
-    added, skipped = new_sites(read_miscounted_stores(db), existing, imagery_states())
+    added, skipped = new_sites(read_miscounted_stores(db), existing, imagery_states(), validation_sites())
     if added:
         DATA.mkdir(parents=True, exist_ok=True)
         with sites_csv.open("w", newline="", encoding="utf-8") as f:

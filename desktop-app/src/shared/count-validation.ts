@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { capacityOf } from "./analysis/fill";
 import {
   SOURCE_CLASSES,
   sceneBandAt,
@@ -6,6 +7,8 @@ import {
   sourceClassOf,
   type SeriesScene,
 } from "./image-series";
+import { isPilotOnly } from "./imagery-sources";
+import type { Store } from "./types";
 
 /**
  * Validation of the detector's counts against counts by hand
@@ -15,6 +18,12 @@ import {
  * counts. Nothing here changes a figure; it only says how far the counts can
  * be trusted per class of image.
  */
+
+/** Thresholds training/us_report.py can choose from: 0.20 to 0.80. */
+export const VALIDATION_THRESHOLDS = Array.from(
+  { length: 13 },
+  (_, i) => (20 + 5 * i) / 100,
+);
 
 /** One hand-counted image with the detector's own count beside it. */
 export const ValidationSampleSchema = z.object({
@@ -28,8 +37,26 @@ export const ValidationSampleSchema = z.object({
   truth: z.number(),
   /** The detector's band at that threshold, where it has one. */
   band: z.object({ low: z.number(), high: z.number() }).nullable(),
+  /** Capture day; null when the source states none. */
+  capturedAt: z.string().nullable(),
+  /** Parking spaces of the outline it was counted in; null: no area. */
+  capacity: z.number().nullable(),
+  /** Detector, version and the study's threshold. */
+  model: z.string().nullable(),
+  threshold: z.number().nullable(),
+  /** The detector's count at each of `VALIDATION_THRESHOLDS`. */
+  counts: z.array(z.number().nullable()),
+  /** The image may only be used for a pilot (docs/wayback-archive.md). */
+  pilotOnly: z.boolean(),
 });
 export type ValidationSample = z.infer<typeof ValidationSampleSchema>;
+
+/** The count at exactly this threshold; null where it was not swept. */
+function sweptCount(scene: SeriesScene, threshold: number): number | null {
+  return scene.thresholds?.some((t) => Math.abs(t - threshold) < 1e-6)
+    ? sceneCountAt(scene, threshold)
+    : null;
+}
 
 /**
  * The samples of one store: images counted by hand and by the current
@@ -63,6 +90,14 @@ export function validationSamples(
         detector,
         truth,
         band: sceneBandAt(scene),
+        capturedAt: scene.image.capturedAt?.slice(0, 10) ?? null,
+        capacity: scene.outline?.areaSqm
+          ? capacityOf(scene.outline.areaSqm)
+          : null,
+        model: scene.model ?? null,
+        threshold: scene.standard ?? null,
+        counts: VALIDATION_THRESHOLDS.map((t) => sweptCount(scene, t)),
+        pilotOnly: isPilotOnly(scene.image),
       },
     ];
   });
@@ -147,4 +182,56 @@ export function validationBy<K extends string>(
     const stats = validationStats(samples.filter((x) => keyOf(x) === key));
     return stats ? [{ key, stats }] : [];
   });
+}
+
+/**
+ * The samples as a table for training/us_report.py (check V1 of the
+ * specification). Stores appear by their OpenStreetMap id, chain and state,
+ * never by name or address.
+ */
+export function validationCsv(
+  samples: readonly ValidationSample[],
+  stores: ReadonlyMap<string, Pick<Store, "osm" | "ticker" | "state">>,
+): string {
+  const header = [
+    "store",
+    "osm",
+    "ticker",
+    "state",
+    "captured_at",
+    "source",
+    "resolution_m",
+    "capacity",
+    "hand_count",
+    "detector",
+    "threshold",
+    "pilot_only",
+    ...VALIDATION_THRESHOLDS.map((t) => `count_${t.toFixed(2)}`),
+  ];
+  const rows = samples.map((s) => {
+    const store = stores.get(s.storeId);
+    return [
+      s.storeId,
+      store?.osm,
+      store?.ticker,
+      store?.state,
+      s.capturedAt,
+      s.source,
+      s.resolutionM,
+      s.capacity?.toFixed(1),
+      s.truth,
+      s.model,
+      s.threshold,
+      s.pilotOnly ? "yes" : "no",
+      ...s.counts,
+    ];
+  });
+  return [header, ...rows]
+    .map((row) => row.map((v) => csvCell(v ?? "")).join(",") + "\n")
+    .join("");
+}
+
+function csvCell(value: string | number): string {
+  const text = String(value);
+  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }

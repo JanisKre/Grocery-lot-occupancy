@@ -150,6 +150,69 @@ describe("captureImage", () => {
   });
 });
 
+describe("captureImage of a NAIP flight", () => {
+  const naip: ImageryCandidate = {
+    ...candidate,
+    id: "naip:m_1_20230521",
+    kind: "naip",
+    dateSource: "usgs-catalogue",
+    wayback: undefined,
+    naip: { objectId: 7, name: "m_1_20230521", state: "OH", vendor: null },
+  };
+  /** Answers a rectangle; the first `clear` columns have no data. */
+  const answer =
+    (clear: number) =>
+    async (url: string): Promise<Response> => {
+      const [width, height] = new URL(url).searchParams
+        .get("size")!
+        .split(",")
+        .map(Number);
+      const rgba = Buffer.alloc(width * height * 4, 200);
+      for (let i = 0; i < width * height; i++)
+        rgba[i * 4 + 3] = i % width < clear ? 0 : 255;
+      const raw = { width, height, channels: 4 } as const;
+      const bytes = await sharp(rgba, { raw }).png().toBuffer();
+      return new Response(new Uint8Array(bytes));
+    };
+
+  it("asks for the lot as one picture of one image", async () => {
+    mocks.fetchWithResilience.mockImplementation(answer(0));
+    const capture = await captureImage(naip, LAT, LON, 60);
+    expect(mocks.fetchWithResilience).toHaveBeenCalledTimes(1);
+    expect(capture.validTileCount).toBe(capture.tileCount);
+    expect([...capture.rgba.subarray(-4)]).toEqual([200, 200, 200, 255]);
+    await captureImage(naip, LAT, LON, 60);
+    expect(mocks.fetchWithResilience).toHaveBeenCalledTimes(1);
+  });
+
+  it("cuts a large lot into pictures the service accepts", async () => {
+    mocks.fetchWithResilience.mockImplementation(answer(0));
+    const capture = await captureImage({ ...naip, zoom: 19 }, LAT, LON, 600);
+    expect(capture.validTileCount).toBe(capture.tileCount);
+    expect(mocks.fetchWithResilience.mock.calls.length).toBeGreaterThan(1);
+    for (const [url] of mocks.fetchWithResilience.mock.calls)
+      for (const px of new URL(url).searchParams.get("size")!.split(","))
+        expect(Number(px)).toBeLessThanOrEqual(2_048);
+  });
+
+  it("counts tiles the image does not fill as missing", async () => {
+    mocks.fetchWithResilience.mockImplementation(answer(1));
+    const capture = await captureImage(naip, LAT, LON, 60);
+    const rows = capture.height / 256;
+    expect(capture.tileCount - capture.validTileCount).toBe(rows);
+    expect(capture.rgba[0]).toBe(128);
+  });
+
+  it("does not take an error with status 200 for a picture", async () => {
+    mocks.fetchWithResilience.mockImplementation(
+      async () => new Response('{"error":{"code":500}}'),
+    );
+    const capture = await captureImage(naip, LAT, LON, 60);
+    expect(capture.validTileCount).toBe(0);
+    expect(mocks.cache.size).toBe(0);
+  });
+});
+
 describe("captureRadiusM", () => {
   const reaching = (metres: number): Polygon => {
     const d = metres / 111_320;

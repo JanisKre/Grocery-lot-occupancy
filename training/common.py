@@ -67,6 +67,9 @@ APP_SITES = DATA / "app_sites.txt"
 # A data folder holding this file is a blind labelling folder (gold.py): no model
 # suggestions may be written into it.
 BLIND_MARKER = DATA / "BLIND"
+# The US validation set (us_plan.py): a labelling folder of its own, never part of a dataset
+# build. Later training sites keep their distance from its plan.
+VALIDATION_US = DATA if (DATA / "plan.json").exists() else DATA / "validation-us"
 
 
 def test_sites() -> set[str]:

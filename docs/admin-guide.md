@@ -69,7 +69,7 @@ settings or in the policy file:
 
 | Purpose | Servers |
 | --- | --- |
-| Images, capture dates, archive | `server.arcgisonline.com`, `services.arcgisonline.com`, `wayback.maptiles.arcgis.com`, `metadata.maptiles.arcgis.com`, one folder on `s3-us-west-2.amazonaws.com` |
+| Images, capture dates, archive | `server.arcgisonline.com`, `services.arcgisonline.com`, `wayback.maptiles.arcgis.com`, `metadata.maptiles.arcgis.com`, one folder on `s3-us-west-2.amazonaws.com`; NAIP from `imagery.nationalmap.gov` |
 | Map background | `*.tile.openstreetmap.org`, `*.tile.opentopomap.org` |
 | Parking areas and buildings | `overpass-api.de`, `lz4.overpass-api.de`, `overpass.kumi.systems`, `overpass.private.coffee`; if none answers, `vector.openstreetmap.org` |
 | Address search | `photon.komoot.io`, `nominatim.openstreetmap.org` |

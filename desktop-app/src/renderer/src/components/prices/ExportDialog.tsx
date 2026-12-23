@@ -30,7 +30,7 @@ export function ExportDialog(): React.JSX.Element | null {
   const { t } = useTranslation();
   const watchlist = useWatchlistStore((s) => s.active);
   const set = useViewStore((s) => s.set);
-  const { window: returnWindow, knowledge } = useAnalysisSettings();
+  const { window: returnWindow, knowledge, measure } = useAnalysisSettings();
   const [rows, setRows] = useState<ExportTableRequest["rows"]>("quarters");
   const [format, setFormat] = useState<ExportTableRequest["format"]>("xlsx");
   const [includePilotOnly, setPilot] = useState(false);
@@ -50,6 +50,7 @@ export function ExportDialog(): React.JSX.Element | null {
         rows,
         window: returnWindow,
         knowledge,
+        measure,
         includePilotOnly,
         includeNotes,
         locale: uiLanguage(),
@@ -145,6 +146,16 @@ export function ExportDialog(): React.JSX.Element | null {
               />
             </div>
           </div>
+          {measure !== "fill" && (
+            <p
+              className="text-sm text-muted-foreground"
+              data-testid="export-measure"
+            >
+              {t(rows === "quarters" ? "export.measure" : "export.asCounted", {
+                measure: t(`measure.basis.${measure}`),
+              })}
+            </p>
+          )}
           {!watchlist.synthetic &&
             option(
               includePilotOnly,

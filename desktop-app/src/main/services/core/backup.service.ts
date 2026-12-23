@@ -339,19 +339,19 @@ const RESTORE_TEXT = {
   de: {
     message: "Backup wiederherstellen?",
     detail: (n: number) =>
-      `Das Backup enthält ${n} Watchlist(s). Es ersetzt alle Watchlists, Zählungen, Kursreihen, Chats und Einstellungen. API-Schlüssel dieses Computers bleiben, und das Studienprotokoll wird mit dem des Backups zusammengeführt. Deine aktuelle Datenbank bleibt als Kopie im Datenordner erhalten. Die App startet danach neu.`,
+      `Das Backup enthält ${n} Watchlist(s). Es ersetzt alle Watchlists, Zählungen, Kursreihen, Geschäftszahlen, Chats und Einstellungen. API-Schlüssel dieses Computers bleiben, und das Studienprotokoll wird mit dem des Backups zusammengeführt. Deine aktuelle Datenbank bleibt als Kopie im Datenordner erhalten. Die App startet danach neu.`,
     buttons: ["Abbrechen", "Wiederherstellen und neu starten"],
   },
   en: {
     message: "Restore the backup?",
     detail: (n: number) =>
-      `The backup holds ${n} watchlist(s). It replaces all watchlists, counts, price series, chats and settings. This computer’s API keys stay, and the study record is merged with the backup’s. Your current database is kept as a copy in the data folder. The app restarts afterwards.`,
+      `The backup holds ${n} watchlist(s). It replaces all watchlists, counts, price series, reported figures, chats and settings. This computer’s API keys stay, and the study record is merged with the backup’s. Your current database is kept as a copy in the data folder. The app restarts afterwards.`,
     buttons: ["Cancel", "Restore and restart"],
   },
   fr: {
     message: "Restaurer la sauvegarde ?",
     detail: (n: number) =>
-      `La sauvegarde contient ${n} liste(s) de suivi. Elle remplace toutes les listes, comptages, séries de cours, conversations et réglages. Les clés API de cet ordinateur restent, et le journal de l’étude est fusionné avec celui de la sauvegarde. La base de données actuelle est conservée en copie dans le dossier de données. L’application redémarre ensuite.`,
+      `La sauvegarde contient ${n} liste(s) de suivi. Elle remplace toutes les listes, comptages, séries de cours, chiffres publiés, conversations et réglages. Les clés API de cet ordinateur restent, et le journal de l’étude est fusionné avec celui de la sauvegarde. La base de données actuelle est conservée en copie dans le dossier de données. L’application redémarre ensuite.`,
     buttons: ["Annuler", "Restaurer et redémarrer"],
   },
 } as const;

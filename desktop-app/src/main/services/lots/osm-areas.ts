@@ -33,11 +33,13 @@ export interface OsmSurroundings {
   buildings: OsmArea[];
   /** Where a shop is mapped, as a point or by its outline's centre. */
   shops: LonLat[];
+  /** Single parking spaces, or rows of them: the centre and how many. */
+  spaces?: Array<{ at: LonLat; count: number }>;
   /** Shops with an opening date, as it is written on the map. */
   openings?: Array<{ osm: string; date: string }>;
   /**
    * "tiles": read from the vector tiles, without the type of a car park,
-   * opening dates and object ids. Absent: the full data.
+   * parking spaces, opening dates and object ids. Absent: the full data.
    */
   detail?: "tiles";
   /** Day OpenStreetMap was asked. */
@@ -72,6 +74,8 @@ export interface OverpassElement {
   /** A node's place. */
   lat?: number;
   lon?: number;
+  /** The place of a way or relation asked for without its shape. */
+  center?: GeometryPoint;
   geometry?: GeometryPoint[];
   members?: Array<{
     type: string;
@@ -92,6 +96,9 @@ export function surroundingsQuery(lat: number, lon: number): string {
     `  nwr${at}["shop"];`,
     ");",
     "out tags geom;",
+    // Without shapes: a large lot has a thousand of them.
+    `nwr${at}["amenity"="parking_space"];`,
+    "out tags center;",
   ].join("\n");
 }
 
@@ -166,6 +173,13 @@ function geometryOf(element: OverpassElement): BoundaryGeometry | null {
     : { type: "MultiPolygon", coordinates: parts };
 }
 
+/** A tag that is a plain number above 0; "yes" or "~50" is none. */
+export function spacesTag(tags: OsmTags): number | null {
+  return /^[1-9]\d{0,4}$/.test(tags.capacity ?? "")
+    ? Number(tags.capacity)
+    : null;
+}
+
 /** Sorts an Overpass answer into parking areas and buildings. */
 export function parseSurroundings(
   elements: readonly OverpassElement[],
@@ -179,6 +193,15 @@ export function parseSurroundings(
   };
   for (const element of elements) {
     const tags = element.tags ?? {};
+    if (tags.amenity === "parking_space") {
+      const { lat, lon } = element.center ?? element;
+      if (lat != null && lon != null)
+        (out.spaces ??= []).push({
+          at: [lon, lat],
+          count: spacesTag(tags) ?? 1,
+        });
+      continue;
+    }
     // "vacant" is a shop unit without a shop.
     const isShop = Boolean(tags.shop) && !["no", "vacant"].includes(tags.shop);
     const date = isShop && openingTag(tags);
@@ -276,11 +299,19 @@ function lookUp(key: string, lat: number, lon: number): Lookup {
 }
 
 const keyOf = (lat: number, lon: number): string =>
-  `osm-areas:v2:${lat.toFixed(5)},${lon.toFixed(5)}`;
+  `osm-areas:v3:${lat.toFixed(5)},${lon.toFixed(5)}`;
+
+/** The answer kept for a point; null: a server would have to be asked. */
+export function keptSurroundings(
+  lat: number,
+  lon: number,
+): OsmSurroundings | null {
+  return cacheGet<OsmSurroundings>(keyOf(lat, lon)) ?? null;
+}
 
 /** Whether the answer for a point is kept, so that no server is asked. */
 export function surroundingsKept(lat: number, lon: number): boolean {
-  return cacheGet<OsmSurroundings>(keyOf(lat, lon)) != null;
+  return keptSurroundings(lat, lon) != null;
 }
 
 /**

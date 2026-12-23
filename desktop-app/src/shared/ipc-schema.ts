@@ -66,6 +66,11 @@ import {
   JobStartSchema,
   LanguageSchema,
   LlmProviderSchema,
+  OUTCOME_FILE_MAX_CHARS,
+  OutcomeLinksRequestSchema,
+  OutcomeLinksSchema,
+  OutcomePreviewSchema,
+  OutcomeSeriesInfoSchema,
   PRICE_FILE_MAX_CHARS,
   PriceColumnsSchema,
   PricePreviewSchema,
@@ -266,6 +271,18 @@ export const ipcRequest = {
   "prices:deleteKey": z.void(),
   "prices:testKey": z.void(),
 
+  "outcomes:status": z.void(),
+  "outcomes:preview": z.object({
+    content: z.string().max(OUTCOME_FILE_MAX_CHARS),
+  }),
+  "outcomes:import": z.object({
+    content: z.string().max(OUTCOME_FILE_MAX_CHARS),
+    fileName: z.string().max(300),
+  }),
+  /** Null: of every chain. */
+  "outcomes:remove": z.object({ ticker: TickerSchema.nullable() }),
+  "outcomes:links": OutcomeLinksRequestSchema,
+
   // --- What leaves the app ---
   "export:table": ExportTableRequestSchema,
   "view:capture": CaptureRequestSchema,
@@ -402,6 +419,11 @@ export const ipcResponse = {
   "prices:setKey": z.void(),
   "prices:deleteKey": z.void(),
   "prices:testKey": PriceKeyTestSchema,
+  "outcomes:status": z.array(OutcomeSeriesInfoSchema).max(10_000),
+  "outcomes:preview": OutcomePreviewSchema,
+  "outcomes:import": z.array(OutcomeSeriesInfoSchema).max(10_000),
+  "outcomes:remove": z.void(),
+  "outcomes:links": OutcomeLinksSchema.nullable(),
 
   "export:table": ExportTableResultSchema,
   /** `path` is null for the clipboard; `ok` is false when cancelled. */

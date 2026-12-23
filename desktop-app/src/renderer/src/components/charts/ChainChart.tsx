@@ -1,11 +1,17 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { ChainQuarter, PriceLine, ReturnWindow } from "@shared/types";
+import type {
+  ChainQuarter,
+  FillBasis,
+  PriceLine,
+  ReturnWindow,
+} from "@shared/types";
 import { percent, signed, signedPercent } from "@renderer/lib/format";
 import {
   dayMs,
   lineRuns,
   quarterPoints,
+  shownMetric,
   type FillMetric,
 } from "@renderer/lib/analysisView";
 import {
@@ -49,6 +55,7 @@ export function ChainChart({
   quarters,
   prices,
   metric,
+  measure,
   window: returnWindow,
   showThin,
   years,
@@ -58,6 +65,8 @@ export function ChainChart({
   quarters: readonly ChainQuarter[];
   prices: PriceLine | null;
   metric: FillMetric;
+  /** The measure of fill the quarters were computed in. */
+  measure: FillBasis;
   window: ReturnWindow;
   showThin: boolean;
   /** Only the last years; null: everything. */
@@ -69,6 +78,7 @@ export function ChainChart({
   const { t } = useTranslation();
   const [ref, width] = useWidth<HTMLDivElement>();
   const right = width - RIGHT;
+  const shown = shownMetric(metric, measure);
 
   const view = useMemo(() => {
     const all = quarterPoints(quarters, metric, showThin);
@@ -90,10 +100,10 @@ export function ChainChart({
     return {
       points,
       x,
-      fill: niceAxis(reach, { zero: metric === "change", count: 4 }),
+      fill: niceAxis(reach, { zero: shown !== "level", count: 4 }),
       layout: panelLayout(reach.length > 0, hasPrices(prices)),
     };
-  }, [quarters, prices, metric, showThin, years, right]);
+  }, [quarters, prices, metric, shown, showThin, years, right]);
 
   const { points, x, layout } = view;
   const upper = layout.fill;
@@ -112,6 +122,7 @@ export function ChainChart({
           returnWindow,
           metric,
           showThin,
+          measure,
         ),
         ...confirmedInQuarter(points[index].quarter, moves).map(
           (move) => `${t("jumps.byYou")}: ${moveText(move)}`,
@@ -122,9 +133,9 @@ export function ChainChart({
   const active = cursor.active == null ? null : points[cursor.active];
   const leftOut = active && leftOutText(t, active.quarter, "chain");
   const fillTick = (value: number): string =>
-    metric === "change"
-      ? signed(value, view.fill.digits)
-      : percent(value, view.fill.digits);
+    shown === "level"
+      ? percent(value, view.fill.digits)
+      : signed(value, view.fill.digits);
 
   return (
     <div ref={ref} className="relative">
@@ -191,7 +202,7 @@ export function ChainChart({
                 y={upper.top - 9}
                 className="fill-foreground font-medium"
               >
-                {t(`chain.panel.${metric}`)}
+                {t(`chain.panel.${shown}`)}
               </text>
               {view.fill.ticks.map((tick) => (
                 <YTick
@@ -200,7 +211,7 @@ export function ChainChart({
                   left={LEFT}
                   right={right}
                   label={fillTick(tick)}
-                  strong={metric === "change" && tick === 0}
+                  strong={shown !== "level" && tick === 0}
                 />
               ))}
               {lineRuns(points).map((run) => (
@@ -279,8 +290,8 @@ export function ChainChart({
           title={quarterLabel(t, active.quarter)}
           rows={[
             {
-              label: t(`analysis.metric.${metric}`),
-              value: measureText(t, active.quarter[metric], metric, showThin),
+              label: t(`analysis.metric.${shown}`),
+              value: measureText(t, active.quarter[metric], shown, showThin),
             },
             {
               label: t(

@@ -71,7 +71,7 @@ Relevant security properties already in place:
   files); requests that carry a key never follow one
 - Images: the window's CSP allows `img-src https:` (for a user's own tile
   server), but the main process lets window requests through only to the
-  basemap and Wayback hosts and the configured tile server
+  basemap, Wayback and NAIP hosts and the configured tile servers
   (`src/shared/renderer-image-hosts.ts`)
 - Imported spreadsheets are read in a separate `utilityProcess` with a
   memory cap and a timeout

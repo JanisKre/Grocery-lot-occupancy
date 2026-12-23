@@ -15,7 +15,7 @@ import { useWatchlistStore } from "@renderer/store/watchlistStore";
 /** What a card shows, for the lines the main process prints below it. */
 export type PictureSubject = Pick<
   CaptureRequest,
-  "ticker" | "storeId" | "window" | "knowledge"
+  "ticker" | "storeId" | "window" | "knowledge" | "measure"
 >;
 
 /**

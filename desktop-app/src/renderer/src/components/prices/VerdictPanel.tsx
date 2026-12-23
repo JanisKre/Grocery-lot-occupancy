@@ -82,6 +82,49 @@ export function Statistics({
   );
 }
 
+/** How strong a link these quarters could show at all, and what it takes. */
+export function Reach({
+  estimate,
+  scope,
+}: Readonly<{
+  estimate: Estimate;
+  scope: "chain" | "pooled";
+}>): React.JSX.Element | null {
+  const { t } = useTranslation();
+  const { power, n } = estimate;
+  if (!power) return null;
+  return (
+    <section className="space-y-1" data-testid="reach">
+      <h3 className="flex items-center gap-1 text-sm font-semibold">
+        {t("reach.title")}
+        <InfoButton label={t("reach.title")}>
+          <p>{t("reach.info")}</p>
+        </InfoButton>
+      </h3>
+      <p className="text-sm">
+        {[
+          power.detectable != null &&
+            t("reach.detectable", {
+              count: n,
+              formatted: num(n),
+              r: num(power.detectable, 2),
+            }),
+          t("reach.needed", {
+            list: power.needed
+              .map((step) =>
+                t("reach.neededFor", { n: num(step.n), r: num(step.r, 1) }),
+              )
+              .join(", "),
+          }),
+          scope === "pooled" && t("reach.pooled"),
+        ]
+          .filter(Boolean)
+          .join(" ")}
+      </p>
+    </section>
+  );
+}
+
 /**
  * The answer: in a few words, then in one sentence. The verdict comes from
  * the main process and depends on the interval and the minimum numbers

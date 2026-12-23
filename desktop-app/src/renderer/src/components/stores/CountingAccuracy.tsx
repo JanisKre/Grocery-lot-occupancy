@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   validationBy,
+  validationCsv,
   validationStats,
   VALIDATION_MAX_BIAS,
   VALIDATION_MIN_STORES,
@@ -12,6 +13,7 @@ import {
 import { SOURCE_CLASSES } from "@shared/image-series";
 import { Disclosure } from "@renderer/components/common/Disclosure";
 import { Badge } from "@renderer/components/ui/badge";
+import { Button } from "@renderer/components/ui/button";
 import {
   Table,
   TableBody,
@@ -21,7 +23,9 @@ import {
   TableRow,
 } from "@renderer/components/ui/table";
 import { num, percent, signedPercent } from "@renderer/lib/format";
+import { notify } from "@renderer/lib/notify";
 import { useQuery } from "@renderer/lib/useQuery";
+import { useWatchlistStore } from "@renderer/store/watchlistStore";
 
 /**
  * How the detector's counts compare with the user's own, per kind of
@@ -52,6 +56,16 @@ export function CountingAccuracy({
       ...(all ? ([[t("accuracy.all"), all]] as const) : []),
     ].map(([label, stats]) => [label, stats]);
   }, [data, t]);
+
+  /** The table training/us_report.py reads. */
+  const copy = (): void => {
+    const stores = useWatchlistStore.getState().active?.stores ?? [];
+    const csv = validationCsv(
+      data ?? [],
+      new Map(stores.map((s) => [s.id, s])),
+    );
+    void notify.copy(csv, t("accuracy.copied"));
+  };
 
   return (
     <Disclosure
@@ -118,6 +132,11 @@ export function CountingAccuracy({
             ))}
           </TableBody>
         </Table>
+      )}
+      {rows.length > 0 && (
+        <Button variant="outline" size="sm" onClick={copy}>
+          {t("accuracy.copy")}
+        </Button>
       )}
     </Disclosure>
   );

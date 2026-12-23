@@ -1,5 +1,7 @@
 import { analyse, type AnalysisInput } from "@shared/analysis/assemble";
 import { buildExample } from "@shared/analysis/example";
+import { exampleOutcomes } from "@shared/analysis/outcome-example";
+import { outcomeLinks } from "@shared/analysis/outcome-links";
 import { storeOccupancy } from "@shared/analysis/occupancy";
 import {
   HELD_OUT_FROM,
@@ -64,6 +66,29 @@ export function analysisApi(input: AnalysisInput): Partial<Window["api"]> {
           input.scenes.get(store.id) ?? [],
           input.instrument,
         ),
+      ),
+    outcomeStatus: async () => [],
+    outcomeLinks: async ({ ticker, ...query }) =>
+      outcomeLinks(
+        {
+          synthetic: input.synthetic,
+          quarters: run({ ...query, window: "announcement" }).overview()
+            .quarters,
+          outcomes: exampleOutcomes(
+            run({
+              watchlistId: query.watchlistId,
+              window: "announcement",
+              knowledge: "hindsight",
+              includeHeldOut: false,
+            }).overview().quarters,
+            input.now,
+          ),
+          opened,
+          includeHeldOut: query.includeHeldOut,
+          marketAdjusted: input.market != null,
+          measure: query.measure ?? "fill",
+        },
+        ticker,
       ),
     studyStatus: async () => status(),
     openHeldOut: async (tickers: string[]) => {

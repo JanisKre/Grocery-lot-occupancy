@@ -2,8 +2,15 @@ import { Fragment, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { capturePrecision } from "@shared/image-series";
-import type { ChainQuarter, QuarterStore, ReturnWindow } from "@shared/types";
+import type {
+  ChainQuarter,
+  FillBasis,
+  QuarterAnalysis,
+  QuarterStore,
+  ReturnWindow,
+} from "@shared/types";
 import { Watermark } from "@renderer/components/charts/ChartFrame";
+import { InfoButton } from "@renderer/components/common/InfoButton";
 import { ProvenanceStrip } from "@renderer/components/common/ProvenanceStrip";
 import {
   Alert,
@@ -38,6 +45,7 @@ import {
   imageLabel,
   leftOutText,
   measureCount,
+  measureSentence,
   measureText,
   moveSentence,
   reportText,
@@ -50,6 +58,7 @@ import {
   type ConfirmedMove,
   type QuarterPrices,
 } from "@renderer/lib/priceJumps";
+import { shownMetric } from "@renderer/lib/analysisView";
 import { addDays } from "@shared/analysis/dates";
 import {
   captureDate,
@@ -101,14 +110,17 @@ function Basis({
 /** The quarter in sentences: the lots, the share, and the market. */
 function InWords({
   quarter,
+  measure,
   window,
 }: Readonly<{
   quarter: ChainQuarter;
+  measure: FillBasis;
   window: ReturnWindow;
 }>): React.JSX.Element | null {
   const { t } = useTranslation();
   const sentences = [
     quarter.change.value != null && fillSentence(t, quarter),
+    measureSentence(t, measure),
     quarter.return.value != null && moveSentence(t, quarter.return, window),
     window !== "quarter" &&
       quarter.quarterReturn.value != null &&
@@ -116,6 +128,42 @@ function InWords({
   ].filter(Boolean);
   return sentences.length === 0 ? null : (
     <p className="text-sm">{sentences.join(" ")}</p>
+  );
+}
+
+/** How sure the change is: other stores drawn, other weights. */
+function Sureness({
+  data: { interval, weights, regions },
+}: Readonly<{ data: QuarterAnalysis }>): React.JSX.Element | null {
+  const { t } = useTranslation();
+  if (!interval && weights.equal == null) return null;
+  const placed = regions.some((r) => r.region !== "unknown");
+  const lines = [
+    interval &&
+      t("quarter.interval", {
+        low: points(interval.low),
+        high: points(interval.high),
+      }),
+    weights.equal != null &&
+      t(
+        weights.region != null
+          ? "quarter.weights"
+          : placed
+            ? "quarter.weightsNoRegion"
+            : "quarter.weightsEqual",
+        { equal: points(weights.equal), region: points(weights.region) },
+      ),
+  ].filter(Boolean);
+  return (
+    <div className="flex items-start gap-1 text-sm" data-testid="sureness">
+      <p>{lines.join(" ")}</p>
+      {interval && (
+        <InfoButton label={t("quarter.surenessTitle")}>
+          <p>{t("quarter.intervalInfo", { draws: num(interval.draws) })}</p>
+          <p>{t("quarter.weightsInfo")}</p>
+        </InfoButton>
+      )}
+    </div>
   );
 }
 
@@ -254,11 +302,16 @@ export function QuarterDialog({
   const touch = useWatchlistStore((s) => s.touch);
   const { set, openStore } = useViewStore();
   const settings = useAnalysisSettings();
-  const { window: returnWindow, knowledge, includeHeldOut } = settings;
+  const {
+    window: returnWindow,
+    knowledge,
+    includeHeldOut,
+    measure: asked,
+  } = settings;
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [shown, setShown] = useState(PAGE);
   const { data, error } = useQuery(
-    `${watchlist?.id} ${revision} ${ticker} ${periodEnd} ${returnWindow} ${knowledge} ${includeHeldOut}`,
+    `${watchlist?.id} ${revision} ${ticker} ${periodEnd} ${returnWindow} ${knowledge} ${includeHeldOut} ${asked}`,
     () =>
       window.api.analysisQuarter({
         watchlistId: watchlist!.id,
@@ -268,6 +321,8 @@ export function QuarterDialog({
       }),
   );
   const quarter = data?.quarter;
+  const measure = data?.provenance.measure ?? "fill";
+  const level = shownMetric("level", measure);
   const { data: stored } = useQuery(
     watchlist?.synthetic ? null : `prices ${revision}`,
     () => window.api.priceStatus(),
@@ -321,13 +376,17 @@ export function QuarterDialog({
         {data && quarter && (
           <div className="relative -mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto px-1">
             <Basis quarter={quarter} window={returnWindow} />
-            <InWords quarter={quarter} window={returnWindow} />
+            <InWords
+              quarter={quarter}
+              measure={measure}
+              window={returnWindow}
+            />
             <ConfirmedMoves moves={confirmedInQuarter(quarter, prices)} />
             <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm md:grid-cols-5">
               {[
                 [
-                  t("analysis.metric.level"),
-                  measureText(t, quarter.level, "level", true),
+                  t(`analysis.metric.${level}`),
+                  measureText(t, quarter.level, level, true),
                   measureCount(t, quarter.level, "stores"),
                 ],
                 [
@@ -382,6 +441,7 @@ export function QuarterDialog({
                 </div>
               ))}
             </dl>
+            <Sureness data={data} />
             {quarter.announcementChoices.length > 1 && (
               <ReportChoice quarter={quarter} onPicked={touch} />
             )}
@@ -394,7 +454,7 @@ export function QuarterDialog({
                       {t("store.capacity")}
                     </TableHead>
                     <TableHead className="text-right">
-                      {t("analysis.metric.level")}
+                      {t(`analysis.metric.${level}`)}
                     </TableHead>
                     <TableHead className="text-right">
                       {t("analysis.metric.change")}
@@ -423,7 +483,9 @@ export function QuarterDialog({
                             {num(store.capacity)}
                           </TableCell>
                           <TableCell className="text-right">
-                            {percent(store.fill, 1)}
+                            {level === "against"
+                              ? points(store.fill)
+                              : percent(store.fill, 1)}
                           </TableCell>
                           <TableCell className="text-right">
                             {points(store.change)}
@@ -476,6 +538,11 @@ export function QuarterDialog({
               >
                 {t("common.showMore", { count: stores.length - shown })}
               </Button>
+            )}
+            {measure !== "fill" && (
+              <p className="text-xs text-muted-foreground">
+                {t("measure.imagesCounted")}
+              </p>
             )}
             <ProvenanceStrip provenance={data.provenance} />
           </div>

@@ -1,3 +1,4 @@
+import { NAIP_HOST } from "./imagery-naip";
 import { WAYBACK_HOST } from "./imagery-wayback";
 import { isUsableTileTemplate } from "./tile-template";
 
@@ -7,7 +8,8 @@ import { isUsableTileTemplate } from "./tile-template";
  * own tile server; on its own that would let injected markup send data
  * anywhere as an image URL. The main process therefore lets a window
  * request through only to these hosts (`session.webRequest` in index.ts):
- * the basemaps, the Esri Wayback archive and the user's own tile template.
+ * the basemaps, the Esri Wayback archive, NAIP and the user's own tile
+ * templates.
  */
 
 /** Basemap tile servers (renderer `components/map/baseLayers.ts`), matched exactly. */
@@ -15,6 +17,7 @@ export const BASEMAP_IMAGE_HOSTS = [
   "server.arcgisonline.com",
   "services.arcgisonline.com",
   WAYBACK_HOST,
+  NAIP_HOST,
 ] as const;
 
 /** Tile servers with `{s}` subdomains (a., b., c.), matched by suffix. */
@@ -39,6 +42,20 @@ export function customTemplateHost(template: unknown): string | null {
   // Placeholders sit in path and query only (validateTileTemplate).
   const authority = /^https:\/\/([^/?#]+)/i.exec(template)?.[1];
   return authority ? hostOf(`https://${authority}/`) : null;
+}
+
+/** The hosts of the user's own tile source and own dated images. */
+export function ownImageHosts(settings: {
+  customTileUrl?: string;
+  datedImagery?: ReadonlyArray<{ url: string }>;
+}): string[] {
+  const templates = [
+    settings.customTileUrl,
+    ...(settings.datedImagery ?? []).map((entry) => entry.url),
+  ];
+  return [
+    ...new Set(templates.flatMap((url) => customTemplateHost(url) ?? [])),
+  ];
 }
 
 /**

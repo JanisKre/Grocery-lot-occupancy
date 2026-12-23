@@ -1,4 +1,7 @@
-import type { ImageryCandidate } from "@shared/imagery-sources";
+import {
+  fillTileTemplate,
+  type ImageryCandidate,
+} from "@shared/imagery-sources";
 import { imageLayer } from "@renderer/components/map/baseLayers";
 import { useSettingsStore } from "@renderer/store/settingsStore";
 
@@ -20,8 +23,9 @@ export function ImageThumb({
   lon: number;
 }>): React.JSX.Element | null {
   const settings = useSettingsStore((s) => s.settings);
-  // An own tile source may want other placeholders than these three.
-  const layer = image.kind === "custom" ? null : imageLayer(image, settings);
+  // The undated own source is no image of a series.
+  const layer =
+    image.kind === "custom" && !image.own ? null : imageLayer(image, settings);
   if (!layer) return null;
   const z = Math.min(ZOOM, layer.maxNativeZoom);
   const world = TILE * 2 ** z;
@@ -39,10 +43,7 @@ export function ImageThumb({
       {tiles.map(([x, y]) => (
         <img
           key={`${x} ${y}`}
-          src={layer.url
-            .replace("{z}", String(z))
-            .replace("{x}", String(x))
-            .replace("{y}", String(y))}
+          src={fillTileTemplate(layer.url, z, x, y)}
           alt=""
           loading="lazy"
           draggable={false}

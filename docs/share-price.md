@@ -6,7 +6,7 @@ The app describes; the tests of the study are in `research/` and follow
 [research/SPECIFICATION.md](../research/SPECIFICATION.md).
 
 Code: `desktop-app/src/shared/analysis/`. The aggregation is the same as in
-`research/measurement/fill.py`; one reference case is tested in both.
+`research/measurement/fill.py`; two reference cases are tested in both.
 
 ## From images to a change in fill
 
@@ -46,8 +46,49 @@ Michaels and Petco; Thanksgiving for Walmart since 2020; Costco's other
 holidays. Nothing is assumed for the rest. Beyond Walmart, Kroger and Costco
 the source is a press list for 2025, taken to hold for earlier years.
 
-The change is not adjusted for weekday or holiday weeks yet, and the hour of
-an image is not known.
+The hour of an image is not known.
+
+### Three measures of fill
+
+`AnalysisQuery.measure` says what an image's fill is before step 4. The answer
+carries it (`Estimate.measure`, `Provenance.measure`).
+
+| Measure | What it is |
+| --- | --- |
+| `fill` (default) | as counted, not adjusted for weekday or holiday |
+| `day-adjusted` | less the usual effect of the weekday at the chain, of a holiday window and of the kind of image (`day-effects.ts`) |
+| `scene-adjusted` | less the mean fill of other chains' stores within 15 km in the same image (`scene-peers.ts`); a level is then a difference and may be negative |
+
+**Day-adjusted.** Least squares of fill on weekday × chain, holiday window,
+aerial or satellite, and store, over every usable image of the watchlist; what
+is left plus the store's own level is the adjusted fill. The holiday windows
+are fixed: Thursday before to Monday after Easter; the Friday before to
+Memorial Day and to Labor Day; 2 to 5 July; Saturday to Wednesday before
+Thanksgiving; Thanksgiving to Sunday; 18 to 24 December; Christmas Day;
+26 December to 1 January. An effect counts as known from 10 stores that have
+an image inside and one outside of the weekday (or window), taken on 5
+different days: one satellite pass covers many stores, and without the second
+rule a "Tuesday" would be that one day. An image without a known effect is
+left out (`day-effect-unknown`), never used unadjusted. So with few images
+this measure has no value at all. The effects depend on which stores are in the
+watchlist, and they come from all images, also in the view "known before the
+report"; the limitation `day-effects-in-hindsight` says so.
+
+**Scene-adjusted.** Weather, season, hour and image quality are the same for
+both stores. An image without another chain of the watchlist nearby is left
+out (`no-scene-peer`), so the watchlist needs several chains in the same
+places. An image is known before a report only if its neighbours' images are.
+
+### What a change rests on
+
+- **Interval.** In a quarter's details, 95 % by bootstrap: its stores are
+  drawn again 1,999 times with a fixed seed. Stores in one image share its
+  day, which this does not know; the true uncertainty can be larger.
+- **Other weights.** Every store the same, and census regions weighted by
+  their number of stores. The latter is missing if a region with stores has
+  fewer than 5 pairs. Sales areas are not in the data.
+- **Regions.** Stores with a pair against all stores of the chain *in the
+  watchlist*, by census region. Stores without a state count as unknown.
 
 ## Returns
 
@@ -94,6 +135,31 @@ nothing. An image without a publication date never counts as known.
   zero, "No clear link" if not, "No verdict yet" with the reason below the
   minimum. In the hindsight view it says for how many of the quarters the
   figures were known before the report.
+
+Every estimate says what its number of quarters can show at all
+(`Estimate.power`): the smallest r found four times in five, and the quarters
+needed for r = 0.1, 0.3 and 0.5 (783, 85 and 30). With the minimum of 12
+quarters only r above 0.73 is. It assumes independent quarters and is
+therefore too kind to the estimate over all chains.
+
+### Checks beside the estimate
+
+`robustness`, for one chain and for all. They start from the quarters of the
+estimate itself; nothing of the held-out period enters, opened or not.
+
+- **Fill of a later quarter** against this quarter's return: the next quarter,
+  and two years later. Fill that lies in the future should show nothing. The
+  next quarter may show part of a real link, because fill moves slowly; it
+  should be weaker than the estimate, not nothing. One
+  year later is not used: that change contains this quarter's fill with the
+  opposite sign.
+- **Another chain** of the same segment and calendar quarter in the chain's
+  place, drawn 999 times with a fixed seed: the range that holds 95 % of the
+  draws, next to the estimate's own r over the same quarters. An r inside the
+  range is no more than another chain's fill gives.
+- **Closing days.** Images taken while the chain was known to be closed: their
+  median fill should be near zero, and stands beside the same stores' open
+  days. From 10 images on.
 
 Not shown on purpose: p-values, fitted lines, a search for the best lag, a
 correlation of price and fill levels, chains ranked by r, buy or sell

@@ -1,0 +1,756 @@
+{
+ "passes_per_side": 7,
+ "closed_to_open_db": 1.3264773373633918,
+ "same_day_share_of_index": 0.016747889791368053,
+ "note": "percent = share of the closed-to-open difference; response taken as linear in dB, which is not verified",
+ "lot_minus_roof": {
+  "any-year": {
+   "comparisons": 126,
+   "stores": 52,
+   "seasons_and_years": 26,
+   "components_db2": {
+    "pass": 2.1386313371076553,
+    "store": 2.9217449239352233,
+    "date": 0.23387081751470223,
+    "common": 0.0,
+    "raw_common": -0.13384326437461969,
+    "same_day_share": 0.2778805998481396
+   },
+   "common_95_db2": [
+    -0.41159544127583075,
+    0.17148818107719882
+   ],
+   "index": [
+    {
+     "stores": 100,
+     "best_case": {
+      "se_db": 0.26778864192891744,
+      "se_percent": 20.187954545924974,
+      "detectable_percent": 56.558270636545224,
+      "reliability": {
+       "traffic_sd_2": 0.009719270799477065,
+       "traffic_sd_4": 0.03777562850862106
+      }
+     },
+     "worst_case": {
+      "se_db": 0.6439620477175123,
+      "se_percent": 48.54678097987718,
+      "detectable_percent": 136.0079333915092,
+      "reliability": {
+       "traffic_sd_2": 0.0016943481189418946,
+       "traffic_sd_4": 0.006743116913393537
+      }
+     }
+    },
+    {
+     "stores": 200,
+     "best_case": {
+      "se_db": 0.19942973963333643,
+      "se_percent": 15.034538021564567,
+      "detectable_percent": 42.12053620314497,
+      "reliability": {
+       "traffic_sd_2": 0.017388481855358073,
+       "traffic_sd_4": 0.06610550433350496
+      }
+     },
+     "worst_case": {
+      "se_db": 0.6186667788111934,
+      "se_percent": 46.63983027715369,
+      "detectable_percent": 130.66544890701962,
+      "reliability": {
+       "traffic_sd_2": 0.0018354738437263392,
+       "traffic_sd_4": 0.007301689196300869
+      }
+     }
+    },
+    {
+     "stores": 400,
+     "best_case": {
+      "se_db": 0.15428205729203756,
+      "se_percent": 11.630960661469002,
+      "detectable_percent": 32.58512492476164,
+      "reliability": {
+       "traffic_sd_2": 0.02871928243080674,
+       "traffic_sd_4": 0.10576467316384378
+      }
+     },
+     "worst_case": {
+      "se_db": 0.6056230802707747,
+      "se_percent": 45.65649658776362,
+      "detectable_percent": 127.91055599282976,
+      "reliability": {
+       "traffic_sd_2": 0.0019152357997713097,
+       "traffic_sd_4": 0.007617177128098439
+      }
+     }
+    },
+    {
+     "stores": 600,
+     "best_case": {
+      "se_db": 0.135940663230732,
+      "se_percent": 10.248246193254843,
+      "detectable_percent": 28.71133281132987,
+      "reliability": {
+       "traffic_sd_2": 0.036688311228979545,
+       "traffic_sd_4": 0.13220239687105154
+      }
+     },
+     "worst_case": {
+      "se_db": 0.6012122970083105,
+      "se_percent": 45.32397803367875,
+      "detectable_percent": 126.97897699948389,
+      "reliability": {
+       "traffic_sd_2": 0.001943386257997416,
+       "traffic_sd_4": 0.00772848672728689
+      }
+     }
+    },
+    {
+     "stores": 1000,
+     "best_case": {
+      "se_db": 0.11925348000578216,
+      "se_percent": 8.990238781072547,
+      "detectable_percent": 25.186918115471133,
+      "reliability": {
+       "traffic_sd_2": 0.04715624648129023,
+       "traffic_sd_4": 0.16524761424220863
+      }
+     },
+     "worst_case": {
+      "se_db": 0.5976602334503168,
+      "se_percent": 45.05619633413958,
+      "detectable_percent": 126.22876380678044,
+      "reliability": {
+       "traffic_sd_2": 0.0019665095284959206,
+       "traffic_sd_4": 0.007819904364648656
+      }
+     }
+    }
+   ]
+  },
+  "year-apart": {
+   "comparisons": 66,
+   "stores": 30,
+   "seasons_and_years": 11,
+   "components_db2": {
+    "pass": 1.7280008736136223,
+    "store": 0.21747654199657207,
+    "date": 0.7225899121200495,
+    "common": 0.0,
+    "raw_common": -0.1984169399046952,
+    "same_day_share": 0.28315752461322075
+   },
+   "common_95_db2": [
+    -0.4425608779291571,
+    0.025081946569453173
+   ],
+   "index": [
+    {
+     "stores": 100,
+     "best_case": {
+      "se_db": 0.17727336520791206,
+      "se_percent": 13.364221175483797,
+      "detectable_percent": 37.441001581917774,
+      "reliability": {
+       "traffic_sd_2": 0.02190551620855565,
+       "traffic_sd_4": 0.0822189211073233
+      }
+     },
+     "worst_case": {
+      "se_db": 0.2856391764990302,
+      "se_percent": 21.53366427403792,
+      "detectable_percent": 60.328390825180534,
+      "reliability": {
+       "traffic_sd_2": 0.008552514738836609,
+       "traffic_sd_4": 0.03335427029055705
+      }
+     }
+    },
+    {
+     "stores": 200,
+     "best_case": {
+      "se_db": 0.16677763404788365,
+      "se_percent": 12.572972741425321,
+      "detectable_percent": 35.22425183778606,
+      "reliability": {
+       "traffic_sd_2": 0.024679225053962806,
+       "traffic_sd_4": 0.09191195290330179
+      }
+     },
+     "worst_case": {
+      "se_db": 0.27924661565991477,
+      "se_percent": 21.05174417943444,
+      "detectable_percent": 58.97825071694084,
+      "reliability": {
+       "traffic_sd_2": 0.00894502522351227,
+       "traffic_sd_4": 0.03484503182819715
+      }
+     }
+    },
+    {
+     "stores": 400,
+     "best_case": {
+      "se_db": 0.16127382249406075,
+      "se_percent": 12.15805336068696,
+      "detectable_percent": 34.06181992450018,
+      "reliability": {
+       "traffic_sd_2": 0.02634729155713919,
+       "traffic_sd_4": 0.09766920886239856
+      }
+     },
+     "worst_case": {
+      "se_db": 0.2759948169092169,
+      "se_percent": 20.806598736002936,
+      "detectable_percent": 58.29145491980479,
+      "reliability": {
+       "traffic_sd_2": 0.009155108227001331,
+       "traffic_sd_4": 0.03564152680225469
+      }
+     }
+    },
+    {
+     "stores": 600,
+     "best_case": {
+      "se_db": 0.15939699293354884,
+      "se_percent": 12.016563603746036,
+      "detectable_percent": 33.665424343800844,
+      "reliability": {
+       "traffic_sd_2": 0.026954577340639076,
+       "traffic_sd_4": 0.09975199108667107
+      }
+     },
+     "worst_case": {
+      "se_db": 0.2749023362853873,
+      "se_percent": 20.724239196713626,
+      "detectable_percent": 58.06071766992495,
+      "reliability": {
+       "traffic_sd_2": 0.009227346092290069,
+       "traffic_sd_4": 0.03591517900910946
+      }
+     }
+    },
+    {
+     "stores": 1000,
+     "best_case": {
+      "se_db": 0.157879465997917,
+      "se_percent": 11.902160824830249,
+      "detectable_percent": 33.34491523443206,
+      "reliability": {
+       "traffic_sd_2": 0.027460941011195856,
+       "traffic_sd_4": 0.10148328457109564
+      }
+     },
+     "worst_case": {
+      "se_db": 0.2740252158519244,
+      "se_percent": 20.658115154579118,
+      "detectable_percent": 57.87546554534154,
+      "reliability": {
+       "traffic_sd_2": 0.009285962382389351,
+       "traffic_sd_4": 0.03613714502172144
+      }
+     }
+    }
+   ]
+  }
+ },
+ "lot": {
+  "any-year": {
+   "comparisons": 126,
+   "stores": 52,
+   "seasons_and_years": 26,
+   "components_db2": {
+    "pass": 0.7600776502375622,
+    "store": 1.8691077370078766,
+    "date": 0.1415511159357459,
+    "common": 0.22907897759492324,
+    "raw_common": 0.22907897759492324,
+    "same_day_share": 0.2778805998481396
+   },
+   "common_95_db2": [
+    -0.11307579167472002,
+    1.142450438269513
+   ],
+   "index": [
+    {
+     "stores": 100,
+     "best_case": {
+      "se_db": 0.20950116560216403,
+      "se_percent": 15.793799087331914,
+      "detectable_percent": 44.247670616082786,
+      "reliability": {
+       "traffic_sd_2": 0.015782573608796008,
+       "traffic_sd_4": 0.060276346794713394
+      }
+     },
+     "worst_case": {
+      "se_db": 1.5260378812230355,
+      "se_percent": 115.04439904388457,
+      "detectable_percent": 322.30666269536135,
+      "reliability": {
+       "traffic_sd_2": 0.0003021327455783782,
+       "traffic_sd_4": 0.0012074365639409873
+      }
+     }
+    },
+    {
+     "stores": 200,
+     "best_case": {
+      "se_db": 0.15593604998161817,
+      "se_percent": 11.755651271929654,
+      "detectable_percent": 32.934456268669045,
+      "reliability": {
+       "traffic_sd_2": 0.028130317697128985,
+       "traffic_sd_4": 0.10376448684650103
+      }
+     },
+     "worst_case": {
+      "se_db": 1.519610781819771,
+      "se_percent": 114.55987516833618,
+      "detectable_percent": 320.94922787348315,
+      "reliability": {
+       "traffic_sd_2": 0.0003046930731786085,
+       "traffic_sd_4": 0.0012176592556923302
+      }
+     }
+    },
+    {
+     "stores": 400,
+     "best_case": {
+      "se_db": 0.12053509170142898,
+      "se_percent": 9.086856466090389,
+      "detectable_percent": 25.457600772551842,
+      "reliability": {
+       "traffic_sd_2": 0.04620487031546946,
+       "traffic_sd_4": 0.1623196114691144
+      }
+     },
+     "worst_case": {
+      "se_db": 1.5163870168497546,
+      "se_percent": 114.31684312555554,
+      "detectable_percent": 320.26835294790953,
+      "reliability": {
+       "traffic_sd_2": 0.0003059895787300104,
+       "traffic_sd_4": 0.0012228357898954234
+      }
+     }
+    },
+    {
+     "stores": 600,
+     "best_case": {
+      "se_db": 0.10614264245504389,
+      "se_percent": 8.001843639938935,
+      "detectable_percent": 22.41784511399832,
+      "reliability": {
+       "traffic_sd_2": 0.05879802003082501,
+       "traffic_sd_4": 0.19992627309322852
+      }
+     },
+     "worst_case": {
+      "se_db": 1.5153109044306272,
+      "se_percent": 114.23571754663939,
+      "detectable_percent": 320.04107274290175,
+      "reliability": {
+       "traffic_sd_2": 0.0003064242026349296,
+       "traffic_sd_4": 0.0012245710958748487
+      }
+     }
+    },
+    {
+     "stores": 1000,
+     "best_case": {
+      "se_db": 0.09303925150189676,
+      "se_percent": 7.014009880246332,
+      "detectable_percent": 19.650344870349922,
+      "reliability": {
+       "traffic_sd_2": 0.07519315061954429,
+       "traffic_sd_4": 0.24541256955805293
+      }
+     },
+     "worst_case": {
+      "se_db": 1.5144494639502037,
+      "se_percent": 114.17077557920739,
+      "detectable_percent": 319.85913230107377,
+      "reliability": {
+       "traffic_sd_2": 0.0003067727917319017,
+       "traffic_sd_4": 0.0012259628907519396
+      }
+     }
+    }
+   ]
+  },
+  "year-apart": {
+   "comparisons": 66,
+   "stores": 30,
+   "seasons_and_years": 11,
+   "components_db2": {
+    "pass": 0.8524148523957013,
+    "store": 0.26015763336221026,
+    "date": 0.3803494472489946,
+    "common": 0.0,
+    "raw_common": -0.07888971105977365,
+    "same_day_share": 0.28315752461322075
+   },
+   "common_95_db2": [
+    -0.1558567412825913,
+    0.009746184055399558
+   ],
+   "index": [
+    {
+     "stores": 100,
+     "best_case": {
+      "se_db": 0.1388956882596836,
+      "se_percent": 10.471018565289878,
+      "detectable_percent": 29.335448547237647,
+      "reliability": {
+       "traffic_sd_2": 0.03519818299260858,
+       "traffic_sd_4": 0.12734571828398017
+      }
+     },
+     "worst_case": {
+      "se_db": 0.1969375036094708,
+      "se_percent": 14.84665422184437,
+      "detectable_percent": 41.59416376810586,
+      "reliability": {
+       "traffic_sd_2": 0.01782347387076607,
+       "traffic_sd_4": 0.06767527025006698
+      }
+     }
+    },
+    {
+     "stores": 200,
+     "best_case": {
+      "se_db": 0.12655456030226456,
+      "se_percent": 9.540650016216192,
+      "detectable_percent": 26.728941975681042,
+      "reliability": {
+       "traffic_sd_2": 0.04209462751516029,
+       "traffic_sd_4": 0.14949917393836257
+      }
+     },
+     "worst_case": {
+      "se_db": 0.18843679270274857,
+      "se_percent": 14.205805662484972,
+      "detectable_percent": 39.79877205693296,
+      "reliability": {
+       "traffic_sd_2": 0.01943588183656151,
+       "traffic_sd_4": 0.0734602340596382
+      }
+     }
+    },
+    {
+     "stores": 400,
+     "best_case": {
+      "se_db": 0.11990862767700947,
+      "se_percent": 9.039628819844676,
+      "detectable_percent": 25.325288507244547,
+      "reliability": {
+       "traffic_sd_2": 0.04666633810422712,
+       "traffic_sd_4": 0.16374167878509194
+      }
+     },
+     "worst_case": {
+      "se_db": 0.18403925424262835,
+      "se_percent": 13.874285602831247,
+      "detectable_percent": 38.869990430607984,
+      "reliability": {
+       "traffic_sd_2": 0.020356669098620283,
+       "traffic_sd_4": 0.07674015459356653
+      }
+     }
+    },
+    {
+     "stores": 600,
+     "best_case": {
+      "se_db": 0.11760989078621349,
+      "se_percent": 8.866332463695455,
+      "detectable_percent": 24.839784035302234,
+      "reliability": {
+       "traffic_sd_2": 0.04841920298729296,
+       "traffic_sd_4": 0.16911200627143666
+      }
+     },
+     "worst_case": {
+      "se_db": 0.1825498685881318,
+      "se_percent": 13.76200432877217,
+      "detectable_percent": 38.55542489742318,
+      "reliability": {
+       "traffic_sd_2": 0.020683297218303587,
+       "traffic_sd_4": 0.07789953139046751
+      }
+     }
+    },
+    {
+     "stores": 1000,
+     "best_case": {
+      "se_db": 0.11573803327443478,
+      "se_percent": 8.72521753778957,
+      "detectable_percent": 24.444438575608196,
+      "reliability": {
+       "traffic_sd_2": 0.049919242470491176,
+       "traffic_sd_4": 0.17366873483121598
+      }
+     },
+     "worst_case": {
+      "se_db": 0.1813495532308621,
+      "se_percent": 13.67151538309176,
+      "detectable_percent": 38.30191242453913,
+      "reliability": {
+       "traffic_sd_2": 0.020952244647341273,
+       "traffic_sd_4": 0.07885256395612832
+      }
+     }
+    }
+   ]
+  }
+ },
+ "roof": {
+  "any-year": {
+   "comparisons": 126,
+   "stores": 52,
+   "seasons_and_years": 26,
+   "components_db2": {
+    "pass": 1.0715279826921962,
+    "store": 3.8033699812517616,
+    "date": 0.01998352250475723,
+    "common": 0.7537453291177806,
+    "raw_common": 0.7537453291177806,
+    "same_day_share": 0.2778805998481396
+   },
+   "common_95_db2": [
+    -0.125252216134067,
+    3.136359999339115
+   ],
+   "index": [
+    {
+     "stores": 100,
+     "best_case": {
+      "se_db": 0.2823848013500973,
+      "se_percent": 21.28832460201597,
+      "detectable_percent": 59.64105088013891,
+      "reliability": {
+       "traffic_sd_2": 0.008749044848932384,
+       "traffic_sd_4": 0.034101122641559685
+      }
+     },
+     "worst_case": {
+      "se_db": 2.5204089300571373,
+      "se_percent": 190.00768871535308,
+      "detectable_percent": 532.3226905896025,
+      "reliability": {
+       "traffic_sd_2": 0.00011078208287526084,
+       "traffic_sd_4": 0.00044298110839145733
+      }
+     }
+    },
+    {
+     "stores": 200,
+     "best_case": {
+      "se_db": 0.20051251793671127,
+      "se_percent": 15.116166125782847,
+      "detectable_percent": 42.34922427550134,
+      "reliability": {
+       "traffic_sd_2": 0.017204413674103858,
+       "traffic_sd_4": 0.06544008007118214
+      }
+     },
+     "worst_case": {
+      "se_db": 2.512553535455026,
+      "se_percent": 189.4154890312088,
+      "detectable_percent": 530.6635928374992,
+      "reliability": {
+       "traffic_sd_2": 0.00011147579959130795,
+       "traffic_sd_4": 0.0004457541259723901
+      }
+     }
+    },
+    {
+     "stores": 400,
+     "best_case": {
+      "se_db": 0.14295914366424056,
+      "se_percent": 10.777352890807554,
+      "detectable_percent": 30.193670198593086,
+      "reliability": {
+       "traffic_sd_2": 0.0332913486888352,
+       "traffic_sd_4": 0.1210733131048796
+      }
+     },
+     "worst_case": {
+      "se_db": 2.508616613880137,
+      "se_percent": 189.11869379287367,
+      "detectable_percent": 529.8320957497081,
+      "reliability": {
+       "traffic_sd_2": 0.00011182592621960644,
+       "traffic_sd_4": 0.0004471536947501919
+      }
+     }
+    },
+    {
+     "stores": 600,
+     "best_case": {
+      "se_db": 0.11767752147221652,
+      "se_percent": 8.871430981709901,
+      "detectable_percent": 24.854067966893734,
+      "reliability": {
+       "traffic_sd_2": 0.04836625579557979,
+       "traffic_sd_4": 0.16895051212379775
+      }
+     },
+     "worst_case": {
+      "se_db": 2.507302932981588,
+      "se_percent": 189.01965848623513,
+      "detectable_percent": 529.554639920159,
+      "reliability": {
+       "traffic_sd_2": 0.00011194312435838482,
+       "traffic_sd_4": 0.00044762217275988675
+      }
+     }
+    },
+    {
+     "stores": 1000,
+     "best_case": {
+      "se_db": 0.09260963719801943,
+      "se_percent": 6.981622270463923,
+      "detectable_percent": 19.55960822859767,
+      "reliability": {
+       "traffic_sd_2": 0.07583937667311277,
+       "traffic_sd_4": 0.24713077491382718
+      }
+     },
+     "worst_case": {
+      "se_db": 2.5062514924843793,
+      "se_percent": 188.94039286536153,
+      "detectable_percent": 529.3325705457039,
+      "reliability": {
+       "traffic_sd_2": 0.00011203705989077727,
+       "traffic_sd_4": 0.00044799766254026224
+      }
+     }
+    }
+   ]
+  },
+  "year-apart": {
+   "comparisons": 66,
+   "stores": 30,
+   "seasons_and_years": 11,
+   "components_db2": {
+    "pass": 0.8660805472877663,
+    "store": 0.08004315387820107,
+    "date": 0.13269771362128283,
+    "common": 0.0,
+    "raw_common": -0.0430693417597735,
+    "same_day_share": 0.28315752461322075
+   },
+   "common_95_db2": [
+    -0.09794395716551604,
+    -0.017081289697433697
+   ],
+   "index": [
+    {
+     "stores": 100,
+     "best_case": {
+      "se_db": 0.09022780042158254,
+      "se_percent": 6.802061209799954,
+      "detectable_percent": 19.056552654457406,
+      "reliability": {
+       "traffic_sd_2": 0.0795734280159698,
+       "traffic_sd_4": 0.2569536610991418
+      }
+     },
+     "worst_case": {
+      "se_db": 0.09022780042158254,
+      "se_percent": 6.802061209799954,
+      "detectable_percent": 19.056552654457406,
+      "reliability": {
+       "traffic_sd_2": 0.0795734280159698,
+       "traffic_sd_4": 0.2569536610991418
+      }
+     }
+    },
+    {
+     "stores": 200,
+     "best_case": {
+      "se_db": 0.0793280194367301,
+      "se_percent": 5.980352411780254,
+      "detectable_percent": 16.754465611557386,
+      "reliability": {
+       "traffic_sd_2": 0.1005919459577242,
+       "traffic_sd_4": 0.3090914519417421
+      }
+     },
+     "worst_case": {
+      "se_db": 0.0793280194367301,
+      "se_percent": 5.980352411780254,
+      "detectable_percent": 16.754465611557386,
+      "reliability": {
+       "traffic_sd_2": 0.1005919459577242,
+       "traffic_sd_4": 0.3090914519417421
+      }
+     }
+    },
+    {
+     "stores": 400,
+     "best_case": {
+      "se_db": 0.07327260072614374,
+      "se_percent": 5.523848667613574,
+      "detectable_percent": 15.475531569456177,
+      "reliability": {
+       "traffic_sd_2": 0.11589867917511777,
+       "traffic_sd_4": 0.34399056151543356
+      }
+     },
+     "worst_case": {
+      "se_db": 0.07327260072614374,
+      "se_percent": 5.523848667613574,
+      "detectable_percent": 15.475531569456177,
+      "reliability": {
+       "traffic_sd_2": 0.11589867917511777,
+       "traffic_sd_4": 0.34399056151543356
+      }
+     }
+    },
+    {
+     "stores": 600,
+     "best_case": {
+      "se_db": 0.07113967810098966,
+      "se_percent": 5.363052658132279,
+      "detectable_percent": 15.025047881233522,
+      "reliability": {
+       "traffic_sd_2": 0.1220914243387315,
+       "traffic_sd_4": 0.3574433823428492
+      }
+     },
+     "worst_case": {
+      "se_db": 0.07113967810098966,
+      "se_percent": 5.363052658132279,
+      "detectable_percent": 15.025047881233522,
+      "reliability": {
+       "traffic_sd_2": 0.1220914243387315,
+       "traffic_sd_4": 0.3574433823428492
+      }
+     }
+    },
+    {
+     "stores": 1000,
+     "best_case": {
+      "se_db": 0.06938614866689222,
+      "se_percent": 5.230858207107365,
+      "detectable_percent": 14.654693890158887,
+      "reliability": {
+       "traffic_sd_2": 0.12754338414310304,
+       "traffic_sd_4": 0.3689877120617013
+      }
+     },
+     "worst_case": {
+      "se_db": 0.06938614866689222,
+      "se_percent": 5.230858207107365,
+      "detectable_percent": 14.654693890158887,
+      "reliability": {
+       "traffic_sd_2": 0.12754338414310304,
+       "traffic_sd_4": 0.3689877120617013
+      }
+     }
+    }
+   ]
+  }
+ }
+}

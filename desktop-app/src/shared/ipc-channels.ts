@@ -66,6 +66,13 @@ export const IPC = {
   deletePriceApiKey: "prices:deleteKey",
   testPriceApiKey: "prices:testKey",
 
+  // What the chains reported (one CSV file), and fill against each of it
+  outcomeStatus: "outcomes:status",
+  previewOutcomeFile: "outcomes:preview",
+  importOutcomeFile: "outcomes:import",
+  removeOutcomes: "outcomes:remove",
+  outcomeLinks: "outcomes:links",
+
   // What leaves the app
   exportTable: "export:table",
   captureView: "view:capture",

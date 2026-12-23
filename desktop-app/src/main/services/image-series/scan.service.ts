@@ -2,6 +2,7 @@ import { lacksBuildings } from "@shared/analysis/admissibility";
 import { appError } from "@shared/errors";
 import { haversineM } from "@shared/geo";
 import {
+  betterCopy,
   distinctScenes,
   SCAN_BUSY,
   SCAN_NEEDS_MODEL,
@@ -10,6 +11,7 @@ import {
   type Scene,
   type ScanProgress,
 } from "@shared/image-series";
+import { ownEntryOf } from "@shared/imagery-own";
 import type { ImageryCandidate } from "@shared/imagery-sources";
 import type { StoreRef } from "@shared/ipc-schema";
 import type { Store } from "@shared/types";
@@ -22,6 +24,7 @@ import {
   sceneVehicles,
   writeSeriesHeader,
 } from "../../db/image-series.repo";
+import { getSettings } from "../core/settings.service";
 import { untilAborted } from "../core/abort";
 import type { DetectionSweep } from "../imagery/detection.service";
 import {
@@ -53,8 +56,12 @@ import {
 
 /** What a scan needs from the rest of the app; replaced in tests. */
 export interface ScanDeps {
-  /** Every archived image of a place, newest capture first. */
-  discover(lat: number, lon: number): Promise<ImageryCandidate[]>;
+  /** Every dated image of a place that shows all of `radiusM` around it. */
+  discover(
+    lat: number,
+    lon: number,
+    radiusM: number,
+  ): Promise<ImageryCandidate[]>;
   /** The detector in use; null without a model. */
   modelId(): string | null;
   /** Fails when OpenStreetMap does not answer. */
@@ -322,9 +329,25 @@ export class ScanQueue {
     );
     for (const image of options.images ?? []) known.add(sceneKey(image));
     const lookup = !options.keys || options.keys.some((key) => !known.has(key));
+    /** Better copies of images stored from another source, by scene key. */
+    const replacing = new Map<string, ImageryCandidate>();
     if (lookup) {
-      const found = await untilAborted(this.deps.discover(lat, lon), signal);
-      addFoundScenes(ref, distinctScenes(found).map(queued));
+      const found = distinctScenes(
+        (
+          await untilAborted(this.deps.discover(lat, lon, radiusM), signal)
+        ).filter((image) => image.own?.countingAllowed !== false),
+      );
+      const stored = new Map(listScenes(ref).map((s) => [s.key, s.image]));
+      const added = found.filter((image) => {
+        const held = stored.get(sceneKey(image));
+        // A count belongs to the picture it was made on: another source's
+        // copy never takes over its place without being counted itself.
+        if (!held || sourceOf(held) === sourceOf(image)) return true;
+        if (isWithdrawn(held) || betterCopy(image, held))
+          replacing.set(sceneKey(image), image);
+        return false;
+      });
+      addFoundScenes(ref, added.map(queued));
     }
     writeSeriesHeader(ref, {
       lat,
@@ -342,10 +365,14 @@ export class ScanQueue {
       throw appError(SCAN_NEEDS_MODEL, "no vehicle detection model");
     const wanted = options.keys ? new Set(options.keys) : null;
     const due = scenes
+      .map((s) => ({ ...s, image: replacing.get(s.key) ?? s.image }))
       .filter((s) =>
         wanted
           ? wanted.has(s.key)
-          : options.redo || s.status !== "done" || isStale(s, modelId, radiusM),
+          : options.redo ||
+            s.status !== "done" ||
+            replacing.has(s.key) ||
+            isStale(s, modelId, radiusM),
       )
       .sort((a, b) =>
         (b.image.capturedAt ?? "").localeCompare(a.image.capturedAt ?? ""),
@@ -413,6 +440,15 @@ export class ScanQueue {
     }
   }
 }
+
+/** An own image whose entry is gone or allows no counting any more. */
+const isWithdrawn = (image: ImageryCandidate): boolean =>
+  image.own != null &&
+  !ownEntryOf(image, getSettings().datedImagery)?.countingAllowed;
+
+/** Where an image's pixels come from; the versions of an archive are one. */
+const sourceOf = (image: ImageryCandidate): string =>
+  image.kind === "custom" ? image.id : image.kind;
 
 const queued = (image: ImageryCandidate): Scene => ({
   key: sceneKey(image),

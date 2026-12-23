@@ -87,6 +87,26 @@ describe("StoreLotPanel", () => {
     expect(onNext).toHaveBeenCalledOnce();
   });
 
+  it("shows the spaces on the map beside the capacity, never as it", () => {
+    const lot = {
+      ...base.lot!,
+      source: "osm" as const,
+      areaSqm: 3_000,
+      mappedSpaces: [
+        { origin: "capacity-tag" as const, spaces: 100, date: "2026-12-23" },
+        { origin: "counted" as const, spaces: 90, date: "2026-12-23" },
+      ],
+    };
+    const view = panel(store({ lot }));
+    expect(screen.getByText("Spaces on the map")).toBeTruthy();
+    expect(screen.getByText(/100 spaces, the same as/)).toBeTruthy();
+    expect(screen.getByText(/90 spaces, .10% against/)).toBeTruthy();
+    expect(screen.getByText("about 100 spaces")).toBeTruthy();
+    view.unmount();
+    panel(store({}));
+    expect(screen.queryByText("Spaces on the map")).toBeNull();
+  });
+
   it("says why a lot is probably shared", () => {
     panel(store({ lot: flaggedLot }));
     expect(screen.getByText("Probably shared with other shops")).toBeTruthy();

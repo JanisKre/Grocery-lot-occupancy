@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { ChainQuarter, ReturnWindow } from "@shared/types";
+import type { ChainQuarter, FillBasis, ReturnWindow } from "@shared/types";
 import { Button } from "@renderer/components/ui/button";
 import {
   Table,
@@ -17,6 +17,7 @@ import {
   returnLabel,
   whenKnown,
 } from "@renderer/lib/analysisText";
+import { shownMetric } from "@renderer/lib/analysisView";
 import type { QuarterPrices } from "@renderer/lib/priceJumps";
 import { MeasureValue, ReturnValue } from "./MeasureValue";
 
@@ -41,6 +42,7 @@ function NotUsed({
 /** Every quarter of a chain as text, newest first: the charts as a table. */
 export function QuarterTable({
   quarters,
+  measure,
   window,
   showThin,
   names,
@@ -48,6 +50,8 @@ export function QuarterTable({
   onOpen,
 }: Readonly<{
   quarters: readonly ChainQuarter[];
+  /** The measure of fill they were computed in. */
+  measure: FillBasis;
   window: ReturnWindow;
   showThin: boolean;
   /** Set when the table holds several chains. */
@@ -56,6 +60,7 @@ export function QuarterTable({
   onOpen: (ticker: string, periodEnd: string) => void;
 }>): React.JSX.Element {
   const { t } = useTranslation();
+  const level = shownMetric("level", measure);
   const scope = names ? "pooled" : "chain";
   const adjusted = quarters[0]?.return.marketAdjusted ?? true;
   return (
@@ -67,7 +72,7 @@ export function QuarterTable({
           )}
           <TableHead className="text-xs">{t("table.quarterEnd")}</TableHead>
           <TableHead className="text-right text-xs">
-            {t("analysis.metric.level")}
+            {t(`analysis.metric.${level}`)}
           </TableHead>
           <TableHead className="text-right text-xs">
             {t("analysis.metric.change")}
@@ -106,7 +111,7 @@ export function QuarterTable({
             <TableCell className="text-right whitespace-nowrap">
               <MeasureValue
                 measure={q.level}
-                metric="level"
+                metric={level}
                 showThin={showThin}
               />
             </TableCell>

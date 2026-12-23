@@ -157,11 +157,14 @@ describe("imageExclusion", () => {
       ...cases.map(([reason]) => reason),
       ...["shared-lot", "lot-estimated", "lot-unanswered"],
     ]);
-    // The other three depend on the chain's quarters (assemble.test.ts).
+    // Three depend on the chain's quarters (assemble.test.ts), two on the
+    // measure of fill (adjustments.test.ts).
     expect(EXCLUSION_REASONS.filter((r) => !tested.has(r))).toEqual([
       "outside-quarters",
       "no-quarters",
       "not-known-in-time",
+      "day-effect-unknown",
+      "no-scene-peer",
     ]);
   });
 

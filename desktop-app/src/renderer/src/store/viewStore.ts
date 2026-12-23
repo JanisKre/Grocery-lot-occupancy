@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type {
   AnalysisQuery,
+  FillBasis,
   Knowledge,
   MergedStore,
   PriceRole,
@@ -47,6 +48,8 @@ interface ViewState {
   ticker: string | null;
   window: ReturnWindow;
   knowledge: Knowledge;
+  /** How a fill is held against other days: as counted, or adjusted. */
+  measure: FillBasis;
   showThin: boolean;
   /** Show held-out quarters of chains whose held-out period was opened. */
   includeHeldOut: boolean;
@@ -78,6 +81,7 @@ export const useViewStore = create<ViewState>((set) => ({
   ticker: null,
   window: "announcement",
   knowledge: "hindsight",
+  measure: "fill",
   showThin: true,
   includeHeldOut: false,
   set: (partial) => set(partial),
@@ -94,13 +98,17 @@ export const useViewStore = create<ViewState>((set) => ({
  * published before it begins, so there the choice of images does not apply;
  * it comes back with the next window.
  */
-export function useAnalysisSettings(): Omit<AnalysisQuery, "watchlistId"> {
+export function useAnalysisSettings(): Required<
+  Omit<AnalysisQuery, "watchlistId">
+> {
   const window = useViewStore((s) => s.window);
   const chosen = useViewStore((s) => s.knowledge);
   const includeHeldOut = useViewStore((s) => s.includeHeldOut);
+  const measure = useViewStore((s) => s.measure);
   return {
     window,
     knowledge: window === "quarter" ? "hindsight" : chosen,
     includeHeldOut,
+    measure,
   };
 }

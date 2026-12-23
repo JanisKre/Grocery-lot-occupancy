@@ -6,6 +6,7 @@ import {
 } from "@shared/analysis/example";
 import type {
   ExportTableRequest,
+  FillBasis,
   Language,
   Limitation,
   ReturnWindow,
@@ -44,6 +45,11 @@ export const LIMITATION_TEXT: Record<Limitation, Text> = {
     en: "Not adjusted for weekday and holidays",
     de: "Nicht um Wochentag und Feiertage bereinigt",
     fr: "Non corrigé du jour de la semaine et des jours fériés",
+  },
+  "day-effects-in-hindsight": {
+    en: "Weekday and holiday effects also use images published later",
+    de: "Wochentags- und Feiertagseffekte nutzen auch später veröffentlichte Bilder",
+    fr: "Les effets du jour et des jours fériés utilisent aussi des images publiées plus tard",
   },
   "esri-pilot-only": {
     en: PILOT_ONLY_NOTICE,
@@ -109,6 +115,11 @@ export const FILE_TEXT = {
     de: "Alle Handelsketten",
     fr: "Toutes les enseignes",
   },
+  measure: {
+    en: "Fill of the quarters",
+    de: "Auslastung der Quartale",
+    fr: "Occupation des trimestres",
+  },
   returns: {
     en: "Share move",
     de: "Kursbewegung",
@@ -160,6 +171,21 @@ export const WINDOW_TEXT: Record<ReturnWindow, Text> = {
     en: "fiscal quarter (overlaps the images, descriptive)",
     de: "Geschäftsquartal (überlappt die Bilder, beschreibend)",
     fr: "trimestre fiscal (chevauche les images, descriptif)",
+  },
+};
+
+/** The measure of fill a table or picture was asked for. */
+export const MEASURE_TEXT: Record<FillBasis, Text> = {
+  fill: { en: "as counted", de: "wie gezählt", fr: "telle que comptée" },
+  "day-adjusted": {
+    en: "adjusted for weekday and holidays",
+    de: "um Wochentag und Feiertage bereinigt",
+    fr: "corrigée du jour de la semaine et des jours fériés",
+  },
+  "scene-adjusted": {
+    en: "less the lots of other chains in the same image",
+    de: "abzüglich der Parkplätze anderer Ketten im selben Bild",
+    fr: "moins les parkings d’autres enseignes dans la même image",
   },
 };
 
@@ -236,6 +262,12 @@ export const HEADER_TEXT = {
   calendarQuarter: ["Calendar quarter", "Kalenderquartal", "Trimestre civil"],
   heldOut: ["Held out", "Im Prüfzeitraum", "Réservé"],
   level: ["Fill (%)", "Auslastung (%)", "Occupation (%)"],
+  levelAgainst: [
+    "Fill less the neighbors’ (points)",
+    "Auslastung abzüglich der Nachbarn (Punkte)",
+    "Occupation moins celle des voisins (points)",
+  ],
+  measure: ["Fill measured", "Auslastung gemessen", "Occupation mesurée"],
   levelSe: [
     "Fill, standard error",
     "Auslastung, Standardfehler",

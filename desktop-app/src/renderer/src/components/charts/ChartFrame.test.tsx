@@ -15,6 +15,7 @@ const picture = {
   storeId: null,
   window: "announcement",
   knowledge: "hindsight",
+  measure: "fill",
 } as const;
 
 describe("ChartFrame", () => {

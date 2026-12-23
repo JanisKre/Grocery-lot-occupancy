@@ -27,6 +27,12 @@ stay on your computer. It describes data and gives no investment advice.
 - **One button.** "Count cars" finds the lots, loads every archived
   image and counts the vehicles, store by store; it can be stopped and
   resumed at any time.
+- **Checks.** Each result comes with cross-checks: the fill adjusted for the
+  day or set against neighbours in the same image, placebos, closing days,
+  and the smallest link the data could show. Sales figures you import are
+  compared link by link, from store traffic to the share price.
+- **Image sources.** The Esri archive (pilot only), public-domain NAIP
+  aerial images from the USGS, and dated images of your own.
 - **Example.** Synthetic data of fictional chains, so that every
   page can be tried without images, a detector or prices.
 
@@ -80,7 +86,10 @@ data are loaded (draft, not yet frozen).
 | `research/sentinel1_pilot/` | Pilot: Sentinel-1 backscatter of Costco parking lots on closing days (check V2), with protocol and tests |
 | `research/validation/` | Which archive images fall on closing days and strike days (checks V2 and V4) |
 | `research/measurement/` | From counts per store-image to the fill-rate change per firm and fiscal quarter, with tests |
-| `research/outcomes/` | Firm records, earnings-announcement times and fiscal quarters from SEC EDGAR |
+| `research/outcomes/` | Firm records, earnings-announcement times and fiscal quarters from SEC EDGAR; format and checks for the sales figures, none loaded |
+| `research/analysis/` | The study's tests, placebos and power calculation, checked on simulated data |
+| `research/sentinel1_index/` | Draft protocol and code for a quarterly radar index per chain, with its noise |
+| `research/weather/`, `research/events/` | Weather per store and capture day; known closures and storms to calibrate the measurement |
 | `docs/` | How the app measures: imagery sources, image series, lots and share prices, detector benchmark, UI rules |
 
 ## Feasibility measurement

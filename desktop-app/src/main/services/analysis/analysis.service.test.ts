@@ -14,6 +14,7 @@ vi.mock("electron", () => ({
     getPath: () => testProfile,
     getAppPath: () => process.cwd(),
     getVersion: () => "9.9.9",
+    getLocale: () => "en",
     isPackaged: false,
   },
   utilityProcess: {},

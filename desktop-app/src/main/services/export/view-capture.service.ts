@@ -19,6 +19,7 @@ import { cardPicture, PICTURE_SCALE } from "./card-picture";
 import {
   FILE_TEXT,
   LIMITATION_TEXT,
+  MEASURE_TEXT,
   WINDOW_TEXT,
   limitsOfCounts,
   sourceName,
@@ -98,6 +99,9 @@ export function footerLines(
       ...(p.knowledge && (window || p.knowledge === "known")
         ? [text(p.knowledge)]
         : []),
+      ...(p.measure === "fill"
+        ? []
+        : [`${text("measure")}: ${MEASURE_TEXT[p.measure][locale]}`]),
     ].join(". "),
     `${text("sources")}: ${listed(images, locale)}${span}${metres}; ${text("notUsed")}: ${unused.toLocaleString(locale)}`,
     ...(window
@@ -165,6 +169,8 @@ export async function pictureFacts(
     window: window ?? "announcement",
     knowledge,
     includeHeldOut: false,
+    // One store alone has no neighbors and no usual day: as counted.
+    measure: storeId ? "fill" : request.measure,
   };
   // Records no pairing: that was done when the card was read.
   const whole = await analysed(query);

@@ -18,8 +18,8 @@ import {
   type Store,
 } from "@shared/types";
 import { readStore, readStores } from "../../db/watchlists.repo";
-import { readSeriesHeader } from "../../db/image-series.repo";
-import { imageSeries, scans } from "../image-series";
+import { imageSeries, imagesLookedUp, scans } from "../image-series";
+import { storeRadiusM } from "../image-series/scan.service";
 import { estimatedWithoutMap, proposedOutline } from "../lots/lot-finder";
 import {
   estimateLot,
@@ -34,7 +34,7 @@ import {
 } from "../lots/osm-areas";
 import { activeModelId } from "../imagery/detection.service";
 import { downloadModel } from "../imagery/model.service";
-import { waybackLotHistory } from "../imagery/wayback.service";
+import { lotImages } from "../imagery/lot-images.service";
 import {
   editableHead,
   noteNoLot,
@@ -398,8 +398,7 @@ async function countImages(
   const { scenes } = imageSeries(watchlistId, store);
   const isDue = (s: SeriesScene): boolean =>
     s.status !== "done" || s.stale === true;
-  const due =
-    redo || !readSeriesHeader(ref)?.discoveredAt || scenes.some(isDue);
+  const due = redo || !imagesLookedUp(ref) || scenes.some(isDue);
   if (due || scenes.some(lacksBuildings))
     // The scan finds the answer kept, so its lookups are spaced as well.
     await lookUp(store, signal).catch((error: unknown) => {
@@ -450,13 +449,13 @@ function lookAhead(
   const next = stores.find(
     ({ id, ownLot }) =>
       (chosen || ownLot !== false) &&
-      !readSeriesHeader({ watchlistId, storeId: id })?.discoveredAt,
+      !imagesLookedUp({ watchlistId, storeId: id }),
   );
   if (!next) return;
   const ahead = async (): Promise<void> => {
     if (!next.lot) await lookUp(next, signal).catch(() => undefined);
     signal.throwIfAborted();
-    await waybackLotHistory(next.lat, next.lon);
+    await lotImages(next.lat, next.lon, { radiusM: storeRadiusM(next) });
   };
   ahead().catch(() => undefined);
 }

@@ -25,7 +25,7 @@ import { getSettings } from "./services/core/settings.service";
 import {
   BASEMAP_IMAGE_HOST_SUFFIXES,
   BASEMAP_IMAGE_HOSTS,
-  customTemplateHost,
+  ownImageHosts,
   isAllowedRendererImageUrl,
 } from "@shared/renderer-image-hosts";
 import { closeDb, getDb } from "./db/database";
@@ -339,8 +339,7 @@ function extraWindowHosts(): string[] {
   // Hosts the administrator allowed in the machine-wide policy.
   const hosts: string[] = [...policyWindowHosts()];
   try {
-    const custom = customTemplateHost(getSettings().customTileUrl);
-    if (custom) hosts.push(custom);
+    hosts.push(...ownImageHosts(getSettings()));
   } catch {
     // Unreadable settings: the fixed hosts only.
   }
@@ -500,8 +499,7 @@ function signInForWindowImages(window: BrowserWindow): void {
         ...BASEMAP_IMAGE_HOST_SUFFIXES,
       ];
       try {
-        const custom = customTemplateHost(getSettings().customTileUrl);
-        if (custom) hosts.unshift(custom);
+        hosts.unshift(...ownImageHosts(getSettings()));
       } catch {
         // Unreadable settings: the fixed hosts only.
       }

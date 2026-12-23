@@ -22,6 +22,7 @@ import {
   weekdayFrom,
 } from "./dates";
 import { SQM_PER_SPACE } from "./fill";
+import { generator } from "./random";
 
 /**
  * The example watchlist: invented chains, stores, counts, reports and
@@ -176,18 +177,6 @@ export const EXAMPLE_CHAINS: readonly ExampleChain[] = [
 export const EXAMPLE_MARKET_SYMBOL = "MK1";
 
 // --- Random numbers ---------------------------------------------------------------
-
-/** mulberry32: small, fast and the same everywhere. */
-function generator(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
-  };
-}
 
 class Random {
   private readonly next: () => number;

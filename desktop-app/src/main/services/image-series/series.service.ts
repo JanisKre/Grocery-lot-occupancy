@@ -1,14 +1,19 @@
 import { createHash } from "node:crypto";
 import {
+  betterCopy,
   edgeMarginM,
+  isSameNaipFlight,
   outlineFor,
+  sceneKey,
   type Scene,
   type SceneBoxes,
   type SeriesScene,
 } from "@shared/image-series";
 import { markAbsence } from "@shared/analysis/presence";
+import { ownEntryOf, ownImageCandidate } from "@shared/imagery-own";
 import type { StoreRef } from "@shared/ipc-schema";
-import type { Store } from "@shared/types";
+import type { Settings, Store } from "@shared/types";
+import { databaseVersion } from "../../db/database";
 import {
   listSceneReviews,
   listScenes,
@@ -18,6 +23,7 @@ import {
   writeLotCounts,
   type LotCounts,
 } from "../../db/image-series.repo";
+import { getSettings } from "../core/settings.service";
 import { decodeVehicles, type StoredVehicles } from "./box-codec";
 import { deriveOnLot, deriveWithEdge } from "./derive";
 import { isStale, storeRadiusM } from "./scan.service";
@@ -45,6 +51,7 @@ export function readSeries(
 ): SeriesScene[] {
   const ref: StoreRef = { watchlistId, storeId: store.id };
   const key = `${watchlistId}\n${store.id}`;
+  const dated = datedImagery();
   const version = JSON.stringify([
     seriesRevision(ref),
     modelId,
@@ -54,13 +61,45 @@ export function readSeries(
     store.boundaryPeriods,
     store.ticker,
     store.openedOn,
+    dated,
   ]);
   const held = derived.get(key);
   if (held?.version === version) return held.scenes;
-  const scenes = deriveSeries(ref, store, modelId);
+  const scenes = deriveSeries(ref, store, modelId, dated);
   if (derived.size >= DERIVED_MAX) derived.delete(derived.keys().next().value!);
   derived.set(key, { version, scenes });
   return scenes;
+}
+
+/** The settings, read again only after a write: a pass reads every store. */
+let settingsRead: { version: string; dated: Settings["datedImagery"] } | null =
+  null;
+function datedImagery(): Settings["datedImagery"] {
+  const version = JSON.stringify(databaseVersion());
+  if (settingsRead?.version !== version)
+    settingsRead = { version, dated: getSettings().datedImagery };
+  return settingsRead.dated;
+}
+
+/**
+ * An own dated image as the settings describe it today. One whose entry was
+ * removed (or entered anew with another day) leaves the series; its count
+ * stays stored and returns with the entry. One that may not be counted any
+ * more is shown without its count.
+ */
+function asStatedNow(
+  scene: Scene,
+  { lat }: LotStore,
+  dated: Settings["datedImagery"],
+): Scene[] {
+  if (!scene.image.own) return [scene];
+  const entry = ownEntryOf(scene.image, dated);
+  if (!entry) return [];
+  const image = { ...ownImageCandidate(entry, lat), zoom: scene.image.zoom };
+  if (sceneKey(image) !== scene.key) return [];
+  return entry.countingAllowed
+    ? [{ ...scene, image }]
+    : [{ key: scene.key, image, status: "queued" }];
 }
 
 function decode(scene: Scene, blob: Buffer | undefined): StoredVehicles | null {
@@ -134,11 +173,14 @@ function deriveSeries(
   ref: StoreRef,
   store: LotStore,
   modelId: string | null,
+  dated: Settings["datedImagery"],
 ): SeriesScene[] {
-  const scenes = listScenes(ref);
+  const all = listScenes(ref);
+  const scenes = all.flatMap((s) => asStatedNow(s, store, dated));
   if (scenes.length === 0) return [];
   const radiusM = storeRadiusM(store);
-  const counts = lotCounts(ref, store, scenes);
+  // Of all images: the counts are kept, the settings may change back.
+  const counts = lotCounts(ref, store, all);
   const reviews = listSceneReviews(ref);
   const series = markDuplicates(
     scenes.sort(byCapture).map((scene): SeriesScene => {
@@ -151,7 +193,7 @@ function deriveSeries(
       return {
         ...scene,
         outline,
-        ...counts[scene.key],
+        ...(scene.status === "done" ? counts[scene.key] : {}),
         ...(isStale(scene, modelId, radiusM) ? { stale: true } : {}),
         ...(review ? { review } : {}),
       };
@@ -173,6 +215,15 @@ const DUPLICATE_MIN_CANDIDATES = 5;
 export function markDuplicates(scenes: SeriesScene[]): SeriesScene[] {
   const seen = new Map<string, string>();
   return scenes.map((scene) => {
+    // A flight the USGS dates otherwise than Esri; the better copy counts.
+    const flight = scenes.find(
+      (other) =>
+        scene.counts != null &&
+        other.counts != null &&
+        isSameNaipFlight(scene.image, other.image) &&
+        betterCopy(other.image, scene.image),
+    );
+    if (flight) return { ...scene, duplicateOf: flight.key };
     if (!scene.counts || (scene.candidates ?? 0) < DUPLICATE_MIN_CANDIDATES)
       return scene;
     const signature = `${scene.candidates}|${scene.thresholds?.join(",")}|${scene.counts.join(",")}`;
@@ -190,7 +241,9 @@ export function readSceneBoxes(
   key: string,
 ): SceneBoxes | null {
   const ref: StoreRef = { watchlistId, storeId: store.id };
-  const scene = listScenes(ref).find((s) => s.key === key);
+  const scene = listScenes(ref)
+    .flatMap((s) => asStatedNow(s, store, datedImagery()))
+    .find((s) => s.key === key);
   if (!scene?.thresholds || scene.standard == null) return null;
   const stored = decode(scene, sceneVehicles(ref).get(key));
   if (!stored) return null;

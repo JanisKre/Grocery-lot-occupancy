@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { ImageryMetadataSchema } from "./imagery-metadata";
+import { SOURCE_CLASSES } from "./imagery-class";
 
 /**
  * The aerial and satellite images a lot is seen and counted on: Esri World
- * Imagery as it is today, its archive (Wayback, see imagery-wayback.ts), an
- * own tile source from the settings, and the drawn scenes of the synthetic
- * example. Methodology and limitations: docs/imagery-sources.md.
+ * Imagery as it is today, its archive (Wayback, see imagery-wayback.ts), NAIP
+ * flights from the USGS (imagery-naip.ts), the user's own tile source and own
+ * dated images (imagery-own.ts), and the drawn scenes of the synthetic example. Methodology and limitations: docs/imagery-sources.md.
  */
 
 // --- Tile geometry ----------------------------------------------------------
@@ -61,7 +62,7 @@ export function fillTileTemplate(
 export const ImageryCandidateSchema = z.object({
   /** Stable id, e.g. "esri:z19", "wayback:13161:z20" or "custom". */
   id: z.string().max(200),
-  kind: z.enum(["esri", "esri-wayback", "custom", "synthetic"]),
+  kind: z.enum(["esri", "esri-wayback", "naip", "custom", "synthetic"]),
   label: z.string().max(200),
   /** Capture date, "YYYY-MM-DD"; null when the source states none. */
   capturedAt: z.string().nullable(),
@@ -69,6 +70,10 @@ export const ImageryCandidateSchema = z.object({
   dateSource: z.enum([
     "esri-metadata",
     "esri-wayback-metadata",
+    /** The USGS image catalogue. */
+    "usgs-catalogue",
+    /** The user's statement in the settings. */
+    "stated",
     "synthetic",
     "none",
   ]),
@@ -93,11 +98,43 @@ export const ImageryCandidateSchema = z.object({
       publishedAt: z.string(),
     })
     .optional(),
+  /** The terms the image is used under, as its source or the user states them. */
+  licence: z.string().max(300).optional(),
+  /** The one catalogue image shown, for `naip`. */
+  naip: z
+    .object({
+      objectId: z.number().int().nonnegative(),
+      /** Goes into a request, so nothing but a plain file name. */
+      name: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),
+      state: z.string().max(10).nullable(),
+      vendor: z.string().max(40).nullable(),
+    })
+    .optional(),
+  /** What the user states of an own dated image; `custom` without it is undated. */
+  own: z
+    .object({
+      vendor: z.string().max(80).nullable(),
+      sourceClass: z.enum(SOURCE_CLASSES),
+      /** The licence allows automated counting and publishing the counts. */
+      countingAllowed: z.boolean(),
+    })
+    .optional(),
 });
 export type ImageryCandidate = z.infer<typeof ImageryCandidateSchema>;
 
 /** Finest resolution the vehicle detector is trained on without upsampling. */
 export const DETECTION_MAX_RESOLUTION_M = 0.25;
+
+/** Zooms at which a dated image is captured. */
+const NATIVE_ZOOMS = { from: 15, to: 20 };
+
+/** The lowest zoom whose pixels are as fine as the image's own. */
+export function nativeZoom(resolutionM: number, lat: number): number {
+  const atZero =
+    (2 * EARTH_HALF_CIRCUMFERENCE * Math.cos((lat * Math.PI) / 180)) / 256;
+  const zoom = Math.ceil(Math.log2(atZero / resolutionM));
+  return Math.min(NATIVE_ZOOMS.to, Math.max(NATIVE_ZOOMS.from, zoom));
+}
 
 /** Label of the custom tile source when the user gave it no name. */
 export const CUSTOM_IMAGERY_LABEL = "Custom WMS/XYZ";

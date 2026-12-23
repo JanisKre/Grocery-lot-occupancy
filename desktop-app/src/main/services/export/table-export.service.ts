@@ -11,6 +11,7 @@ import { tableRows, type Cell, type Table } from "./table-rows";
 import {
   FILE_TEXT,
   LIMITATION_TEXT,
+  MEASURE_TEXT,
   ROWS_TEXT,
   headerText,
   type Column,
@@ -57,9 +58,10 @@ function aboutLines(
   { table, withheld }: TableExport,
   locale: Language,
 ): string[] {
-  const { limitations } = table.provenance;
+  const { limitations, measure } = table.provenance;
   return [
     `${FILE_TEXT.withheld[locale]}: ${withheld}`,
+    `${headerText("measure", locale)}: ${MEASURE_TEXT[measure][locale]}`,
     ...limitations.map((code) => LIMITATION_TEXT[code][locale]),
     FILE_TEXT.noForecast[locale],
   ];

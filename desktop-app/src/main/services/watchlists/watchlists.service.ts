@@ -34,6 +34,8 @@ import {
 import { scans } from "../image-series";
 import { ANCHOR_MOVE_M } from "../image-series/scan.service";
 import { outlineProblem, overlapSqm } from "../lots/geometry";
+import { withCountedSpaces } from "../lots/mapped-spaces";
+import { keptSurroundings } from "../lots/osm-areas";
 import { firmOf } from "../reference/catalogue";
 import { example } from "./example";
 
@@ -304,6 +306,11 @@ function hasMoved(store: Store, patch: StorePatch): boolean {
 export function updateStore(ref: StoreRef, patch: StorePatch): Store {
   const store = requireStore(ref);
   const next = patchStore(store, patch);
+  if (patch.lot && next.lot)
+    next.lot = withCountedSpaces(
+      next.lot,
+      keptSurroundings(next.lat, next.lon),
+    );
   if (hasMoved(store, patch)) {
     // Its images show another place.
     scans.cancel(ref);

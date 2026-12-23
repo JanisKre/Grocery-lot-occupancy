@@ -184,6 +184,7 @@ export function StoreTimePanel({
           storeId: store.id,
           window: null,
           knowledge: "hindsight",
+          measure: "fill",
         }}
         table={table}
         legend={

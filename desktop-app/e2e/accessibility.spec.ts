@@ -52,6 +52,10 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.getByTestId("verdict")).toBeVisible();
     await check("one chain");
     await openDetails(page);
+    for (const fold of [/^From the lot to the share/, /^Cross-checks/])
+      await main.getByRole("button", { name: fold }).click();
+    await expect(page.getByTestId("link-return")).toBeVisible();
+    await expect(page.getByTestId("cross-checks")).toBeVisible();
     await check("details");
     await main.getByRole("button", { name: "How it is calculated" }).click();
     await expect(

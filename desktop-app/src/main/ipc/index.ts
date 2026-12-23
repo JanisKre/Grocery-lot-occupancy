@@ -5,6 +5,7 @@ import { registerAssistantHandlers } from "./handlers/assistant";
 import { registerExportHandlers } from "./handlers/export";
 import { registerFindingHandlers } from "./handlers/finding";
 import { registerImageHandlers } from "./handlers/images";
+import { registerOutcomeHandlers } from "./handlers/outcomes";
 import { registerSettingsHandlers } from "./handlers/settings";
 import { registerStreamHandlers } from "./handlers/streams";
 import { registerWatchlistHandlers } from "./handlers/watchlists";
@@ -22,6 +23,7 @@ export function registerIpcHandlers(getMainWindow: MainWindowProvider): void {
   registerFindingHandlers();
   registerImageHandlers();
   registerAnalysisHandlers();
+  registerOutcomeHandlers();
   registerExportHandlers();
   registerAssistantHandlers();
   registerSettingsHandlers();

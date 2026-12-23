@@ -18,6 +18,7 @@ import { analysed, notePairings } from "../analysis/analysis.service";
 import {
   FILE_TEXT,
   LIMITATION_TEXT,
+  MEASURE_TEXT,
   limitationsText,
   limitsOfCounts,
   sourceName,
@@ -90,9 +91,11 @@ export async function tableRows(
   options: { clearedOnly: boolean },
 ): Promise<Table> {
   const { watchlistId, window, knowledge, locale } = request;
+  // One store or image has no quarter to be adjusted in: as counted.
+  const measure = request.rows === "quarters" ? request.measure : "fill";
   const { input, analysis } = await analysed(
     // Returns of the held-out period never leave the app in a table.
-    { watchlistId, window, knowledge, includeHeldOut: false },
+    { watchlistId, window, knowledge, measure, includeHeldOut: false },
     options,
   );
   if (request.rows === "quarters") {
@@ -111,10 +114,12 @@ export async function tableRows(
 
 function quarterRows(
   analysis: Analysis,
-  { window, knowledge }: ExportTableRequest,
+  { window, knowledge, measure }: ExportTableRequest,
   locale: Language,
 ): Table {
   const overview = analysis.overview();
+  // Against the neighbors a level is a difference, not a percentage.
+  const level = measure === "scene-adjusted" ? "levelAgainst" : "level";
   const chainOf = new Map(overview.chains.map((c) => [c.ticker, c]));
   const { market } = overview.provenance;
   const rows = new Map<string, Row>();
@@ -129,7 +134,8 @@ function quarterRows(
       periodEnd: q.periodEnd,
       calendarQuarter: q.calendarQuarter,
       heldOut: q.heldOut,
-      level: round(q.level.value),
+      measure: MEASURE_TEXT[measure][locale],
+      [level]: round(q.level.value),
       levelSe: round(q.level.se),
       levelStores: q.level.n,
       change: round(q.change.value),
@@ -169,7 +175,8 @@ function quarterRows(
       "periodEnd",
       "calendarQuarter",
       "heldOut",
-      "level",
+      "measure",
+      level,
       "levelSe",
       "levelStores",
       "change",
@@ -241,6 +248,7 @@ function storeRows(
       imagesFound: o.images,
       imagesUsed: o.usable,
       excluded: o.leftOut,
+      measure: MEASURE_TEXT.fill[locale],
       typicalFill: round(o.typicalFill),
       latestDate: o.latest?.capturedAt ?? null,
       latestCount: o.latest?.count ?? null,
@@ -281,6 +289,7 @@ function storeRows(
       "imagesFound",
       "imagesUsed",
       "excluded",
+      "measure",
       "typicalFill",
       "latestDate",
       "latestCount",
@@ -317,6 +326,7 @@ function imageRows(
         countHigh: scene.edgeHigh?.[at] ?? null,
         handCount: scene.review?.handCount ?? null,
         capacity: area ? round(capacityOf(area), 0) : null,
+        measure: MEASURE_TEXT.fill[locale],
         fill: area ? round((100 * count) / capacityOf(area)) : null,
         excluded: imageExclusion(scene, store, input.instrument, ends),
         tileCoverage:
@@ -353,6 +363,7 @@ function imageRows(
       "countHigh",
       "handCount",
       "capacity",
+      "measure",
       "fill",
       "excluded",
       "tileCoverage",

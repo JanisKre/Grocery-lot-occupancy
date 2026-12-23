@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { analyse } from "@shared/analysis/assemble";
-import type { Estimate, ReturnMeasure } from "@shared/types";
+import type { Estimate, FillBasis, ReturnMeasure } from "@shared/types";
 import i18n from "@renderer/i18n";
 import { EXAMPLE_QUERY, exampleInput } from "@renderer/test/exampleApi";
 import {
@@ -46,6 +46,22 @@ describe("verdictText", () => {
       text({ verdict: "points-to-link", r: 0.4 }),
     );
     expect(text({ verdict: "too-few", n: 5, needed: 12 })).toContain("5 of 12");
+  });
+
+  it("names a measure of fill that is not the one counted", () => {
+    const states = [
+      { verdict: "no-clear-link" },
+      { verdict: "too-few", n: 5, needed: 12 },
+    ] as const;
+    for (const state of states) {
+      expect(text(state)).not.toMatch(/adjusted|same image/);
+      expect(text({ ...state, measure: "day-adjusted" })).toMatch(
+        /Fill is adjusted for weekday and holidays here\.$/,
+      );
+      expect(text({ ...state, measure: "scene-adjusted" })).toMatch(
+        /against other chains’ lots in the same image here\.$/,
+      );
+    }
   });
 
   it("says hindsight itself, and how much was known in time", () => {
@@ -161,6 +177,25 @@ describe("measures and returns", () => {
     );
   });
 
+  it("writes a level against the neighbors in points, not in percent", () => {
+    const quarter = {
+      ...chain.latest!,
+      level: {
+        ...chain.latest!.level,
+        value: -2.5,
+        se: null,
+        thin: null,
+        status: "ok" as const,
+      },
+    };
+    const read = (measure: FillBasis): string =>
+      quarterSentence(t, quarter, "announcement", "level", true, measure);
+    expect(read("fill")).toContain("Fill rate: -2.5%");
+    expect(read("scene-adjusted")).toMatch(
+      /Fill less the neighbors’: −2\.5\spp/,
+    );
+  });
+
   it("reads a quarter out in one sentence", () => {
     const quarter = chain.latest!;
     const sentence = quarterSentence(
@@ -169,6 +204,7 @@ describe("measures and returns", () => {
       "announcement",
       "change",
       false,
+      "fill",
     );
     expect(sentence).toContain(reportText(t, quarter));
     expect(sentence).toContain(`${quarter.change.n} stores compared`);
@@ -180,6 +216,7 @@ describe("measures and returns", () => {
         "announcement",
         "change",
         false,
+        "fill",
       ),
     ).toContain(t("analysis.heldOutQuarter"));
   });

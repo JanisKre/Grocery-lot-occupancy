@@ -66,13 +66,14 @@ Consequences worth knowing:
    estimated area and caught up by the next job. It can be stopped and started again, which passes over finished
    stores, and it survives a reload of the window.
 5. `prices/` imports price files or asks the provider.
+   `outcomes/` imports reported sales figures from a CSV file.
 6. `analysis/` puts it together with `shared/analysis/`.
 7. `export/` writes tables and pictures with sources and limits.
 
 ## Data
 
 `lot-occupancy.db`: watchlists, one row per store, image series, scenes with
-packed boxes, image reviews, price series, chosen reports, study record,
+packed boxes, image reviews, price series, sales figures, chosen reports, study record,
 conversations, AI log, settings. Keys are encrypted by the system's key store.
 
 `lot-occupancy-cache.db`: tiles and service answers with an expiry. It can be

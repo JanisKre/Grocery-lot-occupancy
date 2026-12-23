@@ -1,7 +1,14 @@
 import { useId, useState } from "react";
 import { FlagTriangleRight, SlidersHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { RETURN_WINDOWS, type StudyStatus } from "@shared/types";
+import { MIN_EFFECT_STORES } from "@shared/analysis/day-effects";
+import {
+  FILL_BASES,
+  RETURN_WINDOWS,
+  type FillBasis,
+  type Store,
+  type StudyStatus,
+} from "@shared/types";
 import { ConfirmDialog } from "@renderer/components/common/ConfirmDialog";
 import { SelectField } from "@renderer/components/common/SelectField";
 import { Badge } from "@renderer/components/ui/badge";
@@ -22,8 +29,67 @@ import { useAnalysisSettings, useViewStore } from "@renderer/store/viewStore";
 import { useWatchlistStore } from "@renderer/store/watchlistStore";
 
 /**
- * How the figures are worked out: which share move, which images, which
- * quarters. Behind one button, since the page answers without it.
+ * The measures of fill a store list cannot have: a usual weekday takes ten
+ * stores, a comparison within an image a second listed chain.
+ */
+function measuresOff(stores: readonly Store[]): FillBasis[] {
+  const listed = stores.filter((s) => s.ticker);
+  return [
+    ...(listed.length < MIN_EFFECT_STORES ? (["day-adjusted"] as const) : []),
+    ...(new Set(listed.map((s) => s.ticker)).size < 2
+      ? (["scene-adjusted"] as const)
+      : []),
+  ];
+}
+
+/** Fill as counted, less what the day explains, or against the neighbors. */
+function MeasureChoice(): React.JSX.Element {
+  const { t } = useTranslation();
+  const id = useId();
+  const { measure, set } = useViewStore();
+  const stores = useWatchlistStore((s) => s.active?.stores) ?? [];
+  const off = measuresOff(stores);
+  return (
+    <div className="space-y-1.5">
+      <p className="font-medium">{t("measure.title")}</p>
+      <ToggleGroup
+        type="single"
+        variant="outline"
+        size="sm"
+        value={measure}
+        aria-label={t("measure.title")}
+        aria-describedby={id}
+        onValueChange={(value) => {
+          const next = FILL_BASES.find((basis) => basis === value);
+          if (next) set({ measure: next });
+        }}
+      >
+        {FILL_BASES.map((basis) => (
+          <ToggleGroupItem
+            key={basis}
+            value={basis}
+            className="px-3"
+            disabled={off.includes(basis)}
+          >
+            {t(`measure.option.${basis}`)}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+      <p id={id} className="text-xs text-muted-foreground">
+        {[
+          t(`measure.help.${measure}`),
+          ...off.map((basis) =>
+            t(`measure.off.${basis}`, { n: num(MIN_EFFECT_STORES) }),
+          ),
+        ].join(" ")}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * How the figures are worked out: which share move, which images, which fill,
+ * which quarters. Behind one button, since the page answers without it.
  */
 export function AnalysisControls(): React.JSX.Element {
   const { t } = useTranslation();
@@ -41,7 +107,7 @@ export function AnalysisControls(): React.JSX.Element {
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="w-[26rem] space-y-4 p-4 text-sm"
+        className="w-[29rem] max-w-[calc(100vw-1rem)] space-y-4 p-4 text-sm"
         aria-label={t("controls.title")}
       >
         <div className="space-y-1.5">
@@ -91,6 +157,7 @@ export function AnalysisControls(): React.JSX.Element {
             )}
           </p>
         </div>
+        <MeasureChoice />
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
             <Switch

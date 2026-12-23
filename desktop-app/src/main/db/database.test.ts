@@ -35,6 +35,7 @@ import {
   loadConversation,
   saveConversation,
 } from "./conversations.repo";
+import { listOutcomes } from "./outcomes.repo";
 import { listPriceSeries, readPrices, savePriceSeries } from "./prices.repo";
 import {
   addStudyEvent,
@@ -103,9 +104,13 @@ describe("the database file", () => {
     expect(() => getDb()).not.toThrow();
   });
 
-  it("adds what is new to a file of version 1 or 2 and keeps its data", () => {
+  it("adds what is new to a file of version 1, 2 or 3 and keeps its data", () => {
     insertWatchlist(HEAD, [store("a")]);
-    const withoutJump = "ALTER TABLE study_events DROP COLUMN jump";
+    const withoutJump =
+      "DROP TABLE outcomes; ALTER TABLE study_events DROP COLUMN jump";
+    getDb().exec("DROP TABLE outcomes; PRAGMA user_version = 3");
+    closeDb();
+    expect(listOutcomes()).toEqual([]);
     getDb().exec(`${withoutJump}; PRAGMA user_version = 2`);
     closeDb();
     expect(listStudyEvents()).toEqual([]);

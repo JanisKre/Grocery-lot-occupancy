@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  VALIDATION_THRESHOLDS,
   validationBy,
+  validationCsv,
   validationSamples,
   validationStats,
   type ValidationSample,
@@ -35,6 +37,33 @@ describe("validation samples", () => {
     ]);
     expect(samples[0].band).toEqual({ low: 8, high: 12 });
   });
+
+  it("writes them as a table with the count at every swept threshold", () => {
+    const samples = validationSamples("a", [
+      counted(archived("2020-05-02"), [7, 5, 4], { review: hand(9) }),
+    ]);
+    const csv = validationCsv(
+      samples,
+      new Map([["a", { osm: "way/1", ticker: "KR", state: "OH" }]]),
+    );
+    const [header, row, end] = csv
+      .split("\n")
+      .map((line) => line.split(",") as string[]);
+    expect(end).toEqual([""]);
+    const cell = (name: string): string => row[header.indexOf(name)];
+    expect(row).toHaveLength(12 + VALIDATION_THRESHOLDS.length);
+    expect(
+      ["osm", "captured_at", "source", "capacity", "hand_count"].map(cell),
+    ).toEqual(["way/1", "2020-05-02", "satellite", "100.0", "9"]);
+    expect(cell("pilot_only")).toBe("yes");
+    expect(["count_0.20", "count_0.30", "count_0.40"].map(cell)).toEqual([
+      "7",
+      "5",
+      "4",
+    ]);
+    // Not swept, so no count is made up.
+    expect(cell("count_0.55")).toBe("");
+  });
 });
 
 describe("validation statistics", () => {
@@ -50,6 +79,12 @@ describe("validation statistics", () => {
     detector,
     truth,
     band: { low: detector - 2, high: detector + 2 },
+    capturedAt: "2020-05-02",
+    capacity: 100,
+    model: "lot_vehicles 1",
+    threshold: 0.3,
+    counts: [],
+    pilotOnly: true,
   });
 
   it("measures bias, error and the band, and waits for 12 stores", () => {

@@ -19,9 +19,15 @@ const mocks = vi.hoisted(() => ({
   model: "test@1" as string | null,
   download: vi.fn(),
   archive: vi.fn(),
+  /** When the last image source was added. */
+  sourcesSince: "",
 }));
 vi.mock("electron", () => ({
-  app: { getPath: () => testProfile, getAppPath: () => process.cwd() },
+  app: {
+    getPath: () => testProfile,
+    getAppPath: () => process.cwd(),
+    getLocale: () => "en",
+  },
   utilityProcess: {},
 }));
 vi.mock("../lots/osm-areas", async (original) => ({
@@ -29,8 +35,9 @@ vi.mock("../lots/osm-areas", async (original) => ({
   osmSurroundings: mocks.surroundings,
   surroundingsKept: mocks.kept,
 }));
-vi.mock("../imagery/wayback.service", () => ({
-  waybackLotHistory: mocks.archive,
+vi.mock("../imagery/lot-images.service", () => ({
+  lotImages: mocks.archive,
+  hasNewSources: (at: string) => at < mocks.sourcesSince,
 }));
 vi.mock("../imagery/model.service", () => ({
   downloadModel: mocks.download,
@@ -623,7 +630,9 @@ describe("counting images", () => {
       return () => undefined;
     });
     await run(request(list.id));
-    expect(mocks.archive.mock.calls).toEqual([[second.lat, second.lon]]);
+    expect(mocks.archive.mock.calls).toEqual([
+      [second.lat, second.lon, { radiusM: expect.any(Number) }],
+    ]);
   });
 
   it("fetches missing building outlines for counted images, for a list or one store", async () => {
@@ -651,6 +660,26 @@ describe("counting images", () => {
       });
       expect(job).toMatchObject({ state: "done", awaitingMap: 1 });
     }
+  });
+
+  it("looks a finished store up again after an image source was added", async () => {
+    const list = createWatchlist("w", [storeInput(0)]);
+    const [store] = list.stores;
+    const ref = { watchlistId: list.id, storeId: store.id };
+    updateStore(ref, { lot: { polygon: lotAround(store.lat, store.lon) } });
+    countedImage(ref, store, "2024-04-10", 5);
+    writeSeriesHeader(ref, {
+      lat: store.lat,
+      lon: store.lon,
+      discoveredAt: "2026-12-01T00:00:00.000Z",
+    });
+    const scan = mockScans();
+    await run(request(list.id));
+    expect(scan).not.toHaveBeenCalled();
+    mocks.sourcesSince = "2026-12-02T00:00:00.000Z";
+    await run(request(list.id));
+    mocks.sourcesSince = "";
+    expect(scan).toHaveBeenCalledTimes(1);
   });
 
   it("names a store whose images could not be counted and goes on", async () => {
@@ -703,6 +732,8 @@ describe("counting images", () => {
       ["count", 7],
     ]);
     // The next store's images are looked up meanwhile, once.
-    expect(mocks.archive.mock.calls).toEqual([[later.lat, later.lon]]);
+    expect(mocks.archive.mock.calls).toEqual([
+      [later.lat, later.lon, { radiusM: 125 }],
+    ]);
   });
 });

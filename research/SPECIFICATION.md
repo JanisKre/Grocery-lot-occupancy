@@ -1,6 +1,6 @@
 # Study specification
 
-**Status: draft 0.3 of 22 December 2026, not frozen.** The owner freezes it
+**Status: draft 0.4 of 23 December 2026, not frozen.** The owner freezes it
 by recording the commit hash in "Freeze and amendments" below. From then on
 every change is entered there with its date and reason, and results that
 depend on it are reported as exploratory.
@@ -35,6 +35,9 @@ source when the data set is built, **[D]** a design choice of this draft,
 Nothing in this specification was chosen with knowledge of how fill rates
 relate to any outcome. That includes the widening of the primary sample
 beyond grocery on 22 December 2026.
+Draft 0.4 (23 December 2026) was written with the measurement and test
+code, on constructed data and the pilot's radar data; still no sales figure
+and no price. Its new choices are marked **[D]** and await the owner.
 
 ## 2. Why the design is wider than three chains
 
@@ -178,7 +181,10 @@ detector and threshold) go into a measurement protocol,
   aisle is 28–32 m²). **[K]** One outline per store and period
   (`boundaryPeriods`). Areas the app only estimates because no parking area
   is mapped are not part of any measure; the store enters only once a person
-  has drawn its lot.
+  has drawn its lot. Where OpenStreetMap states parking spaces for the
+  outline and they leave 15 to 60 m² each, that number is recorded beside
+  *K*. It never replaces *K* in the primary measure; a robustness run may
+  use it with the same origin on both sides of a pair. **[D]**
 - **Fill rate** *f = c / K*.
 - An image is included if its resolution lies inside the range the
   detector was validated for (0.35 m or finer for the current model), its
@@ -202,8 +208,10 @@ detector and threshold) go into a measurement protocol,
 
 Version and threshold are chosen on a US label set (sites × dates, both
 orthophoto and satellite scenes) by the mean absolute error of the count
-against the labels, per source class. All images of a study are counted
-with one detector. A later detector change is an amendment.
+against the labels, per source class. The threshold is chosen on half of the labelled sites and
+reported on the other half (`training/us_plan.py`,
+`training/us_report.py`). All images of a study are counted with one
+detector. A later detector change is an amendment.
 
 ### Adjustment for the day
 
@@ -212,6 +220,15 @@ regressed on weekday × firm, a fixed list of US holiday windows, source
 class and store fixed effects, on all included store-images; the adjusted
 fill is the residual plus the store effect. The capture hour is unknown
 (satellite passes are in the late morning) and is not adjusted.
+
+Holiday windows **[D]**: Thursday before to Monday after Easter; Friday
+before to Memorial Day and to Labor Day; 2 to 5 July; Saturday to Wednesday
+before Thanksgiving; Thanksgiving to Sunday; 18 to 24 December;
+25 December; 26 December to 1 January. An effect is estimated only from
+10 stores with an image inside and outside the group, on 5 different days;
+images whose effect cannot be estimated are excluded. Implemented in
+`measurement/fill.py` (`--measure day`) and in the app, where the
+unadjusted fill is the default view.
 
 ### Aggregation
 
@@ -245,13 +262,15 @@ Steps 1 to 3 and the two further measures below are implemented in
 
 All from primary filings on SEC EDGAR (the earnings release, exhibit 99.1
 of the 8-K), hand-collected into a CSV with the accession number and the
-download date per value.
+download date per value, checked by `outcomes/validate.py`. Revenue comes
+from EDGAR's XBRL data; `outcomes/fetch_revenue.py` refuses to run before
+the freeze.
 
 | | Variable | Definition |
 | --- | --- | --- |
 | Y1 | Transaction growth | Year-over-year growth of comparable transactions (traffic) of the US segment, in percent, as reported. Only firms that state a number in every quarterly release (Walmart U.S. [V: 4]; Target, Home Depot, Lowe's and others [K]); the list is in `research/outcomes/disclosure.csv` and is fixed at freeze |
 | Y2 | Comparable sales growth | Year-over-year growth of comparable (identical) sales of the US segment, excluding fuel where the firm sells it, in percent, as reported |
-| Y3 | Revenue surprise | Standardised unexpected revenue: revenue per week minus revenue per week four quarters earlier, minus the mean of that difference over the previous 8 quarters, divided by its standard deviation over those quarters **[K]** |
+| Y3 | Revenue surprise | Standardised unexpected revenue: revenue per week minus revenue per week four quarters earlier, minus the mean of that difference over the previous 8 quarters, divided by its standard deviation over those quarters **[K]**. Revenue as first filed; both quarters of a change use the same XBRL concept; a fourth quarter not filed separately is the annual figure less nine months; all eight earlier changes are required **[D]** |
 | Y4 | Announcement return | Sum over trading days −1 to +1 of the firm's return minus the market return. Day 0 is the first trading day on which the market could react: the day of the 8-K's acceptance time, or the next trading day if it was accepted after 16:00 Eastern |
 
 - Y1 is the outcome closest to the measurement and the first test. It
@@ -298,9 +317,12 @@ With firm *i*, fiscal quarter *q*, segment *g*, calendar quarter *t*:
   Because the firms are still few for cluster-robust inference, the
   decision rests on the p-value of a wild cluster bootstrap by firm
   (9,999 draws, fixed seed; Rademacher weights, Webb weights below
-  12 firms). **[K]**
-- **A link counts as confirmed [D]** only if its in-sample test rejects
-  after Holm's correction and the held-out estimate has the same sign with
+  12 firms). **[K]** It uses the t statistic clustered by firm. In
+  simulation it rejects a true null in 4.5 to 5.8 % of panels with
+  25 firms but in 7.8 % with 9 (`analysis/README.md`); below 12 firms the
+  two-way clustered t is reported beside it. **[D]**
+- **A link counts as confirmed [D]** only if its in-sample test
+  rejects after Holm's correction with a positive estimate and the held-out estimate has the same sign with
   a 90 % interval that excludes zero. Everything else is reported as not
   confirmed, with the estimate and its interval.
 - All four are reported whatever the first one shows.
@@ -320,14 +342,22 @@ With firm *i*, fiscal quarter *q*, segment *g*, calendar quarter *t*:
 - Scenes up to 0.50 m with a detector retrained and validated for them.
 - The grocery subsample; each segment on its own; calendar-quarter effects
   in place of segment × calendar-quarter effects.
+- ΔFill without the adjustment for the day; census regions weighted by
+  store count (missing below 5 pairs in a region). **[D]**
+- ΔFill without images on days with precipitation or lying snow
+  (GHCN-Daily, `weather/`). **[D]**
+
+The app's link-by-link table is descriptive: it removes calendar-quarter
+means only and does not replace P1 to P4.
 
 ### Placebo tests
 
 1. P1 to P4 with the off-lot count in place of ΔFill.
 2. ΔFill of another firm of the same segment and calendar quarter,
    assigned at random (9,999 permutations, fixed seed): the position of
-   the true estimate in that distribution.
+   the true estimate in that distribution. No firm keeps its own value.
 3. Y4 measured around the trading day 30 days before the announcement.
+4. ΔFill two years later in place of ΔFill. **[D]**
 
 ### Power and the decision to run
 
@@ -348,10 +378,10 @@ first of these is run.
 
 | | Check | What it shows |
 | --- | --- | --- |
-| V1 | Counts against hand labels, per source class | Error and bias of the detector on US scenes |
+| V1 | Counts against hand labels, per source class | Error and bias of the detector on US scenes, per resolution band, with the slope of measured on true fill. Draft bars **[D]**: 95 % interval of the bias within ±10 %; 80 % of images within 20 %; slope at least 0.8. No labels exist yet |
 | V2 | Images taken on days a chain is closed (Christmas Day; for Costco also Easter, Memorial Day, Independence Day, Labor Day and Thanksgiving; for Walmart Thanksgiving from 2020 **[K]**) | Fill must be near zero; what remains is staff, abandoned cars and false positives |
 | V3 | Store-week fill against visits from a mobile-device panel (Advan via Dewey, 2019 onwards, academic use only [V: 7]) | Whether fill tracks visits within a store, and whether ΔFill tracks the change in visits per firm-quarter |
-| V4 | Known shocks: the King Soopers strikes from 12 January 2022 (about ten days) and from 6 February 2025 [V: 5]; hurricane closures | Fill at affected stores against the same stores a year earlier and against competitors in the same scene, if images exist in the window |
+| V4 | Known shocks: the King Soopers strikes from 12 January 2022 (about ten days) and from 6 February 2025 [V: 5]; hurricane closures: landfalls of 96 kt or more on the US mainland since 2016 (HURDAT2), stores within 100 km, one day before to three days after **[D]** (`events/`) | Fill at affected stores against the same stores a year earlier and against competitors in the same scene, if images exist in the window |
 
 What the archives hold for V2 and V4 (`validation/README.md`, measured on
 22 December 2026, metadata and catalogue only):
@@ -400,13 +430,23 @@ the primary measure, all eligible images a robustness measure.
 | Purchased archive scenes (0.3–0.5 m) | Confirmatory | Fixed panel of stores and dates; cost and licence to be settled |
 | PlanetScope (about 3 m, daily) | Candidate | No single vehicles; occupied share of the lot. Free research tier of 3,000 km² per month, non-commercial [V: 8] |
 | Sentinel-1 radar (about 20 m, free) | Candidate | Occupancy from backscatter, validated against cameras and applied to 250 French retail car parks [V: 6]. Measured at the 300 stores (`sentinel1_density/README.md`): a median of 7 passes per quarter in one viewing geometry, 36 to 37 of 39 quarters paired a year apart. Every pass is at about 06:00 or 18:00 local solar time, and about one store in ten has no evening pass for months or years after December 2021 |
-| NAIP aerial (public domain, every 2–3 years) **[K]** | Outlines, V1 | Too sparse for a series |
+| NAIP aerial (public domain, every 2–3 years) **[K]** | Outlines, V1 | Too sparse for a series. The app reads it from the USGS service: flight day and resolution per image, admissible at 0.35 m or finer, publication date unknown. Two places checked showed one vintage each, so a change needs a second orthophoto |
+| Own dated imagery | Candidate | Day, resolution, class, vendor and licence as stated by the user; counted only where the licence is stated to allow it |
 
 A source that does not count single vehicles is a different measurement:
 it needs its own protocol and its own H0 checks; sections 3, 5 and 6 apply
 unchanged. For Sentinel-1 the first such check, V2, is passed at Costco on
 draft bars (section 7). The next is a year-over-year change against a
 known change in visits; it needs its own protocol and no outcome data.
+That protocol is a draft (`sentinel1_index/PROTOCOL.md`). On the pilot's
+noise, a chain-quarter of 600 stores could at best show a change of about
+30 % of the closed-to-open difference (22 to 25 % for the lot without the
+roof). The index is therefore no candidate for the confirmatory tests
+unless the strike test and a larger noise sample show otherwise. It is
+reported in dB and never combined with ΔFill.
+
+One capture held by several sources counts once; the copy cleared for
+publication is used unless it is coarser.
 
 The scene-adjusted measure needs another firm's store in the same image.
 By location 75 % of the 68,932 OpenStreetMap stores have one within 1 km, 92 % within
@@ -436,9 +476,12 @@ one retail site; how many pairs of own-lot stores remain is not known.
 - OpenStreetMap shows today's stores. Stores closed before 2026 are
   mostly missing, which favours surviving locations, and its coverage
   differs by chain (`datasets/README.md`).
-- The day adjustment of section 4 is not implemented yet
-  (`measurement/README.md`), and no store-image has been exported from the
-  app.
+- The day adjustment of section 4 is implemented but untested on real
+  counts, and no store-image has been exported from the app.
+- Legs of different resolution can create a change in fill where there is
+  none: by calculation about 2.8 points at 40 % fill for 0.40 m a year ago
+  against 0.30 m now (`docs/detection-benchmark.md`).
+- Only one firm is verified to report transactions; P1 needs 8.
 - Images from an archive are not tradable signals: Y4 tests whether fill
   carries information, not whether a strategy was available.
 - Parking counts were already sold to investors in the years Katona et
@@ -467,9 +510,12 @@ Open:
    mostly prescriptions.
 7. For Sentinel-1: whether the draft bars of the closing-day check stand,
    and the reference for the year-over-year test (the King Soopers strike
-   of February 2025, or a visits panel).
+   of February 2025, or a visits panel), and whether the signal is the lot
+   alone or the lot less the roof, to be decided before the panel is read.
 8. Closing days per chain and the stores and end dates of the King
-   Soopers strikes, from the companies' and the union's statements.
+   Soopers strikes, from the companies' and the union's statements
+   (81 of 102 entries in `events/data/events.csv` are unverified).
+9. The choices marked **[D]** that draft 0.4 added.
 
 ## Freeze and amendments
 

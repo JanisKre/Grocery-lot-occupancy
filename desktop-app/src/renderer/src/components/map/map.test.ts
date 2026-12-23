@@ -37,7 +37,9 @@ describe("base layers", () => {
       url: custom.customTileUrl,
       attribution: "&lt;b&gt;© Me&lt;/b&gt;",
     });
-    expect(aerialLayer(null).url).toMatch(/^https:\/\/[^/]*arcgisonline\.com/);
+    expect(aerialLayer(null).url).toMatch(
+      /^https:\/\/[^/]*arcgisonline\.com\//,
+    );
     expect(escapeHtml(`"'&`)).toBe("&quot;&#39;&amp;");
   });
 

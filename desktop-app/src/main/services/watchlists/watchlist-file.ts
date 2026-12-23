@@ -17,7 +17,7 @@ import { insertNew } from "./watchlists.service";
  */
 
 const FORMAT = "grocery-lot-occupancy/watchlist";
-export const WATCHLIST_FILE_MAX_BYTES = 200 * 1024 * 1024;
+export const WATCHLIST_FILE_MAX_BYTES = 50 * 1024 * 1024;
 export const WATCHLIST_FILE_FILTER = {
   name: "Grocery Lot Occupancy",
   extension: WATCHLIST_FILE_EXTENSION,

@@ -8,6 +8,7 @@ import {
   writePriceFile,
   writeWatchlistFile,
 } from "./measured";
+import { writeXlsx } from "../src/main/services/io/xlsx-write";
 import { expect, importPrices, launchMeasured, test } from "./test";
 
 test("a store file: bad rows are named, the others are added", async ({
@@ -56,6 +57,42 @@ test("a store file: bad rows are named, the others are added", async ({
       ({ stores }) => stores,
     ),
   ).toEqual([2]);
+});
+
+test("a store file: an Excel workbook is read like a text file", async ({
+  launch,
+  folder,
+}) => {
+  const { page } = await launch();
+  await mainOf(page)
+    .getByRole("button", { name: "Choose real stores" })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Add stores" });
+  await dialog.getByRole("tab", { name: "From a file" }).click();
+  const input = dialog.locator("input[type=file]");
+  // A workbook goes through the app's own reader, in its own process: a
+  // note above the column names, numbers as numbers, a notes sheet first.
+  const workbook = join(folder, "stores.xlsx");
+  writeFileSync(
+    workbook,
+    writeXlsx([
+      { name: "Notes", rows: [["Invented stores for a test"]] },
+      {
+        name: "Stores",
+        rows: [
+          ["Invented stores"],
+          [],
+          ["Name", "Chain", "Ticker", "Latitude", "Longitude", "State"],
+          ["Invented store X", "Kroger", "KR", 39.3, -94.7, "MO"],
+          ["Nowhere", "Kroger", "KR", null, null, "MO"],
+          ["Invented store Y", "Kroger", "KR", 39.4, -94.8, "MO"],
+        ],
+      },
+    ]),
+  );
+  await input.setInputFiles(workbook);
+  await expect(dialog).toContainText("2 of 3 rows can be used");
+  await expect(dialog).toContainText("(row 5)");
 });
 
 test("a store file: a problem is described in words", async ({

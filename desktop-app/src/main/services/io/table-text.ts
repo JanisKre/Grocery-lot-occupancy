@@ -1,5 +1,4 @@
-import ExcelJS from "exceljs";
-import { normalizeXlsx } from "./xlsx-normalize";
+import { readXlsxSheets } from "./xlsx-read";
 
 /**
  * Reads CSV, TSV and XLSX into rows of cell texts. What the columns mean is
@@ -81,22 +80,9 @@ export async function readWorkbook(
   xlsx: Buffer,
   score: HeaderScore,
 ): Promise<string[][]> {
-  const wb = new ExcelJS.Workbook();
-  // exceljs typings expect an older Buffer type → cast at the boundary.
-  // Files with namespace-prefixed XML (Open XML SDK) are rewritten first.
-  await wb.xlsx.load(normalizeXlsx(xlsx) as unknown as ArrayBuffer);
   let best: { matrix: string[][]; score: number } | null = null;
-  for (const ws of wb.worksheets) {
-    const matrix: string[][] = [];
-    ws.eachRow({ includeEmpty: true }, (row, rowNumber) => {
-      // values[0] is reserved; the real columns start at index 1.
-      const values = row.values as unknown[];
-      const cells: string[] = [];
-      for (let i = 1; i < values.length; i++)
-        cells.push(cellToString(values[i]));
-      matrix[rowNumber - 1] = cells;
-    });
-    for (let i = 0; i < matrix.length; i++) matrix[i] ??= [];
+  for (const sheet of readXlsxSheets(xlsx)) {
+    const matrix = sheet.read();
     const header = matrix[findHeaderRow(matrix, score)];
     const found = header ? score(header) : 0;
     if (!best || found > best.score) best = { matrix, score: found };
@@ -128,42 +114,26 @@ function chooseDelimiter(lines: string[], score: HeaderScore): string {
   return counts[0][1] > 1 ? counts[0][0] : ",";
 }
 
+const isSpaceOrTab = (ch: string): boolean => ch === " " || ch === "\t";
+
 /**
- * Text of an exceljs cell value: plain values, rich text (a partly bold
- * cell), formula results, hyperlinks, dates and error values.
+ * A cell's line breaks, with the spaces and tabs around them, as ", ".
+ * Written as loops: the pattern `[ \t]*\n[ \t]*` backtracks over every
+ * run of spaces that no line break follows.
  */
-export function cellToString(v: unknown): string {
-  if (v == null) return "";
-  if (typeof v === "number") return String(v);
-  if (v instanceof Date) {
-    if (Number.isNaN(v.getTime())) return "";
-    // A date-only cell is midnight UTC; a time of day is kept.
-    const iso = v.toISOString();
-    return iso.endsWith("T00:00:00.000Z") ? iso.slice(0, 10) : iso;
-  }
-  if (typeof v === "object") {
-    const o = v as {
-      text?: unknown;
-      richText?: Array<{ text?: unknown }>;
-      result?: unknown;
-      error?: unknown;
-      hyperlink?: unknown;
-      formula?: unknown;
-      sharedFormula?: unknown;
-    };
-    if (Array.isArray(o.richText))
-      return o.richText
-        .map((part) => (typeof part?.text === "string" ? part.text : ""))
-        .join("");
-    if (typeof o.text === "string") return o.text;
-    // A hyperlink whose label is itself rich text.
-    if (o.text != null) return cellToString(o.text);
-    if (o.result != null) return cellToString(o.result);
-    if (typeof o.error === "string") return o.error;
-    if (typeof o.hyperlink === "string") return o.hyperlink;
-    return "";
-  }
-  return String(v);
+function joinCellLines(cell: string): string {
+  if (!cell.includes("\n")) return cell;
+  const lines = cell.split("\n");
+  return lines
+    .map((part, index) => {
+      let start = 0;
+      let end = part.length;
+      if (index > 0) while (start < end && isSpaceOrTab(part[start])) start++;
+      if (index < lines.length - 1)
+        while (end > start && isSpaceOrTab(part[end - 1])) end--;
+      return part.slice(start, end);
+    })
+    .join(", ");
 }
 
 function splitLine(line: string, delimiter: string): string[] {
@@ -193,30 +163,40 @@ function tokenize(text: string, delimiter: string): string[][] | null {
   const records: string[][] = [];
   let row: string[] = [];
   let cell = "";
+  // Whether `cell` holds nothing but white space so far. Kept as a flag:
+  // asking `cell.trim()` at every quote, or matching a pattern against a
+  // long run of spaces, takes time quadratic in the cell's length, and a
+  // file of one megabyte would stall the app for minutes.
+  let blank = true;
   let inQuotes = false;
   let line = 0;
   let startLine = 0;
+  const add = (ch: string): void => {
+    cell += ch;
+    if (blank && ch.trim() !== "") blank = false;
+  };
   const endCell = (): void => {
-    row.push(cell.replace(/[ \t]*\n[ \t]*/g, ", "));
+    row.push(joinCellLines(cell));
     cell = "";
+    blank = true;
   };
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (inQuotes) {
       if (ch === '"') {
         if (text[i + 1] === '"') {
-          cell += '"';
+          add('"');
           i++;
         } else {
           inQuotes = false;
         }
       } else if (ch === "\n") {
         line++;
-        cell += ch;
+        add(ch);
       } else if (ch !== "\r") {
-        cell += ch;
+        add(ch);
       }
-    } else if (ch === '"' && cell.trim() === "") {
+    } else if (ch === '"' && blank) {
       cell = "";
       inQuotes = true;
     } else if (ch === delimiter) {
@@ -228,7 +208,7 @@ function tokenize(text: string, delimiter: string): string[][] | null {
       line++;
       startLine = line;
     } else if (ch !== "\r") {
-      cell += ch;
+      add(ch);
     }
   }
   if (inQuotes) return null;

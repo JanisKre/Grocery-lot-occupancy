@@ -16,7 +16,7 @@ import {
   tileCacheSet,
   TTL,
 } from "../core/cache.service";
-import { fetchWithResilience } from "../core/http.service";
+import { fetchWithResilience, readBodyLimited } from "../core/http.service";
 import { overlapSqm, ringCentroid } from "./geometry";
 import { readVectorTile, type TilePoint } from "./mvt";
 import type { OsmArea, OsmSurroundings } from "./osm-areas";
@@ -60,7 +60,7 @@ async function loadTile(
     { timeoutMs: 10_000, retries: 1 },
   );
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  let bytes: Buffer = Buffer.from(await res.arrayBuffer());
+  let bytes: Buffer = await readBodyLimited(res, MAX_TILE_BYTES);
   // Usually unpacked by the network stack already.
   if (bytes[0] === 0x1f && bytes[1] === 0x8b)
     bytes = gunzipSync(bytes, { maxOutputLength: MAX_TILE_BYTES });

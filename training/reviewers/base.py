@@ -133,10 +133,21 @@ class Reviewer:
         return result
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """The request carries an API key: urllib would send it on to whatever
+    address a redirect names, another host or plain http included."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_opener = urllib.request.build_opener(_NoRedirect)
+
+
 def post_json(url: str, body: dict, headers: dict[str, str], timeout: float) -> dict:
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", **headers}, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as res:
+        with _opener.open(req, timeout=timeout) as res:
             return json.loads(res.read())
     except urllib.error.HTTPError as err:
         detail = err.read()[:300].decode("utf-8", "replace")

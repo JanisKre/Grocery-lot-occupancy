@@ -1,4 +1,3 @@
-import sharp from "sharp";
 import { outerRings } from "@shared/boundary-geometry-utils";
 import { DETECTION_ZOOM, TILE_SIZE } from "@shared/constants";
 import {
@@ -23,6 +22,7 @@ import {
 import { fetchWithResilience, readBodyLimited } from "../core/http.service";
 import { reclaimCacheSpace } from "../../db/cache-database";
 import { fetchCustomTile } from "./custom-tile-fetch";
+import { openTileImage } from "./tile-image";
 import {
   tileSourceForCandidate,
   type TileSource,
@@ -151,11 +151,11 @@ async function decodeTile(
 ): Promise<Buffer | null> {
   try {
     if (strict) {
-      const { isOpaque, channels } = await sharp(bytes).stats();
+      const { isOpaque, channels } = await openTileImage(bytes).stats();
       if (!isOpaque || channels.slice(0, 3).every((c) => c.min === c.max))
         return null;
     }
-    return await sharp(bytes)
+    return await openTileImage(bytes)
       .resize(TILE_SIZE, TILE_SIZE, { fit: "fill" })
       .removeAlpha()
       .raw()
@@ -191,7 +191,7 @@ async function loadBlock(
   const size = [nx * TILE_SIZE, ny * TILE_SIZE] as const;
   const decode = async (bytes: Buffer): Promise<Buffer | null> => {
     try {
-      const { data, info } = await sharp(bytes)
+      const { data, info } = await openTileImage(bytes)
         .toColourspace("srgb")
         .ensureAlpha()
         .raw()

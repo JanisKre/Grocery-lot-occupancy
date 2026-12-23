@@ -1,7 +1,8 @@
 import { crc32, deflateRawSync, inflateRawSync } from "node:zlib";
 
 /**
- * Minimal ZIP reader and writer for XLSX packages (spreadsheet import). The reader uses the central directory,
+ * Minimal ZIP reader and writer for XLSX packages (spreadsheet import and
+ * export) and the replication package. The reader uses the central directory,
  * so it does not depend on local-header sizes, and caps the inflated size so
  * a malformed or hostile archive cannot exhaust memory.
  */
@@ -12,6 +13,18 @@ const LOCAL_SIGNATURE = 0x04034b50;
 /** End-of-central-directory record plus the longest possible comment. */
 const EOCD_SEARCH_BYTES = 22 + 0xffff;
 export const ZIP_MAX_ENTRY_BYTES = 32 * 1024 * 1024;
+/** A workbook has a few dozen parts; thousands of sheets or images are not one. */
+export const ZIP_MAX_ENTRIES = 4096;
+/** Everything a package may inflate to in one reading. */
+export const ZIP_MAX_TOTAL_BYTES = 256 * 1024 * 1024;
+
+/** The archive is larger than this reader accepts (a "zip bomb"). */
+export class ZipLimitError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ZipLimitError";
+  }
+}
 
 export interface ZipEntry {
   name: string;
@@ -21,6 +34,8 @@ export interface ZipEntry {
 export function readZipEntries(zip: Buffer): ZipEntry[] {
   const eocd = findEndOfCentralDirectory(zip);
   const count = zip.readUInt16LE(eocd + 10);
+  if (count > ZIP_MAX_ENTRIES)
+    throw new ZipLimitError("ZIP archive has too many entries");
   let offset = zip.readUInt32LE(eocd + 16);
   const entries: ZipEntry[] = [];
   for (let i = 0; i < count; i++) {
@@ -61,7 +76,8 @@ function readEntry(
   compressedSize: number,
   size: number,
 ): Buffer {
-  if (size > ZIP_MAX_ENTRY_BYTES) throw new Error("ZIP entry too large");
+  if (size > ZIP_MAX_ENTRY_BYTES)
+    throw new ZipLimitError("ZIP entry too large");
   if (
     localOffset + 30 > zip.length ||
     zip.readUInt32LE(localOffset) !== LOCAL_SIGNATURE

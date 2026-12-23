@@ -18,8 +18,10 @@ other systems needs `--device cpu` and is slow.
    `training/.venv` (Python 3.11/3.12), installs `requirements.txt`, runs
    `npm ci` and `npm run build:studio` when needed, and then starts the
    server. The first run downloads PyTorch and takes several minutes.
-3. Wait for the line `training studio at http://127.0.0.1:8770/`, then open
-   that URL for the user (built-in browser or `open http://127.0.0.1:8770`).
+3. Wait for the line `training studio at http://127.0.0.1:8770/?k=…`, then
+   open exactly that URL for the user, key included (built-in browser or
+   `open "<url>"`). The key changes with every start; without it the studio
+   answers 403, so that no other program on the computer can read the page.
    If the port is taken, pass `--port 8771`.
 4. The language switch (Deutsch / English / Français) is in the studio's
    navbar; the choice is remembered in the browser.

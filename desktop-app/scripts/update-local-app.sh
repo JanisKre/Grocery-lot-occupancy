@@ -85,7 +85,8 @@ STAMP="node_modules/.update-local-app.deps"
 deps="$(shasum -a 256 package-lock.json | cut -d' ' -f1)"
 if [[ ! -d node_modules || "$(cat "$STAMP" 2>/dev/null || true)" != "$deps" ]]; then
   say "Dependencies changed: npm ci and native rebuild"
-  npm ci --no-audit --no-fund
+  # Install scripts off, as in CI; the native modules are rebuilt below.
+  npm ci --ignore-scripts --no-audit --no-fund
   npm run rebuild
   echo "$deps" >"$STAMP"
 fi

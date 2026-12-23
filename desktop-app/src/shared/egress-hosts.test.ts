@@ -58,6 +58,15 @@ describe("isBuiltInEgressUrl", () => {
 });
 
 describe("configuredEgressHosts", () => {
+  it("takes no pattern from a saved address", () => {
+    expect(
+      configuredEgressHosts(
+        { customTileUrl: "https://*.com/{z}/{x}/{y}.png" },
+        {},
+      ),
+    ).toEqual([]);
+  });
+
   const settings = {
     language: "en",
     llm: { provider: "custom", baseUrl: "https://ai.corp.example/v1" },
@@ -148,7 +157,8 @@ describe("the built-in list covers the code", () => {
   const root = resolve(__dirname, "..");
   const files = ["main", "shared"].flatMap((dir) =>
     readdirSync(join(root, dir), { recursive: true, encoding: "utf8" })
-      .filter((f) => f.endsWith(".ts") && !/\.test\.ts$/.test(f))
+      // Tests and what only tests import (`*.test-setup.ts`) request nothing.
+      .filter((f) => f.endsWith(".ts") && !/\.test(-setup)?\.ts$/.test(f))
       .map((f) => join(root, dir, f)),
   );
 

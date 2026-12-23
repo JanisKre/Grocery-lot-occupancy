@@ -217,9 +217,9 @@ export const ipcRequest = {
   "jobs:list": z.void(),
   "series:scan": StoreRefSchema.extend({
     /** Only these images (a retry, "count this image"); default: all due. */
+    // Keys only: what an image is (capture date, resolution, licence) is
+    // looked up by the main process, never taken from the window.
     keys: z.array(SceneKeySchema).min(1).max(300).optional(),
-    /** Images to add first (the one the map shows), so no lookup is needed. */
-    images: z.array(ImageryCandidateSchema).min(1).max(10).optional(),
   }),
   "series:cancel": StoreRefSchema,
   "series:get": StoreRefSchema,

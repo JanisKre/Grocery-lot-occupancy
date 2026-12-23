@@ -112,7 +112,15 @@ function collectHosts(value: unknown, out: Set<string>, depth: number): void {
   if (depth > MAX_DEPTH) return;
   if (typeof value === "string") {
     const url = parse(value.trim());
-    if (url && (url.protocol === "https:" || url.protocol === "http:"))
+    // A saved address names one host. A name with "*" in it (a tile
+    // template such as "https://*.com/{z}/{x}/{y}") would be read as a
+    // pattern further down and open every host under it; patterns come
+    // from the policy's `windowHosts` only.
+    if (
+      url &&
+      (url.protocol === "https:" || url.protocol === "http:") &&
+      !url.hostname.includes("*")
+    )
       out.add(url.hostname.toLowerCase());
   } else if (Array.isArray(value)) {
     for (const item of value) collectHosts(item, out, depth + 1);

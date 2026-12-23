@@ -247,7 +247,10 @@ export function HeldOutNotice({
         }
         action={t("heldOut.confirmAction")}
         onConfirm={async () => {
-          await window.api.openHeldOut([...tickers]);
+          const { opened } = await window.api.openHeldOut([...tickers]);
+          // The app asks once more in a dialog of its own; declined there,
+          // nothing was opened.
+          if (!tickers.every((ticker) => opened.includes(ticker))) return;
           setView({ includeHeldOut: true });
           onOpened();
         }}

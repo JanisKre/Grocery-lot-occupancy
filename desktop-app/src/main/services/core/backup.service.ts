@@ -19,6 +19,8 @@ import {
   SCHEMA_VERSION,
 } from "../../db/database";
 import { IS_SECRET } from "../../db/secret-settings";
+import { settingsHosts } from "@shared/settings-hosts";
+import { listed } from "../../native-confirm";
 import { getSettings } from "./settings.service";
 
 /**
@@ -56,7 +58,13 @@ export type BackupProblem =
   "not-a-database" | "not-this-app" | "newer-schema" | "damaged";
 
 export type BackupCheck =
-  | { ok: true; schemaVersion: number; watchlists: number }
+  | {
+      ok: true;
+      schemaVersion: number;
+      watchlists: number;
+      /** Servers the backup's settings name (AI, tiles, Overpass). */
+      hosts: string[];
+    }
   | { ok: false; problem: BackupProblem; schemaVersion?: number };
 
 function hasSqliteHeader(path: string): boolean {
@@ -103,16 +111,54 @@ export function checkBackupFile(
     if (schemaVersion > supportedVersion) {
       return { ok: false, problem: "newer-schema", schemaVersion };
     }
+    // The file becomes the app's database: a trigger or view in it would
+    // run inside every later write or read. The app's own are known by
+    // name; a file with any other was not written by this app.
+    const foreign = db
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type IN ('trigger', 'view')",
+      )
+      .all() as Array<{ name: string }>;
+    if (foreign.some(({ name }) => !OWN_TRIGGERS.has(name))) {
+      return { ok: false, problem: "not-this-app", schemaVersion };
+    }
     const check = db.pragma("quick_check", { simple: true });
     if (check !== "ok") return { ok: false, problem: "damaged", schemaVersion };
     const { n } = db.prepare("SELECT COUNT(*) AS n FROM watchlists").get() as {
       n: number;
     };
-    return { ok: true, schemaVersion, watchlists: n };
+    return { ok: true, schemaVersion, watchlists: n, hosts: namedHosts(db) };
   } catch {
     return { ok: false, problem: "damaged" };
   } finally {
     db?.close();
+  }
+}
+
+/**
+ * Triggers the app has ever created (database.ts); it has no views.
+ * `stock_series_site_removed` belonged to an earlier schema.
+ */
+const OWN_TRIGGERS: ReadonlySet<string> = new Set([
+  "study_events_no_update",
+  "study_events_no_delete",
+  "stock_series_site_removed",
+]);
+
+/**
+ * The servers the settings of a backup would make the app contact. They
+ * come with the file, so the question before a restore names them.
+ */
+function namedHosts(db: Database.Database): string[] {
+  try {
+    const row = db
+      .prepare("SELECT value FROM settings WHERE key = 'app.settings'")
+      .get() as { value: string } | undefined;
+    const stored: unknown = row ? JSON.parse(row.value) : null;
+    return stored && typeof stored === "object" ? settingsHosts(stored) : [];
+  } catch {
+    // No readable settings: nothing they could name.
+    return [];
   }
 }
 
@@ -340,18 +386,24 @@ const RESTORE_TEXT = {
     message: "Backup wiederherstellen?",
     detail: (n: number) =>
       `Das Backup enthält ${n} Watchlist(s). Es ersetzt alle Watchlists, Zählungen, Kursreihen, Geschäftszahlen, Chats und Einstellungen. API-Schlüssel dieses Computers bleiben, und das Studienprotokoll wird mit dem des Backups zusammengeführt. Deine aktuelle Datenbank bleibt als Kopie im Datenordner erhalten. Die App startet danach neu.`,
+    hosts: (names: string) =>
+      `Die Einstellungen des Backups nennen diese Server, die die App danach anspricht: ${names}. Stelle es nur wieder her, wenn du sie kennst.`,
     buttons: ["Abbrechen", "Wiederherstellen und neu starten"],
   },
   en: {
     message: "Restore the backup?",
     detail: (n: number) =>
       `The backup holds ${n} watchlist(s). It replaces all watchlists, counts, price series, reported figures, chats and settings. This computer’s API keys stay, and the study record is merged with the backup’s. Your current database is kept as a copy in the data folder. The app restarts afterwards.`,
+    hosts: (names: string) =>
+      `The backup’s settings name these servers, which the app will contact afterwards: ${names}. Restore it only if you know them.`,
     buttons: ["Cancel", "Restore and restart"],
   },
   fr: {
     message: "Restaurer la sauvegarde ?",
     detail: (n: number) =>
       `La sauvegarde contient ${n} liste(s) de suivi. Elle remplace toutes les listes, comptages, séries de cours, chiffres publiés, conversations et réglages. Les clés API de cet ordinateur restent, et le journal de l’étude est fusionné avec celui de la sauvegarde. La base de données actuelle est conservée en copie dans le dossier de données. L’application redémarre ensuite.`,
+    hosts: (names: string) =>
+      `Les réglages de la sauvegarde nomment ces serveurs, que l’application contactera ensuite : ${names}. Ne la restaurez que si vous les connaissez.`,
     buttons: ["Annuler", "Restaurer et redémarrer"],
   },
 } as const;
@@ -403,7 +455,10 @@ export async function requestRestore(
   const confirm = {
     type: "warning" as const,
     message: text.message,
-    detail: text.detail(check.watchlists),
+    detail:
+      check.hosts.length > 0
+        ? `${text.detail(check.watchlists)}\n\n${text.hosts(listed(check.hosts))}`
+        : text.detail(check.watchlists),
     buttons: [...text.buttons],
     defaultId: 0,
     cancelId: 0,

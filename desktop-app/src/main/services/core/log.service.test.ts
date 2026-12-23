@@ -33,6 +33,12 @@ describe("redactSecrets", () => {
     expect(line).toContain("[redacted");
   });
 
+  it("masks a key sent with the apikey scheme", () => {
+    const key = ["0a1b2c3d", "4e5f6071"].join("");
+    const line = redactSecrets(`Authorization: apikey ${key}`);
+    expect(line).not.toContain(key);
+  });
+
   it("masks credentials in URLs and query parameters", () => {
     const line = redactSecrets(
       "GET https://user:pa55@proxy.example/x?api_key=secret123&lat=50.1",

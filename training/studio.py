@@ -1238,15 +1238,21 @@ def release_commands(folder: Path, tag: str, repository: str) -> dict:
 # --- HTTP -----------------------------------------------------------------------------
 
 
-def make_handler(port: int, token: str):
+SESSION_COOKIE = "studio_session"
+
+
+def make_handler(port: int, token: str, access: str):
+    """`access` is the key in the address the studio prints at start; `token` goes into the page."""
     allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):  # quiet
             pass
 
-        def send(self, status: int, body: bytes, ctype: str) -> None:
+        def send(self, status: int, body: bytes, ctype: str, cookie: str | None = None) -> None:
             self.send_response(status)
+            if cookie:
+                self.send_header("Set-Cookie", f"{SESSION_COOKIE}={cookie}; HttpOnly; SameSite=Strict; Path=/")
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
@@ -1273,7 +1279,7 @@ def make_handler(port: int, token: str):
                 self.fail(ApiError("forbidden", HTTPStatus.FORBIDDEN))
                 return False
             origin = self.headers.get("Origin")
-            if origin and origin.split("//", 1)[-1] not in allowed_hosts:
+            if origin and origin not in {f"http://{host}" for host in allowed_hosts}:
                 self.fail(ApiError("forbidden", HTTPStatus.FORBIDDEN))
                 return False
             return True
@@ -1305,8 +1311,30 @@ def make_handler(port: int, token: str):
             if self.guard():
                 self.safely(self.get)
 
+        def admitted(self) -> bool:
+            """Whether this browser opened the page with the key of this start (it then holds the cookie)."""
+            for part in (self.headers.get("Cookie") or "").split(";"):
+                name, _, value = part.strip().partition("=")
+                if name == SESSION_COOKIE and secrets.compare_digest(value, access):
+                    return True
+            return False
+
         def get(self) -> None:
-            path = self.path.split("?", 1)[0]
+            path, _, query = self.path.partition("?")
+            # Another program on this computer can reach the port as well. The page (with the token for
+            # changes), the tiles and the status are therefore only given to the browser that was opened
+            # with the address printed at start: its key admits once, a cookie from then on.
+            with_key = any(secrets.compare_digest(part, f"k={access}") for part in query.split("&"))
+            if path == "/" and not (with_key or self.admitted()):
+                self.send(
+                    HTTPStatus.FORBIDDEN,
+                    b"<!doctype html><meta charset=utf-8><title>Training Studio</title><body style='font:15px system-ui;padding:40px'>"
+                    b"<h1>Training Studio</h1><p>Open the address the studio printed when it started (it ends in <code>?k=...</code>).</p>",
+                    "text/html; charset=utf-8",
+                )
+                return
+            if path.startswith("/api/") and not self.admitted():
+                raise ApiError("bad_token", HTTPStatus.FORBIDDEN)
             if path == "/":
                 index = DIST / "index.html"
                 if not index.exists():
@@ -1318,7 +1346,7 @@ def make_handler(port: int, token: str):
                         "text/html; charset=utf-8",
                     )
                     return
-                self.send(200, index.read_text().replace("__STUDIO_TOKEN__", token).encode(), "text/html; charset=utf-8")
+                self.send(200, index.read_text().replace("__STUDIO_TOKEN__", token).encode(), "text/html; charset=utf-8", cookie=access)
             elif path == "/favicon.ico":
                 self.send(HTTPStatus.NO_CONTENT, b"", "image/x-icon")
             elif ASSET.match(path) and (asset := contained(DIST, path.lstrip("/"))).is_file():
@@ -1402,8 +1430,9 @@ def main() -> None:
 
     STUDIO.mkdir(parents=True, exist_ok=True)
     token = secrets.token_urlsafe(24)
-    url = f"http://127.0.0.1:{args.port}/"
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(args.port, token))
+    access = secrets.token_urlsafe(24)
+    url = f"http://127.0.0.1:{args.port}/?k={access}"
+    server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(args.port, token, access))
     print(f"training studio at {url} — Ctrl+C to stop (running steps keep going)")
     if not args.no_browser:
         webbrowser.open(url)

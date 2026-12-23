@@ -70,6 +70,11 @@ Consequences worth knowing:
 6. `analysis/` puts it together with `shared/analysis/`.
 7. `export/` writes tables and pictures with sources and limits.
 
+Store lists come in as CSV, TSV or Excel files and tables go out as CSV or
+Excel. `io/` reads and writes both itself: `xlsx-read.ts` and
+`xlsx-write.ts` on top of `zip.ts` and `xml-tokens.ts`, with no spreadsheet
+library. A workbook is read in its own process (`workers/xlsx-import.worker.ts`).
+
 ## Data
 
 `lot-occupancy.db`: watchlists, one row per store, image series, scenes with

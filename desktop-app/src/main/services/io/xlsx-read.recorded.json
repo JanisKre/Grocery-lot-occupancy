@@ -1,0 +1,197 @@
+{
+  "cell types": [
+    {
+      "name": "Types",
+      "matrix": [
+        [
+          "plain",
+          "rich text end",
+          "東京",
+          "  spaced  ",
+          "a & b <c> \"d\" é 😀",
+          "line one\r\nline two",
+          "",
+          "_x0041_ stays"
+        ],
+        ["inline", "inline rich", "a & b", "formula text"],
+        [
+          "42",
+          "-3.5",
+          "0.0015",
+          "0",
+          "12345678901234567000",
+          "0.1",
+          "1e+21",
+          "45040"
+        ],
+        ["true", "false", "#N/A", "#DIV/0!"],
+        ["2", "ab", "true", "#DIV/0!", "", "84"],
+        ["", "", "7", "", "", "-7"]
+      ]
+    }
+  ],
+  "dates": [
+    {
+      "name": "Dates",
+      "matrix": [
+        [
+          "2024-01-05",
+          "2024-01-05T12:00:00.000Z",
+          "1899-12-30T18:00:00.000Z",
+          "2024-01-05",
+          "12.5",
+          "2024-01-05",
+          "1234.5"
+        ],
+        [
+          "2024-01-05",
+          "1899-12-31T12:00:00.000Z",
+          "99.9",
+          "2024-01-05T02:57:46.598Z",
+          "3.14",
+          "5",
+          "2.5",
+          "0.25"
+        ],
+        [
+          "1899-12-31",
+          "1900-02-28",
+          "1900-03-01",
+          "1899-12-25",
+          "9999-12-31",
+          "",
+          "2024-01-05",
+          "1899-12-31"
+        ],
+        ["2024-01-05T23:59:59.999Z", "2024-01-05T00:00:00.086Z", "45296"]
+      ]
+    }
+  ],
+  "1904 dates": [
+    {
+      "name": "Mac",
+      "matrix": [["2024-01-05", "1904-01-01", "43834"]]
+    }
+  ],
+  "rows and columns with gaps": [
+    {
+      "name": "Sparse",
+      "matrix": [
+        ["x", "", "3", "", "", "6"],
+        [],
+        ["", "2"],
+        [],
+        [],
+        [],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "27"
+        ],
+        [],
+        []
+      ]
+    }
+  ],
+  "links": [
+    {
+      "name": "Links",
+      "matrix": [
+        ["label", "https://example.org/b", "", "5"],
+        ["label", "label"]
+      ]
+    }
+  ],
+  "several sheets": [
+    {
+      "name": "First & <foremost>",
+      "matrix": [["1"]]
+    },
+    {
+      "name": "Second",
+      "matrix": [["2"]]
+    },
+    {
+      "name": "Last",
+      "matrix": [[], ["", "3"]]
+    }
+  ],
+  "written by the Open XML SDK": [
+    {
+      "name": "Notes",
+      "matrix": [["Metric", "Value"]]
+    },
+    {
+      "name": "Stores",
+      "matrix": [
+        ["Sample Dataset", "Sample Dataset"],
+        ["Taken from OpenStreetMap"],
+        [],
+        [
+          "ID",
+          "Store Name",
+          "Street",
+          "ZIP Code",
+          "City",
+          "State",
+          "Latitude",
+          "Longitude",
+          "Chain"
+        ],
+        [
+          "1",
+          "Kroger Mason",
+          "Main St 1",
+          "45040",
+          "Mason",
+          "OH",
+          "39.36",
+          "-84.31",
+          "Kroger"
+        ],
+        [],
+        [
+          "2",
+          "Kroger Lebanon",
+          "Broadway 2",
+          "45036",
+          "Lebanon",
+          "OH",
+          "39.43",
+          "-84.21",
+          "Kroger"
+        ]
+      ]
+    }
+  ],
+  "an empty workbook": [
+    {
+      "name": "Empty",
+      "matrix": []
+    }
+  ]
+}

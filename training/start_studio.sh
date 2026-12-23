@@ -5,7 +5,7 @@
 #   training/start_studio.sh --port 8771     # any studio.py option is passed through
 #   training/start_studio.sh --check         # only report what is missing, change nothing
 #
-# It creates training/.venv (Python 3.11 or 3.12), installs requirements.txt
+# It creates training/.venv (Python 3.11 or 3.12), installs the Python packages (requirements.lock.txt where it fits, else requirements.txt)
 # when it changed, runs `npm ci` in desktop-app/ when node_modules is missing,
 # rebuilds the studio UI when its sources are newer than the build, and then
 # starts studio.py. Set TRAINING_DATA_DIR / TRAINING_APP_MODELS_DIR to work in
@@ -37,11 +37,26 @@ find_python() {
 }
 
 # --- Python environment ------------------------------------------------------
-req_hash="$(shasum "$TRAINING/requirements.txt" | cut -d' ' -f1)"
+# Where the lock fits (it is a freeze of macOS arm64 with Python 3.12), the
+# exact versions it records are installed: what a release of a package
+# published tomorrow contains is then no part of this environment, and the
+# passports name what really ran. Elsewhere the ranges of requirements.txt
+# apply, as before.
+if [[ -x "$VENV/bin/python" ]]; then
+  env_python="$VENV/bin/python"
+else
+  env_python="$(find_python)"
+fi
+REQ="$TRAINING/requirements.txt"
+if [[ "$(uname -sm)" == "Darwin arm64" && -n "$env_python" ]] &&
+  "$env_python" -c 'import sys; sys.exit(0 if sys.version_info[:2] == (3, 12) else 1)'; then
+  REQ="$TRAINING/requirements.lock.txt"
+fi
+req_hash="$(shasum "$REQ" | cut -d' ' -f1)"
 if [[ ! -x "$VENV/bin/python" ]]; then
   missing+=("Python venv (training/.venv)")
 elif [[ "$(cat "$VENV/.requirements-hash" 2>/dev/null)" != "$req_hash" ]]; then
-  missing+=("Python packages (requirements.txt changed or never installed)")
+  missing+=("Python packages ($(basename "$REQ") changed or never installed)")
 fi
 
 # --- Node / studio UI ----------------------------------------------------------
@@ -80,13 +95,13 @@ if [[ ! -x "$VENV/bin/python" ]]; then
 fi
 if [[ "$(cat "$VENV/.requirements-hash" 2>/dev/null)" != "$req_hash" ]]; then
   say "Installing Python packages (first time takes a few minutes)"
-  "$VENV/bin/pip" install --upgrade pip >/dev/null
-  "$VENV/bin/pip" install -r "$TRAINING/requirements.txt"
+  "$VENV/bin/pip" install --disable-pip-version-check -r "$REQ"
   echo "$req_hash" >"$VENV/.requirements-hash"
 fi
 if [[ ! -d "$APP/node_modules" ]]; then
   say "Installing Node packages (npm ci)"
-  (cd "$APP" && npm ci)
+  # Install scripts off, as in CI: building the studio UI needs none.
+  (cd "$APP" && npm ci --ignore-scripts)
 fi
 if [[ $needs_build == 1 ]]; then
   say "Building the studio UI"

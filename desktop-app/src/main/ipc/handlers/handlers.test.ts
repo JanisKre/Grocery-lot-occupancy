@@ -23,6 +23,9 @@ const electron = vi.hoisted(() => ({
   listeners: new Map<string, Listener>(),
   openPath: "",
   savePath: "",
+  /** The answer to the main process's own questions, and what it asked. */
+  goAhead: true,
+  asked: [] as { message: string; detail: string }[],
 }));
 vi.mock("electron", () => ({
   app: {
@@ -51,6 +54,12 @@ vi.mock("electron", () => ({
       canceled: !electron.openPath,
       filePaths: [electron.openPath],
     }),
+    showMessageBox: async (
+      ...args: [unknown, { message: string; detail: string }]
+    ) => {
+      electron.asked.push(args[1]);
+      return { response: electron.goAhead ? 1 : 0 };
+    },
   },
   safeStorage: { isEncryptionAvailable: () => false },
   session: {},
@@ -111,6 +120,8 @@ beforeEach(() => {
   const error = vi.spyOn(console, "error");
   error.mockClear();
   sent.mockClear();
+  electron.goAhead = true;
+  electron.asked.length = 0;
   return () => expect(error).not.toHaveBeenCalled();
 });
 
@@ -225,6 +236,63 @@ describe("a watchlist of real stores", () => {
     expect(copy?.id).not.toBe(list.id);
     await call(IPC.deleteWatchlist, { watchlistId: list.id });
     expect(await call(IPC.loadWatchlist, { watchlistId: list.id })).toBeNull();
+  });
+});
+
+describe("what the main process asks itself", () => {
+  it("saves a server named for the first time only when confirmed", async () => {
+    const overpassUrl = "https://overpass.example.org/api/interpreter";
+    electron.goAhead = false;
+    const declined = await call(IPC.setSettings, {
+      settings: { overpassUrl, autoUpdateCheck: false },
+    });
+    expect(electron.asked).toHaveLength(1);
+    expect(electron.asked[0].detail).toContain("overpass.example.org");
+    // Nothing of the update is saved.
+    expect(declined.overpassUrl).toBeUndefined();
+    expect((await call(IPC.getSettings)).overpassUrl).toBeUndefined();
+
+    electron.goAhead = true;
+    const saved = await call(IPC.setSettings, { settings: { overpassUrl } });
+    expect(saved.overpassUrl).toBe(overpassUrl);
+    // Known from now on: another path on it asks nothing.
+    electron.asked.length = 0;
+    await call(IPC.setSettings, {
+      settings: { overpassUrl: "https://overpass.example.org/other" },
+    });
+    await call(IPC.setSettings, { settings: { overpassUrl: null } });
+    expect(electron.asked).toHaveLength(0);
+  });
+
+  it("asks nothing for this computer, built-in services and other settings", async () => {
+    await call(IPC.setSettings, {
+      settings: {
+        language: "en",
+        llm: {
+          provider: "local",
+          model: "m",
+          baseUrl: "http://127.0.0.1:11434/v1",
+        },
+      },
+    });
+    expect(electron.asked).toHaveLength(0);
+    await call(IPC.setSettings, { settings: { llm: null } });
+  });
+
+  it("opens the held-out period and empties the AI log only when confirmed", async () => {
+    electron.goAhead = false;
+    const before = (await call(IPC.studyStatus)).events.length;
+    const status = await call(IPC.openHeldOut, {
+      tickers: ["WMT"],
+      confirm: "open-held-out-period",
+    });
+    expect(electron.asked.at(-1)?.detail).toContain("WMT");
+    expect(status.opened).not.toContain("WMT");
+    expect(status.events).toHaveLength(before);
+    expect(await call(IPC.aiLogClear, { confirm: "clear-ai-log" })).toEqual({
+      ok: false,
+    });
+    expect(electron.asked).toHaveLength(2);
   });
 });
 

@@ -19,6 +19,12 @@ on:
 permissions:
   contents: read
 
+# A tag push and a manual run for the same tag would both write the draft's
+# assets; the second waits for the first instead.
+concurrency:
+  group: release-${{ inputs.release_tag || github.ref_name }}
+  cancel-in-progress: false
+
 defaults:
   run:
     working-directory: desktop-app
@@ -35,10 +41,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # A release is built from a version tag and nothing else: the manual
+      # run's input would otherwise also take a branch name or a commit, and
+      # build that with the release jobs' write access. Every later job
+      # needs this one; their checkouts ask for refs/tags/<tag> as well. A
+      # manual run without "publish" stays a dry run of any ref.
+      - name: Check the release tag
+        if: github.event_name == 'push' || inputs.publish
+        working-directory: .
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Not a version tag: $RELEASE_TAG"
+            exit 1
+          fi
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ env.RELEASE_TAG }}
+          ref: ${{ (github.event_name == 'push' || inputs.publish) && format('refs/tags/{0}', env.RELEASE_TAG) || env.RELEASE_TAG }}
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: 22
@@ -76,7 +95,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ env.RELEASE_TAG }}
+          ref: ${{ (github.event_name == 'push' || inputs.publish) && format('refs/tags/{0}', env.RELEASE_TAG) || env.RELEASE_TAG }}
       - name: Ensure one draft release exists
         if: github.event_name == 'push' || inputs.publish
         env:
@@ -108,7 +127,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ env.RELEASE_TAG }}
+          ref: ${{ (github.event_name == 'push' || inputs.publish) && format('refs/tags/{0}', env.RELEASE_TAG) || env.RELEASE_TAG }}
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: 22
@@ -143,7 +162,10 @@ jobs:
           RELEASE_PLATFORM: ${{ matrix.os }}
         run: npm sbom --sbom-format cyclonedx --sbom-type application --omit dev > "release/SBOM-${RELEASE_PLATFORM}.cdx.json"
 
+      # Not on a dry run: its installers are for trying out, and a public
+      # provenance statement for them would look like a release's.
       - name: Attest release artifacts
+        if: github.event_name == 'push' || inputs.publish
         uses: actions/attest-build-provenance@v4.2.2
         with:
           subject-path: ${{ matrix.os == 'macos-latest' && 'desktop-app/release/*.dmg,desktop-app/release/*.pkg' || 'desktop-app/release/*.exe,desktop-app/release/*.msi' }}
@@ -166,6 +188,21 @@ jobs:
           files=(release/*.dmg release/*.dmg.blockmap release/*.pkg release/*.exe release/*.exe.blockmap release/*.msi release/latest*.yml)
           ((${#files[@]})) || { echo "No platform artifacts found" >&2; exit 1; }
           gh release upload "$RELEASE_TAG" "${files[@]}" --clobber
+
+      # What this run built, kept where only this run can write: the draft
+      # release can be changed by anyone with write access until it is
+      # published, a workflow artifact cannot. publish-release holds the
+      # draft's assets against these files.
+      - name: Keep checksums for the publish check
+        if: github.event_name == 'push' || inputs.publish
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: built-${{ matrix.os }}
+          path: |
+            desktop-app/release/SHA256SUMS-*.txt
+            desktop-app/release/SBOM-*.cdx.json
+          if-no-files-found: error
+          retention-days: 7
 
       # A dry run (workflow_dispatch without publish) keeps the installers
       # as workflow artifacts for a week, so a new target such as MSI or PKG
@@ -197,11 +234,64 @@ jobs:
     environment: release
     permissions:
       contents: write
+      attestations: read
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ env.RELEASE_TAG }}
+          ref: ${{ (github.event_name == 'push' || inputs.publish) && format('refs/tags/{0}', env.RELEASE_TAG) || env.RELEASE_TAG }}
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: built-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/built
+      # Between the build and the approval the draft lay open to everyone
+      # with write access, and the Windows updater trusts exactly what is
+      # published here. So every asset of the draft must be a file this run
+      # built (by SHA-256, against the checksums kept as a workflow
+      # artifact), nothing built may be missing, and every installer must
+      # carry a provenance attestation signed by this workflow.
+      - name: Check the draft against what this run built
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUILT: ${{ runner.temp }}/built
+          ASSETS: ${{ runner.temp }}/assets
+        working-directory: .
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          fail() { echo "::error::$1"; exit 1; }
+          sums=("$BUILT"/SHA256SUMS-*.txt)
+          ((${#sums[@]} == 2)) || fail "Expected the checksums of two platforms, found ${#sums[@]}"
+          cut -d' ' -f1 "${sums[@]}" | sort -u > "$RUNNER_TEMP/built-digests.txt"
+          gh release download "$RELEASE_TAG" --dir "$ASSETS"
+          installers=0
+          for file in "$ASSETS"/*; do
+            name="$(basename "$file")"
+            case "$name" in
+              SHA256SUMS-*.txt | SBOM-*.cdx.json)
+                cmp -s "$file" "$BUILT/$name" || fail "$name differs from the one this run wrote"
+                ;;
+              *)
+                digest="$(sha256sum "$file" | cut -d' ' -f1)"
+                grep -qx "$digest" "$RUNNER_TEMP/built-digests.txt" || fail "$name was not built by this run"
+                ;;
+            esac
+            case "$name" in
+              *.dmg | *.pkg | *.exe | *.msi)
+                installers=$((installers + 1))
+                gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" \
+                  --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+                  || fail "$name has no attestation of this workflow"
+                ;;
+            esac
+          done
+          ((installers > 0)) || fail "The draft holds no installer"
+          for built in "$BUILT"/SHA256SUMS-*.txt "$BUILT"/SBOM-*.cdx.json; do
+            [[ -f "$ASSETS/$(basename "$built")" ]] || fail "$(basename "$built") is missing from the draft"
+          done
+          [[ -f "$ASSETS/latest.yml" ]] || fail "latest.yml (the Windows update's description) is missing from the draft"
+          echo "Checked $(ls "$ASSETS" | wc -l) assets, $installers installers."
       - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -28,15 +28,15 @@ const FENCE_TAG_PATTERN = new RegExp(
 
 /** The data without anything that could open or close a fence. */
 export function fenceSafe(text: string): string {
-  // Repeated: removing one tag may join the pieces of another
-  // ("<ques<question>tion>").
+  // Repeated until nothing is left to remove: taking out one tag may join
+  // the pieces of another ("<ques<question>tion>"), to any depth. Every
+  // pass shortens the text, so this ends.
   let out = text;
-  for (let i = 0; i < 5; i++) {
+  for (;;) {
     const next = out.replace(FENCE_TAG_PATTERN, "");
-    if (next === out) break;
+    if (next === out) return out;
     out = next;
   }
-  return out;
 }
 
 /** `text` wrapped in `<tag>` … `</tag>`, unable to leave it. */

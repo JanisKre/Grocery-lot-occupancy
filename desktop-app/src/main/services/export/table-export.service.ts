@@ -1,11 +1,11 @@
 import type { BrowserWindow } from "electron";
-import ExcelJS from "exceljs";
 import type {
   ExportTableRequest,
   ExportTableResult,
   Language,
 } from "@shared/types";
 import { saveWithDialog } from "../io/save-dialog";
+import { writeXlsx } from "../io/xlsx-write";
 import { requireWatchlist } from "../watchlists/watchlists.service";
 import { tableRows, type Cell, type Table } from "./table-rows";
 import {
@@ -87,31 +87,30 @@ export function toCsv(result: TableExport, locale: Language): string {
   ].join("\r\n")}\r\n`;
 }
 
-export async function toXlsx(
-  result: TableExport,
-  locale: Language,
-): Promise<Uint8Array> {
+export function toXlsx(result: TableExport, locale: Language): Uint8Array {
   const { columns, rows } = result.table;
-  const book = new ExcelJS.Workbook();
-  const sheet = book.addWorksheet(FILE_TEXT.data[locale], {
-    views: [{ state: "frozen", ySplit: 1 }],
-  });
-  sheet.addRow(columns.map((c) => headerText(c, locale)));
-  sheet.getRow(1).font = { bold: true };
   const cell = (value: Cell | undefined): Cell =>
     typeof value === "string" ? cellText(value) : (value ?? null);
-  for (const row of rows.values())
-    sheet.addRow(columns.map((c: Column) => cell(row[c])));
-  sheet.columns.forEach((column, i) => {
-    column.width = Math.min(
-      40,
-      Math.max(12, headerText(columns[i], locale).length + 2),
-    );
-  });
-  const about = book.addWorksheet(FILE_TEXT.about[locale]);
-  about.getColumn(1).width = 100;
-  for (const text of aboutLines(result, locale)) about.addRow([text]);
-  return new Uint8Array(await book.xlsx.writeBuffer());
+  return writeXlsx([
+    {
+      name: FILE_TEXT.data[locale],
+      header: true,
+      rows: [
+        columns.map((c) => headerText(c, locale)),
+        ...[...rows.values()].map((row) =>
+          columns.map((c: Column) => cell(row[c])),
+        ),
+      ],
+      widths: columns.map((c) =>
+        Math.min(40, Math.max(12, headerText(c, locale).length + 2)),
+      ),
+    },
+    {
+      name: FILE_TEXT.about[locale],
+      rows: aboutLines(result, locale).map((text) => [text]),
+      widths: [100],
+    },
+  ]);
 }
 
 export async function exportTable(
@@ -130,7 +129,7 @@ export async function exportTable(
     format === "csv"
       ? { name: "CSV", extension: "csv" }
       : { name: "Excel", extension: "xlsx" },
-    format === "csv" ? toCsv(result, locale) : await toXlsx(result, locale),
+    format === "csv" ? toCsv(result, locale) : toXlsx(result, locale),
   );
   return { path, rows: path ? rows : 0, withheld: result.withheld };
 }

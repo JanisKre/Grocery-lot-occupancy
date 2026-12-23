@@ -20,6 +20,13 @@ describe("addresses a user-configured tile server may have", () => {
     "ff02::1",
     "::ffff:127.0.0.1",
     "::ffff:169.254.169.254",
+    // The same addresses as `URL` serialises them, and their relatives.
+    "::ffff:7f00:1",
+    "::ffff:a9fe:a9fe",
+    "::7f00:1",
+    "::127.0.0.1",
+    "64:ff9b::7f00:1",
+    "64:ff9b::169.254.169.254",
   ])("refuses %s", (address) => {
     expect(isForbiddenTileAddress(address)).toBe(true);
   });
@@ -30,6 +37,8 @@ describe("addresses a user-configured tile server may have", () => {
     "192.168.1.20",
     "172.16.3.4",
     "2a00:1450::1",
+    "::ffff:808:808",
+    "64:ff9b::808:808",
   ])("allows %s (public, or a company intranet)", (address) => {
     expect(isForbiddenTileAddress(address)).toBe(false);
   });

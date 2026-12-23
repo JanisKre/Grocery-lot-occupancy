@@ -3,7 +3,7 @@ import {
   type ColumnOverrides,
   type ImportField,
 } from "@shared/import-fields";
-import { isSameStore, type StoreIdentity } from "@shared/dedupe";
+import { RepeatIndex } from "./repeat-index";
 import {
   StoreInputSchema,
   type ImportIssue,
@@ -183,10 +183,18 @@ function isUsPosition(lat: number, lon: number): boolean {
   return lat >= 13 && lat <= 72 && ((lon >= -180 && lon <= -64) || lon >= 144);
 }
 
+/**
+ * Most rows one import reads: several times every grocery store in the
+ * United States. A file far beyond it is not a store list.
+ */
+export const IMPORT_MAX_ROWS = 100_000;
+
 export function storesFromRows(
   matrix: readonly string[][],
   overrides: ColumnOverrides = {},
 ): ImportResult {
+  if (matrix.length > IMPORT_MAX_ROWS)
+    throw new Error(`Too many rows (more than ${IMPORT_MAX_ROWS})`);
   const result: ImportResult = {
     rows: [],
     totalRows: 0,
@@ -219,7 +227,7 @@ export function storesFromRows(
 
   const repeats: NonNullable<ImportResult["repeats"]> = [];
   result.repeats = repeats;
-  const seen = new Map<string, ImportRow[]>();
+  const seen = new Map<string, RepeatIndex>();
   body.forEach((cells, offset) => {
     if (cells.every((cell) => !cell.trim())) return;
     result.totalRows++;
@@ -230,26 +238,18 @@ export function storesFromRows(
     );
     if (!row) return;
     const key = headerKey(`${row.chain} ${row.name}`);
-    const others = seen.get(key) ?? [];
-    const same = others.find((other) => isRepeat(row, other));
+    let others = seen.get(key);
+    if (!others) seen.set(key, (others = new RepeatIndex()));
+    const same = others.find(row);
     if (same) {
       result.duplicateRows++;
       repeats.push({ row: row.row, of: same.row });
       return;
     }
-    seen.set(key, [...others, row]);
+    others.add(row);
     result.rows.push(row);
   });
   return result;
-}
-
-const isPlaced = (row: ImportRow): row is ImportRow & StoreIdentity =>
-  row.lat != null && row.lon != null;
-
-/** Of two rows with the same chain and name. */
-function isRepeat(a: ImportRow, b: ImportRow): boolean {
-  if (isPlaced(a) && isPlaced(b)) return isSameStore(a, b);
-  return !!a.address && headerKey(a.address) === headerKey(b.address ?? "");
 }
 
 function readRow(

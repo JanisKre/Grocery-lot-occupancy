@@ -42,7 +42,7 @@ describe("hosts the window may load images from", () => {
     expect(isAllowedRendererImageUrl("not a url")).toBe(false);
   });
 
-  it("adds the user's own tile server and the dev server", () => {
+  it("adds the user's own tile server, over https only, and the dev server", () => {
     const host = customTemplateHost(
       "https://Tiles.Example.com/{z}/{x}/{y}.png",
     );
@@ -55,9 +55,28 @@ describe("hosts the window may load images from", () => {
     ).toBeNull();
     expect(customTemplateHost(undefined)).toBeNull();
     expect(
+      isAllowedRendererImageUrl("http://tiles.example.com/1/1/1.png", [host!]),
+    ).toBe(false);
+    expect(
       isAllowedRendererImageUrl("http://localhost:5173/src/main.tsx", [
         "localhost",
       ]),
-    ).toBe(true);
+    ).toBe(false);
+    for (const url of [
+      "http://localhost:5173/src/main.tsx",
+      "ws://localhost:5173/",
+    ])
+      expect(isAllowedRendererImageUrl(url, [], "localhost"), url).toBe(true);
+  });
+
+  it("lets no socket through, to any host", () => {
+    for (const url of [
+      "wss://server.arcgisonline.com/x",
+      "ws://evil.example/x",
+      "wss://tiles.example.com/x",
+    ])
+      expect(isAllowedRendererImageUrl(url, ["tiles.example.com"]), url).toBe(
+        false,
+      );
   });
 });

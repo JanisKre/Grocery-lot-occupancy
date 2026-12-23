@@ -1,6 +1,5 @@
 import { mkdtempSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import ExcelJS from "exceljs";
 import sharp from "sharp";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
@@ -10,6 +9,7 @@ import {
   TEST_MODEL,
   testProfile,
 } from "../profile.test-setup";
+import { readXlsxSheets } from "../io/xlsx-read";
 
 const mocks = vi.hoisted(() => ({
   savePath: "",
@@ -268,13 +268,20 @@ describe("tables", () => {
       path: mocks.savePath,
       rows: 1,
     });
-    expect(readFileSync(mocks.savePath, "utf8").split("\r\n")).toHaveLength(3);
+    const csv = readFileSync(mocks.savePath, "utf8").split("\r\n");
+    expect(csv).toHaveLength(3);
     mocks.savePath = join(dir, "a.xlsx");
     await exportTable(null, request({ format: "xlsx" }));
-    const book = new ExcelJS.Workbook();
-    await book.xlsx.readFile(mocks.savePath);
-    expect(book.worksheets).toHaveLength(2);
-    expect(book.worksheets[0].rowCount).toBe(2);
+    const sheets = readXlsxSheets(readFileSync(mocks.savePath));
+    expect(sheets.map((sheet) => sheet.name)).toEqual(["Data", "About"]);
+    const [data, about] = sheets.map((sheet) => sheet.read());
+    expect(data).toHaveLength(2);
+    // The same columns as the CSV, less its last one: what the Excel file
+    // says on its own sheet.
+    expect(data[0].slice(0, 3)).toEqual(["Ticker", "Chain", "Store"]);
+    expect(csv[0]).toContain(`"${data[0][9]}"`);
+    expect(data[1][2]).toBe(csv[1].split(",")[2]);
+    expect(about.length).toBeGreaterThanOrEqual(3);
   });
 });
 

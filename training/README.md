@@ -14,8 +14,12 @@ training/start_studio.sh            # sets up what is missing, then opens the st
 training/start_studio.sh --check    # only lists what is missing
 ```
 
-The script creates `.venv` (Python 3.11 or 3.12), installs `requirements.txt`, builds
-the studio page and starts `studio.py` on <http://127.0.0.1:8770>. The overview then
+The script creates `.venv` (Python 3.11 or 3.12), installs the Python packages (on
+Apple silicon with Python 3.12 the exact versions of `requirements.lock.txt`, elsewhere
+the ranges of `requirements.txt`), builds the studio page and starts `studio.py`. It
+prints the address to open, `http://127.0.0.1:8770/?k=…`: the key changes with every
+start, and without it the studio answers nothing, so no other program on the computer
+can read the page or the tiles. The overview then
 offers the first steps one at a time. The same steps on the command line, from this
 folder with `.venv` active:
 

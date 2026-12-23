@@ -104,6 +104,42 @@ describe("checkBackupFile", () => {
       ok: true,
       schemaVersion: SCHEMA_VERSION,
       watchlists: 2,
+      hosts: [],
+    });
+  });
+
+  it("names the servers the backup's settings would contact", () => {
+    const path = join(tempDir(), "hosts.db");
+    appDatabase(path, 1);
+    const db = new Database(path);
+    db.prepare(
+      "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+    ).run(
+      "app.settings",
+      JSON.stringify({
+        overpassUrl: "https://overpass.attacker.example/api/interpreter",
+        llm: { provider: "local", baseUrl: "http://127.0.0.1:11434/v1" },
+      }),
+    );
+    db.close();
+    expect(checkBackupFile(path)).toMatchObject({
+      ok: true,
+      hosts: ["overpass.attacker.example"],
+    });
+  });
+
+  it.each([
+    "CREATE TRIGGER tamper AFTER INSERT ON watchlists BEGIN DELETE FROM study_events; END",
+    "CREATE VIEW peek AS SELECT * FROM settings",
+  ])("rejects a file with a trigger or view of its own (%s)", (sql) => {
+    const path = join(tempDir(), "foreign.db");
+    appDatabase(path, 1);
+    const db = new Database(path);
+    db.exec(sql);
+    db.close();
+    expect(checkBackupFile(path)).toMatchObject({
+      ok: false,
+      problem: "not-this-app",
     });
   });
 

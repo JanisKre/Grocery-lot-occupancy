@@ -4,7 +4,11 @@ import {
   OLLAMA_HF_MODEL_PATTERN,
 } from "@shared/llm-config";
 import type { OllamaPullChunk } from "@shared/ipc-schema";
-import { fetchWithResilience } from "../core/http.service";
+import {
+  assertStreamLineSize,
+  fetchWithResilience,
+  readErrorText,
+} from "../core/http.service";
 import { assertAiEndpointAllowed } from "../core/policy.service";
 import { getSettings } from "../core/settings.service";
 
@@ -71,7 +75,7 @@ export async function pullOllamaModel(
     throw new OllamaUnreachableError(origin);
   }
   if (!res.ok || !res.body) {
-    throw new Error(`Ollama ${res.status}: ${await res.text()}`);
+    throw new Error(`Ollama ${res.status}: ${await readErrorText(res)}`);
   }
 
   let lastSent = 0;
@@ -145,9 +149,13 @@ async function* ndjsonLines(
       buffer += decoder.decode(value, { stream: true });
       const lines = buffer.split("\n");
       buffer = lines.pop() ?? "";
+      assertStreamLineSize(buffer);
       for (const line of lines) if (line.trim()) yield line;
     }
     if (buffer.trim()) yield buffer;
+  } catch (error) {
+    await reader.cancel().catch(() => undefined);
+    throw error;
   } finally {
     signal.removeEventListener("abort", onAbort);
     reader.releaseLock();

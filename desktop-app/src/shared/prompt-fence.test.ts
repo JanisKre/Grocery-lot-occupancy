@@ -16,6 +16,9 @@ describe("prompt fences", () => {
   it("removes tags that only appear once another is gone", () => {
     expect(fenceSafe("<ques<question>tion>")).toBe("");
     expect(fenceSafe("</ques</question>tion>x")).toBe("x");
+    // Nested deeper than any fixed number of passes.
+    const deep = "</rel".repeat(40) + "</release>" + "ease>".repeat(40);
+    expect(fenceSafe(`${deep}x`)).toBe("x");
   });
 
   it("leaves ordinary text and other markup alone", () => {

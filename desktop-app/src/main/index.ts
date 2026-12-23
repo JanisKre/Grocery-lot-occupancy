@@ -8,7 +8,12 @@ import {
   nativeImage,
   session,
 } from "electron";
-import { externalUrl } from "./external-links";
+import {
+  EXTERNAL_LINK_TEXT,
+  externalUrl,
+  isKnownExternalUrl,
+  shownExternalUrl,
+} from "./external-links";
 import { basename, join } from "path";
 import {
   APP_ENTRY_URL,
@@ -36,7 +41,7 @@ import { configureAiLog } from "./services/ai/ai-log.service";
 import { effectiveAiLogRetention } from "@shared/ai-log";
 import { configuredEgressHosts } from "@shared/egress-hosts";
 import { IPC_PUSH } from "@shared/ipc-channels";
-import { WatchlistOpenedSchema } from "@shared/ipc-schema";
+import { UpdateStatusSchema, WatchlistOpenedSchema } from "@shared/ipc-schema";
 import {
   openWatchlistPath,
   watchlistPaths,
@@ -248,6 +253,49 @@ const appIcon = nativeImage.createFromPath(
   join(__dirname, "../../resources/icon.png"),
 );
 
+/** One question at a time: the window could otherwise stack them up. */
+let externalLinkAsked = false;
+
+/**
+ * Opens a link of the window in the system's browser or mail program. The
+ * sites the app links to open at once; for any other address the user sees
+ * it and decides, in a dialog of the main process the window cannot answer.
+ */
+async function openExternalLink(
+  window: BrowserWindow,
+  rawUrl: string,
+): Promise<void> {
+  const target = externalUrl(rawUrl);
+  if (!target) return;
+  if (!isKnownExternalUrl(target)) {
+    if (externalLinkAsked || window.isDestroyed()) return;
+    externalLinkAsked = true;
+    try {
+      let language: keyof typeof EXTERNAL_LINK_TEXT = "en";
+      try {
+        const chosen = getSettings().language;
+        if (chosen === "de" || chosen === "fr") language = chosen;
+      } catch {
+        // Unreadable settings: ask in English.
+      }
+      const text = EXTERNAL_LINK_TEXT[language];
+      const { response } = await dialog.showMessageBox(window, {
+        type: "question",
+        message: text.message,
+        detail: shownExternalUrl(target),
+        buttons: [...text.buttons],
+        defaultId: 0,
+        cancelId: 0,
+        noLink: true,
+      });
+      if (response !== 1) return;
+    } finally {
+      externalLinkAsked = false;
+    }
+  }
+  await shell.openExternal(target);
+}
+
 /**
  * Main process: app lifecycle + window. Security baseline:
  * contextIsolation on, sandbox on, nodeIntegration off. The renderer reaches
@@ -291,10 +339,10 @@ function createWindow(): BrowserWindow {
     );
   });
 
-  // External links: https and mailto only (see external-links.ts).
+  // External links: https and mailto only, and only the sites the app
+  // links to without a question (see external-links.ts).
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    const target = externalUrl(url);
-    if (target) void shell.openExternal(target);
+    void openExternalLink(mainWindow, url);
     return { action: "deny" };
   });
 
@@ -303,9 +351,10 @@ function createWindow(): BrowserWindow {
     : undefined;
   mainWindow.webContents.on("will-navigate", (event, url) => {
     if (isRendererUrl(url, rendererUrl)) return;
+    // The window stays on the app's page. Nothing is opened either: the
+    // app's links ask for a new window (handled above), so a navigation
+    // elsewhere is not one of them.
     event.preventDefault();
-    const target = externalUrl(url);
-    if (target) void shell.openExternal(target);
   });
 
   if (!app.isPackaged && process.env["ELECTRON_RENDERER_URL"]) {
@@ -350,7 +399,21 @@ function releaseMenu(): Menu {
 const blockedHosts = new Set<string>();
 let extraHostsCache: { at: number; hosts: string[] } | null = null;
 
-/** The custom tile server, policy hosts and, in dev runs, the dev server. */
+/** The dev server's host in unpackaged runs (plain http), otherwise null. */
+function devServerHost(): string | null {
+  const dev = !app.isPackaged
+    ? process.env["ELECTRON_RENDERER_URL"]
+    : undefined;
+  if (!dev) return null;
+  try {
+    return new URL(dev).hostname.toLowerCase();
+  } catch {
+    // Not a URL: no dev server.
+    return null;
+  }
+}
+
+/** The custom tile server and the policy's hosts. */
 function extraWindowHosts(): string[] {
   const now = Date.now();
   if (extraHostsCache && now - extraHostsCache.at < 2_000)
@@ -361,16 +424,6 @@ function extraWindowHosts(): string[] {
     hosts.push(...ownImageHosts(getSettings()));
   } catch {
     // Unreadable settings: the fixed hosts only.
-  }
-  const dev = !app.isPackaged
-    ? process.env["ELECTRON_RENDERER_URL"]
-    : undefined;
-  if (dev) {
-    try {
-      hosts.push(new URL(dev).hostname.toLowerCase());
-    } catch {
-      // Not a URL: no dev server.
-    }
   }
   extraHostsCache = { at: now, hosts };
   return hosts;
@@ -386,10 +439,16 @@ function extraWindowHosts(): string[] {
  */
 function restrictWindowRequests(): void {
   session.defaultSession.webRequest.onBeforeRequest(
-    { urls: ["http://*/*", "https://*/*"] },
+    { urls: ["http://*/*", "https://*/*", "ws://*/*", "wss://*/*"] },
     (details, callback) => {
       if (details.webContentsId == null) return callback({});
-      if (isAllowedRendererImageUrl(details.url, extraWindowHosts()))
+      if (
+        isAllowedRendererImageUrl(
+          details.url,
+          extraWindowHosts(),
+          devServerHost(),
+        )
+      )
         return callback({});
       let host = details.url;
       try {
@@ -596,11 +655,15 @@ app.whenReady().then(() => {
     `GroceryLotOccupancy/${app.getVersion()} (+https://github.com/JanisKre/Grocery-lot-occupancy)`,
   );
 
+  // The app needs no permission of the web platform (camera, location,
+  // notifications, USB, …): requests, checks and device access are refused.
   session.defaultSession.setPermissionRequestHandler(
     (_webContents, _permission, callback) => {
       callback(false);
     },
   );
+  session.defaultSession.setPermissionCheckHandler(() => false);
+  session.defaultSession.setDevicePermissionHandler(() => false);
   restrictWindowRequests();
   handleProxyLogins();
 
@@ -711,7 +774,7 @@ app.whenReady().then(() => {
   // GitHub release check (packaged builds, unless switched off).
   startUpdateChecks((status) => {
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send(IPC_PUSH.updateChanged, status);
+      push(IPC_PUSH.updateChanged, UpdateStatusSchema, status);
     }
   });
   // Housekeeping: expired imagery tiles only take up room in the database.

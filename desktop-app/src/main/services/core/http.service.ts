@@ -6,7 +6,7 @@
  * requests opt out by default so they are never duplicated accidentally.
  */
 
-import { EGRESS_BLOCKED } from "@shared/egress-hosts";
+import { EGRESS_BLOCKED, isBuiltInEgressUrl } from "@shared/egress-hosts";
 import { PROXY_AUTH_MISSING } from "@shared/proxy-auth";
 import { untilAborted } from "./abort";
 import { refusedEgressHost } from "./egress";
@@ -335,7 +335,7 @@ export async function fetchWithResilience(
       init.signal?.throwIfAborted();
       const response = await fetchOnce(
         input,
-        withUserAgent(withCredentialRedirectPolicy(init)),
+        withUserAgent(withRedirectPolicy(init, requestUrl(input))),
         options.timeoutMs,
         options.bodyIdleTimeoutMs,
       );
@@ -422,6 +422,46 @@ export async function readTextLimited(
   return (await readBodyLimited(response, maxBytes)).toString("utf8");
 }
 
+/** `readBodyLimited` parsed as JSON; a body that is not JSON throws. */
+export async function readJsonLimited(
+  response: Response,
+  maxBytes: number,
+): Promise<unknown> {
+  return JSON.parse(await readTextLimited(response, maxBytes)) as unknown;
+}
+
+/** Room for a provider's error answer; the message keeps the first part. */
+const ERROR_BODY_MAX_BYTES = 64 * 1024;
+const ERROR_TEXT_MAX_CHARS = 2_000;
+
+/**
+ * The text of an error answer for a message: read with a limit and cut
+ * short, so a server cannot fill the memory or the log with it.
+ */
+export async function readErrorText(response: Response): Promise<string> {
+  try {
+    const text = await readTextLimited(response, ERROR_BODY_MAX_BYTES);
+    return text.length > ERROR_TEXT_MAX_CHARS
+      ? `${text.slice(0, ERROR_TEXT_MAX_CHARS)}…`
+      : text;
+  } catch {
+    return "(answer too large to show)";
+  }
+}
+
+/**
+ * Longest line a streamed answer (SSE, NDJSON) may hold back before its
+ * line break: a server that never sends one would otherwise grow the
+ * buffer without end.
+ */
+export const STREAM_LINE_MAX_CHARS = 1024 * 1024;
+
+/** Throws when a streamed line outgrows `STREAM_LINE_MAX_CHARS`. */
+export function assertStreamLineSize(pending: string): void {
+  if (pending.length > STREAM_LINE_MAX_CHARS)
+    throw new HttpRequestError("Streamed line too long");
+}
+
 /** Headers that carry a credential: such a request never follows a redirect. */
 const CREDENTIAL_HEADERS = [
   "authorization",
@@ -440,14 +480,24 @@ function headerNames(headers: RequestInit["headers"]): string[] {
 }
 
 /**
- * A request with a key or token refuses redirects unless the caller chose
- * otherwise: a redirect to another host would hand that host the key
- * (Chromium keeps custom headers such as `x-api-key` across hosts).
+ * Two kinds of request refuse redirects unless the caller chose otherwise.
+ *
+ * One with a key or token: a redirect to another host would hand that host
+ * the key (Chromium keeps custom headers such as `x-api-key` across hosts).
+ *
+ * One to a server that is not built into the app (the user's own AI
+ * endpoint, Overpass or tile server, the policy's geocoders, a local
+ * model server): the host check above covers the first address only, so
+ * such a server could otherwise send the main process on to this computer,
+ * a link-local address or an intranet host, with the request body of a
+ * 307. Only the built-in services (release assets, model files) need
+ * redirects.
  */
-function withCredentialRedirectPolicy(init: RequestInit): RequestInit {
+function withRedirectPolicy(init: RequestInit, url: string): RequestInit {
   if (init.redirect !== undefined) return init;
   const names = headerNames(init.headers);
-  return names.some((name) => CREDENTIAL_HEADERS.includes(name))
+  return names.some((name) => CREDENTIAL_HEADERS.includes(name)) ||
+    !isBuiltInEgressUrl(url)
     ? { ...init, redirect: "error" }
     : init;
 }

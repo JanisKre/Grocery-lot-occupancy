@@ -52,9 +52,9 @@ export function registerImageHandlers(): void {
   scans.onProgress((progress) =>
     push(IPC_PUSH.scanProgress, ScanProgressSchema, progress),
   );
-  handle(IPC.scanSeries, ({ keys, images, ...ref }) => {
+  handle(IPC.scanSeries, ({ keys, ...ref }) => {
     const store = requireStore(ref);
-    return scans.start(ref.watchlistId, store, { keys, images }).progress;
+    return scans.start(ref.watchlistId, store, { keys }).progress;
   });
   handle(IPC.cancelScan, (ref) => scans.cancel(ref));
   handle(IPC.getSeries, (ref) => seriesOf(ref));

@@ -12,7 +12,10 @@ vi.mock("../core/cache.service", () => ({
   tileCacheSet: (key: string, data: Buffer) => mocks.kept.set(key, data),
   pruneExpired: () => 0,
 }));
-vi.mock("../core/http.service", () => ({ fetchWithResilience: mocks.fetch }));
+vi.mock("../core/http.service", async (original) => ({
+  ...(await original<typeof import("../core/http.service")>()),
+  fetchWithResilience: mocks.fetch,
+}));
 
 import { findLots, proposedOutline } from "./lot-finder";
 import { readVectorTile } from "./mvt";

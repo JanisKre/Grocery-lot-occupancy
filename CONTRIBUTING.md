@@ -23,7 +23,7 @@ Requires: **Node.js ≥ 22**.
 
 ```bash
 cd desktop-app
-npm install
+npm ci
 npm run rebuild   # rebuild native modules against the Electron ABI
 npm run dev
 ```

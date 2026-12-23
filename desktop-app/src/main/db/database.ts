@@ -198,6 +198,10 @@ export function openDatabase(path: string): Database.Database {
     }
     database.pragma("journal_mode = WAL");
     database.pragma("foreign_keys = ON");
+    // The schema of a file is data too (a restored backup brings its own):
+    // triggers, views and defaults in it may not call functions with side
+    // effects or read through virtual tables.
+    database.pragma("trusted_schema = OFF");
     if (version < SCHEMA_VERSION) {
       database.transaction(() => {
         if (version === 0) database.exec(SCHEMA);

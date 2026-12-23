@@ -1,6 +1,6 @@
 import { appError } from "@shared/errors";
 import { untilAborted } from "../core/abort";
-import { fetchWithResilience } from "../core/http.service";
+import { fetchWithResilience, readJsonLimited } from "../core/http.service";
 import { createCircuitBreaker } from "./circuit-breaker";
 
 /**
@@ -103,11 +103,15 @@ export interface FetchOverpassOptions {
   signal?: AbortSignal;
 }
 
+/** Far above a store list or a neighbourhood; a server cannot send more. */
+const OVERPASS_MAX_BYTES = 64 * 1024 * 1024;
+
 /**
  * Reads the JSON body within `timeoutMs`. `fetchWithResilience` bounds the
  * request only until the headers arrive; Overpass often sends those at once
  * and then streams the result slowly, or stalls mid-body.
  */
+
 async function readJsonWithin<T>(
   res: Response,
   timeoutMs: number,
@@ -121,7 +125,10 @@ async function readJsonWithin<T>(
     }, timeoutMs);
   });
   try {
-    const body = Promise.race([res.json() as Promise<T>, timeout]);
+    const body = Promise.race([
+      readJsonLimited(res, OVERPASS_MAX_BYTES) as Promise<T>,
+      timeout,
+    ]);
     return await (signal ? untilAborted(body, signal) : body);
   } finally {
     clearTimeout(timer);

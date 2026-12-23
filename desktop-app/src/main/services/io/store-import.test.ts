@@ -1,8 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ImportResultSchema } from "@shared/types";
 import { headerText } from "../export/texts";
-import { parseStoreCsv } from "./store-import";
-import { cellToString } from "./table-text";
+import { IMPORT_MAX_ROWS, parseStoreCsv } from "./store-import";
 
 vi.mock("electron", () => ({
   app: { isPackaged: false, getAppPath: () => process.cwd() },
@@ -170,15 +169,31 @@ describe("store list import", () => {
   });
 });
 
-describe("workbook cells", () => {
-  it("reads rich text, formulas, links, dates and errors", () => {
-    expect(cellToString({ richText: [{ text: "a" }, { text: "b" }] })).toBe(
-      "ab",
+describe("hostile store files", () => {
+  it("reads a megabyte of spaces or quotes in one cell without stalling", () => {
+    const header = "Name;Chain;Address\n";
+    const spaces = `a${" ".repeat(1_000_000)}b`;
+    const quotes = 'x"'.repeat(500_000);
+    const started = performance.now();
+    const a = parseStoreCsv(`${header}${spaces};Kroger;1 Main St\n`);
+    const b = parseStoreCsv(`${header}${quotes};Kroger;1 Main St\n`);
+    // Quadratic reading took minutes here; linear reading takes milliseconds.
+    expect(performance.now() - started).toBeLessThan(5_000);
+    expect(a.totalRows).toBe(1);
+    expect(b.totalRows).toBe(1);
+  });
+
+  it("keeps joining the lines of a quoted cell", () => {
+    const result = parseStoreCsv(
+      'Name;Chain;Address\nKroger 1;Kroger;"1 Main St \t\n  Springfield\n\tIL 62701"\n',
     );
-    expect(cellToString({ formula: "1+1", result: 2 })).toBe("2");
-    expect(cellToString({ text: "x", hyperlink: "https://x" })).toBe("x");
-    expect(cellToString(new Date("2024-01-02T00:00:00Z"))).toBe("2024-01-02");
-    expect(cellToString({ error: "#N/A" })).toBe("#N/A");
-    expect(cellToString(null)).toBe("");
+    expect(result.rows[0]?.address).toBe("1 Main St, Springfield, IL 62701");
+  });
+
+  it("refuses a file with more rows than any store list has", () => {
+    const rows = "x;y;z\n".repeat(IMPORT_MAX_ROWS + 1);
+    expect(() => parseStoreCsv(`Name;Chain;Address\n${rows}`)).toThrow(
+      /Too many rows/,
+    );
   });
 });

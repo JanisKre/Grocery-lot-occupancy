@@ -37,7 +37,13 @@ Relevant security properties already in place:
 - IPC requests are accepted only from the top frame of the app's trusted
   `BrowserWindow` while it shows the app's own `app://bundle` page
 - Renderer navigation and external links are restricted to approved origins
-- Session permission requests are denied by default
+- Session permission requests, permission checks and device access are
+  denied
+- A link opens outside the app only as `https:` or `mailto:`. The sites
+  the app itself links to (the project, the map's credit, the local model
+  runtime, the price providers) open at once; any other address is shown
+  in a native dialog of the main process first. A navigation of the window
+  is stopped and opens nothing
 - A restrictive Content Security Policy blocks object embeds, framing, and
   non-self scripts
 - LLM provider API keys are stored via Electron's `safeStorage` (OS-keychain
@@ -49,17 +55,21 @@ Relevant security properties already in place:
   Vendor keys from the environment go only to the vendor's endpoint (or the
   one its `*_BASE_URL` variable names); the generic `LLM_API_KEY` goes to
   the address in `LLM_BASE_URL`, else only to a proxy on this computer or
-  the provider's official endpoint. A key saved before keys were bound is
-  bound on first use only to the official endpoint or this computer;
-  under any other base URL it has to be entered once more. AI endpoints must
+  the provider's official endpoint. A key saved before keys were bound has
+  no origin and is sent nowhere: it has to be entered once more. AI endpoints must
   use HTTPS unless they run on this computer
 - The key of the share-price provider is kept the same way. That provider
   takes the key in the address, so its errors and the log never show the
   address
 - Requests that carry a key or token (`Authorization`, `x-api-key`,
   `x-goog-api-key`) refuse redirects, so a redirect cannot forward the key
-  to another host. Responses of user-configured servers (AI, own tile
-  server) are size-limited while they stream
+  to another host. Requests to a server that is not built into the app
+  (own AI endpoint, Overpass or tile server, the policy's geocoders, a
+  local model server) refuse redirects as well: such a server cannot send
+  the main process on to this computer, a link-local address or the
+  intranet. Responses of user-configured servers (AI, Overpass, own tile
+  server) are size-limited: error and JSON bodies, each streamed line and
+  the answer as a whole
 - The main process and its workers send requests only to this computer,
   to the services built into the app, and to the addresses saved in the
   settings or the managed policy; beyond this computer only over HTTPS.
@@ -67,29 +77,55 @@ Relevant security properties already in place:
   (`fetchWithResilience`), so a service that forgot to validate an address
   cannot send to it. `src/shared/egress-hosts.ts` is the complete list of
   built-in hosts; a test fails when the code names a host that is not on
-  it. Redirects of a listed service are followed (release assets, model
-  files); requests that carry a key never follow one
+  it. Only redirects of a built-in service are followed (release assets,
+  model files); requests that carry a key never follow one. A saved address
+  names one host: a name with `*` in it allows nothing
 - Images: the window's CSP allows `img-src https:` (for a user's own tile
   server), but the main process lets window requests through only to the
-  basemap, Wayback and NAIP hosts and the configured tile servers
+  basemap, Wayback and NAIP hosts and the configured tile servers, over
+  HTTPS only and never as a WebSocket
   (`src/shared/renderer-image-hosts.ts`)
-- Imported spreadsheets are read in a separate `utilityProcess` with a
-  memory cap and a timeout
-- The user's own tile server is never contacted on this computer, on
-  link-local addresses (incl. the cloud metadata service) or reserved
-  ranges, follows no redirect and is size-limited; company intranets stay
-  allowed. Every capture tile is size-limited
+- Imported spreadsheets are read by the app's own reader
+  (`src/main/services/io/xlsx-read.ts`, no third-party parser), in a
+  separate `utilityProcess` with a memory cap and a timeout. It opens only
+  the parts a workbook names for its sheets, strings and number formats,
+  never formulas, macros, drawings or external links, and its XML reader
+  refuses a document type declaration, so a file can define no entities.
+  An XLSX package may hold 4,096 parts and unpack to 256 MiB in all, a
+  sheet may spread over 10 million cells, a store list may have 100,000
+  rows. Text files are read in time linear in their size
+- Exported Excel files are written by the app's own writer: typed cells
+  and no formulas; text a spreadsheet would run as one gets a quote in
+  front
+- The address of the user's own tile server is checked before each
+  request: not this computer, not a link-local address (incl. the cloud
+  metadata service, also written as an IPv4-mapped or NAT64 IPv6 address)
+  and not a reserved range. The request follows no redirect and is
+  size-limited; company intranets stay allowed. The check resolves the
+  name itself, so a name server that answers differently a moment later
+  (DNS rebinding) is not ruled out; HTTPS limits what that can reach.
+  Every capture tile is size-limited
+- Images from the network are decoded only as PNG, JPEG or WebP and up to
+  4,096 × 4,096 pixels (`src/main/services/imagery/tile-image.ts`)
 - The vehicle model is checked against the SHA-256 in its manifest before
   it is loaded, not only when it is downloaded; a file that fails is
   skipped
 - Untrusted text in AI prompts (store names, notes, imported columns)
-  cannot close or open the fences that mark it as data
-  (`src/shared/prompt-fence.ts`). The assistant only reads the open
+  cannot close or open the fences that mark it as data, however deeply the
+  tags are nested (`src/shared/prompt-fence.ts`). The assistant only reads the open
   watchlist; it changes nothing and calls no tools outside the app
 - Databases, their backups and the logs are owner-only (`0600`/`0700`);
   export file names are cleaned before they reach the save dialog
-- "Delete all data" is confirmed once more in a native dialog of the main
-  process
+- What cannot be undone, or opens a new way out of the app, is confirmed
+  once more in a native dialog of the main process, which the window can
+  neither answer nor fake: "Delete all data", restoring a backup, opening
+  the held-out period, emptying the AI log, and saving an address on a
+  server the settings did not name before (AI endpoint, own tile or
+  Overpass server). Declined, nothing is changed
+- A backup is accepted for a restore only if it holds no trigger or view
+  besides the app's own; the question before the restore names the servers
+  its settings would make the app contact. The schema of a database file is
+  not trusted (`trusted_schema = OFF`)
 - Release builds have no developer tools and a minimal menu (no "Toggle
   Developer Tools", no "Force Reload"); no page may attach a `<webview>`
 - The returns of the held-out period stay in the main process until the user
@@ -126,8 +162,9 @@ Hardening of the packaged app and its supply chain:
 - Updates come only from this repository's GitHub releases. On Windows,
   electron-updater verifies the installer's SHA-512 from the release's
   `latest.yml` before installing it; the builds are not code-signed yet, so
-  there is no publisher check. Unsigned macOS builds cannot update
-  themselves and only link to the release page
+  there is no publisher check. Only an install from the NSIS installer
+  updates itself; the machine-wide MSI package and unsigned macOS builds
+  only link to the release page
 - The local log file masks API keys (incl. Google `AIza…` and GitHub
   tokens), tokens, URL credentials and keys in query strings; diagnostics
   exports contain no watchlists (the log can name stores)
@@ -198,7 +235,11 @@ Hardening of the packaged app and its supply chain:
   ruleset, active) and can be neither moved nor deleted ("Release tags:
   immutable", active, no bypass), a release is published
   only after the maintainer approves it and is immutable from then on (tag
-  and assets are locked), and every release carries checksums, an SBOM and a
+  and assets are locked). Before publishing, the workflow holds every asset
+  of the draft against the checksums its own build kept as a workflow
+  artifact and verifies each installer's attestation, so an asset exchanged
+  in the draft stops the release. Only a version tag is built for
+  publishing, and every release carries checksums, an SBOM and a
   build-provenance attestation (`gh attestation verify <file> --repo
 JanisKre/Grocery-lot-occupancy --signer-workflow
 JanisKre/Grocery-lot-occupancy/.github/workflows/release.yml --source-ref

@@ -84,9 +84,9 @@ describe("app:// paths", () => {
         .map((d) => d.trim())
         .filter(Boolean)
         .sort();
-    // Everything the header does not add is the same.
+    // The same, except what a meta tag cannot set (frame-ancestors).
     expect(directives(RENDERER_CSP)).toEqual(
-      directives(`${meta}; form-action 'none'; frame-ancestors 'none'`),
+      directives(`${meta}; frame-ancestors 'none'`),
     );
   });
 });

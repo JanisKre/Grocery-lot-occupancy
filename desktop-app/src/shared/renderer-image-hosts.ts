@@ -61,11 +61,13 @@ export function ownImageHosts(settings: {
 /**
  * Whether the window may load `rawUrl`. `data:`, `blob:` and the app's own
  * scheme are always fine; other http(s) URLs only to the hosts above or to
- * `extraHosts` (the custom tile server, the dev server).
+ * `extraHosts` (the custom tile server, the policy's hosts), all over
+ * https; `devHost` is the dev server of an unpackaged run.
  */
 export function isAllowedRendererImageUrl(
   rawUrl: string,
   extraHosts: readonly string[] = [],
+  devHost: string | null = null,
 ): boolean {
   let url: URL;
   try {
@@ -73,10 +75,13 @@ export function isAllowedRendererImageUrl(
   } catch {
     return false;
   }
-  if (!["http:", "https:"].includes(url.protocol)) return true;
+  if (!["http:", "https:", "ws:", "wss:"].includes(url.protocol)) return true;
   const host = url.hostname.toLowerCase();
-  if (extraHosts.includes(host)) return true;
+  // The dev server of an unpackaged run: plain http and its reload socket.
+  if (devHost !== null && host === devHost) return true;
+  // Everything else is an image over https, never a socket or plain http.
   if (url.protocol !== "https:") return false;
+  if (extraHosts.includes(host)) return true;
   if (STATIC_HOSTS.has(host)) return true;
   return BASEMAP_IMAGE_HOST_SUFFIXES.some(
     (suffix) => host === suffix || host.endsWith(`.${suffix}`),

@@ -1,5 +1,11 @@
 import type { Locator, Page } from "@playwright/test";
-import { choose, mainOf, openDetails, openPage } from "./app";
+import {
+  answerNativeQuestions,
+  choose,
+  mainOf,
+  openDetails,
+  openPage,
+} from "./app";
 import { heldOutQuarters, LAST_CLOSE, QUARTERS_USED, TICKER } from "./measured";
 import { expect, launchMeasured, test } from "./test";
 
@@ -37,7 +43,7 @@ test("the held-out period stays closed until confirmed, and that is recorded", a
   launch,
   folder,
 }) => {
-  const { page, userData, close } = await launchMeasured(launch, folder, {
+  const { app, page, userData, close } = await launchMeasured(launch, folder, {
     prices: true,
   });
   const heldOut = heldOutQuarters();
@@ -72,6 +78,21 @@ test("the held-out period stays closed until confirmed, and that is recorded", a
   await expect(confirm).toBeHidden();
   expect(await opened()).toEqual([]);
 
+  // The page's question is not enough: the app asks once more itself.
+  // Declined there, nothing opens, whatever the page was told.
+  await answerNativeQuestions(app, false);
+  await main.getByRole("button", { name: "Show held-out quarters" }).click();
+  await confirm.getByRole("button", { name: "Show held-out quarters" }).click();
+  await expect(confirm).toBeHidden();
+  expect(await opened()).toEqual([]);
+  expect(
+    await page.evaluate(
+      async (ticker) => (await window.api.openHeldOut([ticker])).opened,
+      TICKER,
+    ),
+  ).toEqual([]);
+
+  await answerNativeQuestions(app, true);
   await main.getByRole("button", { name: "Show held-out quarters" }).click();
   await confirm.getByRole("button", { name: "Show held-out quarters" }).click();
   await expect(main).toContainText("Held-out period shown");

@@ -21,7 +21,13 @@ import {
   removePrices,
   testPriceKey,
 } from "../../services/prices/prices.service";
-import { handle } from "../handle";
+import {
+  confirmLanguage,
+  confirmNatively,
+  listed,
+  type ConfirmTexts,
+} from "../../native-confirm";
+import { handle, mainWindow } from "../handle";
 
 /** Fill per store, fill against share prices, the study, the prices. */
 export function registerAnalysisHandlers(): void {
@@ -39,7 +45,14 @@ export function registerAnalysisHandlers(): void {
     pickAnnouncement(ticker, periodEnd, accession),
   );
   handle(IPC.studyStatus, () => studyStatus());
-  handle(IPC.openHeldOut, ({ tickers }) => openHeldOut(tickers));
+  handle(IPC.openHeldOut, async ({ tickers }) => {
+    // Opening is recorded for good and decides what the study may still
+    // claim: the main process asks itself, the window's own question does
+    // not count. Declined, nothing is opened or recorded.
+    const text = openHeldOutText(listed(tickers))[confirmLanguage()];
+    if (!(await confirmNatively(mainWindow(), text))) return studyStatus();
+    return openHeldOut(tickers);
+  });
 
   handle(IPC.priceStatus, () => priceStatus());
   handle(IPC.previewPriceFile, (request) => previewPrices(request));
@@ -54,3 +67,21 @@ export function registerAnalysisHandlers(): void {
   handle(IPC.deletePriceApiKey, () => deletePriceApiKey());
   handle(IPC.testPriceApiKey, () => testPriceKey());
 }
+
+const openHeldOutText = (tickers: string): ConfirmTexts => ({
+  en: {
+    message: "Open the held-out period?",
+    detail: `${tickers}\n\nThe app records for good that the returns of the held-out period were shown for these shares. The record cannot be changed, only removed together with all data.`,
+    buttons: ["Cancel", "Open and record"],
+  },
+  de: {
+    message: "Prüfzeitraum öffnen?",
+    detail: `${tickers}\n\nDie App hält dauerhaft fest, dass die Renditen des Prüfzeitraums für diese Aktien gezeigt wurden. Der Eintrag lässt sich nicht ändern, nur zusammen mit allen Daten löschen.`,
+    buttons: ["Abbrechen", "Öffnen und festhalten"],
+  },
+  fr: {
+    message: "Ouvrir la période réservée ?",
+    detail: `${tickers}\n\nL’application consigne définitivement que les rendements de la période réservée ont été affichés pour ces actions. Cette trace ne peut pas être modifiée, seulement supprimée avec toutes les données.`,
+    buttons: ["Annuler", "Ouvrir et consigner"],
+  },
+});

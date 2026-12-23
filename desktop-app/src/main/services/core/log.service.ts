@@ -43,7 +43,7 @@ const SECRET_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
     "$1[redacted]",
   ],
   // Authorization headers.
-  [/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{4,}/gi, "$1 [redacted]"],
+  [/\b(Bearer|Basic|apikey)\s+[A-Za-z0-9._~+/=-]{4,}/gi, "$1 [redacted]"],
   [/\b(Token)\s+[A-Za-z0-9]{20,}/gi, "$1 [redacted]"],
   // Header or JSON fields that carry a credential.
   [

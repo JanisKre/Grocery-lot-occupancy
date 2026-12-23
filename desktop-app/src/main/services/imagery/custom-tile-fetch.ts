@@ -36,10 +36,28 @@ export function isForbiddenTileAddress(address: string): boolean {
     if (v6 === "::" || v6 === "::1") return true;
     if (/^fe[89ab]/.test(v6)) return true; // link-local fe80::/10
     if (v6.startsWith("ff")) return true; // multicast
-    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(v6);
-    return mapped ? isForbiddenTileAddress(mapped[1]) : false;
+    const embedded = embeddedIpv4(v6);
+    return embedded ? isForbiddenTileAddress(embedded) : false;
   }
   return false;
+}
+
+/**
+ * The IPv4 address inside an IPv4-mapped (`::ffff:0:0/96`), IPv4-compatible
+ * (`::/96`) or NAT64 (`64:ff9b::/96`) address, in either spelling:
+ * `::ffff:127.0.0.1` or, as `URL` writes it, `::ffff:7f00:1`.
+ */
+function embeddedIpv4(v6: string): string | null {
+  const match = /^(?:::ffff:|::|64:ff9b::)(.+)$/.exec(v6);
+  if (!match) return null;
+  const tail = match[1];
+  if (isIP(tail) === 4) return tail;
+  const groups = /^([0-9a-f]{1,4})(?::([0-9a-f]{1,4}))?$/.exec(tail);
+  if (!groups) return null;
+  // One group is the low 16 bits ("::1" is handled before this is called).
+  const high = groups[2] === undefined ? 0 : parseInt(groups[1], 16);
+  const low = parseInt(groups[2] ?? groups[1], 16);
+  return [high >> 8, high & 0xff, low >> 8, low & 0xff].join(".");
 }
 
 export type HostResolver = (host: string) => Promise<string[]>;

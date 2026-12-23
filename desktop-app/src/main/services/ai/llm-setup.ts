@@ -8,9 +8,17 @@ import {
   DEFAULT_CONTEXT_TOKENS,
   type LlmCapabilities,
 } from "@shared/llm-capabilities";
-import { fetchWithResilience, HttpRequestError } from "../core/http.service";
+import {
+  fetchWithResilience,
+  HttpRequestError,
+  readErrorText,
+  readJsonLimited,
+} from "../core/http.service";
 import { getSettings, setLlmCapabilities } from "../core/settings.service";
 import { chatCompleteStream, resolveProvider } from "./llm-client";
+
+/** Model lists and model details are small; this leaves ample room. */
+const SETUP_JSON_MAX_BYTES = 4 * 1024 * 1024;
 
 /**
  * Setting up the AI provider: connection test with the size of the model's
@@ -108,7 +116,7 @@ async function probeJson(
       timeoutMs: PROBE_META_TIMEOUT_MS,
     });
     if (!res.ok) return null;
-    const data = (await res.json()) as unknown;
+    const data = (await readJsonLimited(res, SETUP_JSON_MAX_BYTES)) as unknown;
     return typeof data === "object" && data !== null && !Array.isArray(data)
       ? (data as Record<string, unknown>)
       : null;
@@ -258,8 +266,9 @@ export async function listLlmModels(): Promise<{
         "anthropic-version": "2023-06-01",
       },
     });
-    if (!res.ok) throw new Error(`Claude ${res.status}: ${await res.text()}`);
-    const data = (await res.json()) as {
+    if (!res.ok)
+      throw new Error(`Claude ${res.status}: ${await readErrorText(res)}`);
+    const data = (await readJsonLimited(res, SETUP_JSON_MAX_BYTES)) as {
       data?: Array<{ id?: unknown; display_name?: unknown }>;
     };
     // Anthropic returns the newest models first; keep that order.
@@ -285,8 +294,9 @@ export async function listLlmModels(): Promise<{
     { headers: p.apiKey ? { Authorization: `Bearer ${p.apiKey}` } : {} },
     { timeoutMs: p.provider === "local" ? 10_000 : undefined },
   );
-  if (!res.ok) throw new Error(`LLM ${res.status}: ${await res.text()}`);
-  const data = (await res.json()) as {
+  if (!res.ok)
+    throw new Error(`LLM ${res.status}: ${await readErrorText(res)}`);
+  const data = (await readJsonLimited(res, SETUP_JSON_MAX_BYTES)) as {
     data?: Array<{ id?: unknown; created?: unknown }>;
   };
   const models = (data.data ?? [])
@@ -319,7 +329,9 @@ export async function detectLocalRuntimes(): Promise<LocalRuntimeStatus[]> {
           { retries: 0, timeoutMs: 1_500 },
         );
         if (!res.ok) return { runtime, baseUrl, reachable: false };
-        const data = (await res.json()) as { data?: unknown[] };
+        const data = (await readJsonLimited(res, SETUP_JSON_MAX_BYTES)) as {
+          data?: unknown[];
+        };
         return {
           runtime,
           baseUrl,

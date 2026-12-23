@@ -355,6 +355,23 @@ describe("Electron network transport", () => {
   });
 });
 
+describe("requests to a server that is not built in", () => {
+  it.each([
+    "https://tiles.example.test/1/1/1",
+    "http://127.0.0.1:11434/api/tags",
+    "https://api.github.com:8443/repos/a/b",
+  ])(
+    "refuse redirects, which the host check would not see (%s)",
+    async (url) => {
+      const fetchMock = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async () => new Response("ok"));
+      await fetchWithResilience(url);
+      expect(fetchMock.mock.calls[0][1]?.redirect).toBe("error");
+    },
+  );
+});
+
 describe("requests that carry a key", () => {
   it.each([
     [{ Authorization: "Bearer k" }],
@@ -369,11 +386,11 @@ describe("requests that carry a key", () => {
     expect(fetchMock.mock.calls[0][1]?.redirect).toBe("error");
   });
 
-  it("leave other requests and an explicit choice alone", async () => {
+  it("leave built-in services and an explicit choice alone", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
       .mockImplementation(async () => new Response("ok"));
-    await fetchWithResilience("https://tiles.example.test/1/1/1");
+    await fetchWithResilience("https://api.github.com/repos/a/b");
     await fetchWithResilience("https://api.example.test", {
       headers: { Authorization: "Bearer k" },
       redirect: "manual",

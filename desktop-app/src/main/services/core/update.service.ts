@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { app } from "electron";
 import { autoUpdater } from "electron-updater";
 import type { UpdateStatus } from "@shared/ipc-schema";
@@ -10,7 +12,8 @@ import { evaluateLatestRelease, LATEST_RELEASE_API } from "./update-release";
  * App updates from the GitHub releases of this repository.
  *
  * Every platform asks GitHub's API for the latest release (version and tag
- * only; no user data is sent). The Windows installer build can then download
+ * only; no user data is sent). The Windows build set up by the NSIS installer
+ * (not the MSI package, see `canAutoInstall`) can then download
  * the update with electron-updater, which checks the file's SHA-512 against
  * the release's `latest.yml`, and install it on restart. macOS builds are not
  * signed, and Squirrel.Mac only installs signed updates, so there (and on
@@ -32,8 +35,31 @@ let listener: Listener = () => {};
 let status: UpdateStatus | null = null;
 let updaterConfigured = false;
 
+/**
+ * Whether the app in `exeDir` was set up by the NSIS installer, which
+ * leaves its uninstaller beside the program. The MSI package (one install
+ * for the whole machine, rolled out by an administrator) leaves none.
+ */
+export function isNsisInstall(
+  exeDir: string,
+  productName: string,
+  exists: (path: string) => boolean = existsSync,
+): boolean {
+  return exists(join(exeDir, `Uninstall ${productName}.exe`));
+}
+
+/**
+ * Only the Windows build from the NSIS installer updates itself: the
+ * update is that installer. Run over an MSI install it would put a second,
+ * per-user copy beside the machine-wide one, so there the update is a link
+ * to the release page, as on macOS and Linux.
+ */
 function canAutoInstall(): boolean {
-  return app.isPackaged && process.platform === "win32";
+  return (
+    app.isPackaged &&
+    process.platform === "win32" &&
+    isNsisInstall(dirname(app.getPath("exe")), app.getName())
+  );
 }
 
 function baseStatus(): UpdateStatus {

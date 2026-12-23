@@ -7,7 +7,11 @@ import {
   isSecureLlmBaseUrl,
 } from "@shared/llm-config";
 import { getLlmApiKey, getSettings } from "../core/settings.service";
-import { fetchWithResilience } from "../core/http.service";
+import {
+  assertStreamLineSize,
+  fetchWithResilience,
+  readErrorText,
+} from "../core/http.service";
 import { recordAiCall, type AiUsage } from "./ai-log.service";
 import { assertAiEndpointAllowed } from "../core/policy.service";
 
@@ -420,6 +424,8 @@ export async function* chatCompleteStream(
           break;
         }
         response += step.value;
+        if (response.length > MAX_ANSWER_CHARS)
+          throw new Error("LLM answer too long");
         yield step.value;
       }
       inner = undefined;
@@ -511,7 +517,7 @@ async function* openAiStream(
     { timeoutMs: p.timeoutMs ?? CLOUD_TIMEOUT_MS, ...LLM_RETRY },
   );
   if (!res.ok || !res.body)
-    throw new Error(`LLM ${res.status}: ${await res.text()}`);
+    throw new Error(`LLM ${res.status}: ${await readErrorText(res)}`);
   let truncated = false;
   let model: string | undefined;
   let usage: AiUsage | undefined;
@@ -568,7 +574,7 @@ async function* claudeStream(
     { timeoutMs: p.timeoutMs ?? CLOUD_TIMEOUT_MS, ...LLM_RETRY },
   );
   if (!res.ok || !res.body)
-    throw new Error(`Claude ${res.status}: ${await res.text()}`);
+    throw new Error(`Claude ${res.status}: ${await readErrorText(res)}`);
   let truncated = false;
   let model: string | undefined;
   /** Input counts arrive with `message_start`, the output count at the end. */
@@ -614,6 +620,12 @@ function parseSseJson<T>(data: string): T | null {
   }
 }
 
+/**
+ * Longest answer kept from one call, far above anything a model writes: a
+ * server that streams without end is cut off instead of filling the memory.
+ */
+const MAX_ANSWER_CHARS = 8 * 1024 * 1024;
+
 /** Splits an SSE body stream into the payload of the `data:` lines. */
 async function* sseLines(
   body: ReadableStream<Uint8Array>,
@@ -630,6 +642,7 @@ async function* sseLines(
       buffer += decoder.decode(value, { stream: true });
       const lines = buffer.split("\n");
       buffer = lines.pop() ?? "";
+      assertStreamLineSize(buffer);
       for (const line of lines) {
         const trimmed = line.trim();
         if (trimmed.startsWith("data:")) {
@@ -637,6 +650,10 @@ async function* sseLines(
         }
       }
     }
+  } catch (error) {
+    // Stop the download as well, not only the reading.
+    await reader.cancel().catch(() => undefined);
+    throw error;
   } finally {
     reader.releaseLock();
   }

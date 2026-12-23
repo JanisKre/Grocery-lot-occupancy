@@ -215,3 +215,22 @@ export async function expectAtMostOneMainButton(page: Page): Promise<void> {
     .allInnerTexts();
   expect(buttons.length, buttons.join(", ")).toBeLessThanOrEqual(1);
 }
+
+/**
+ * Answers the main process's own questions (native message boxes) from now
+ * on: true chooses the button that goes ahead, false cancels.
+ */
+export async function answerNativeQuestions(
+  app: ElectronApplication,
+  goAhead: boolean,
+): Promise<void> {
+  await app.evaluate(
+    ({ dialog }, response) => {
+      dialog.showMessageBox = async () => ({
+        response,
+        checkboxChecked: false,
+      });
+    },
+    goAhead ? 1 : 0,
+  );
+}

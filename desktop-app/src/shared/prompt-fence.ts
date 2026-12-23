@@ -12,7 +12,11 @@ export const PROMPT_FENCE_TAGS = [
   "watchlist_data",
   /** Provenance and limitations of those figures. */
   "limitations",
+  /** Detail of a chain or quarter the assistant asked for (lookups.ts). */
+  "lookup_results",
   "question",
+  /** The text of an earnings release the user pasted. */
+  "release",
 ] as const;
 export type PromptFenceTag = (typeof PROMPT_FENCE_TAGS)[number];
 

@@ -1,3 +1,8 @@
+import {
+  OutcomeProposalRequestSchema,
+  OutcomeProposalsSchema,
+} from "./outcome-proposals";
+import { SceneOpinionSchema } from "./scene-quality";
 import { z } from "zod";
 import { AiLogDetailSchema, AiLogPageSchema } from "./ai-log";
 import {
@@ -56,6 +61,10 @@ import {
   ConversationSchema,
   ConversationSummarySchema,
   ExportTableRequestSchema,
+  ReplicationRequestSchema,
+  ReportRequestSchema,
+  ReportResultSchema,
+  ReplicationResultSchema,
   ExportTableResultSchema,
   IdSchema,
   ImportResultSchema,
@@ -220,6 +229,7 @@ export const ipcRequest = {
     /** Null removes the review. */
     review: SceneReviewSchema.omit({ reviewedAt: true }).nullable(),
   }),
+  "series:opinion": StoreRefSchema.extend({ key: SceneKeySchema }),
   "series:accuracy": WatchlistIdSchema,
 
   // --- Fill and share prices ---
@@ -281,10 +291,13 @@ export const ipcRequest = {
   }),
   /** Null: of every chain. */
   "outcomes:remove": z.object({ ticker: TickerSchema.nullable() }),
+  "outcomes:propose": OutcomeProposalRequestSchema,
   "outcomes:links": OutcomeLinksRequestSchema,
 
   // --- What leaves the app ---
   "export:table": ExportTableRequestSchema,
+  "export:replication": ReplicationRequestSchema,
+  "export:report": ReportRequestSchema,
   "view:capture": CaptureRequestSchema,
   /** Only paths the main process remembered from a save dialog are shown. */
   "file:showExported": z.object({ path: z.string().min(1).max(4096) }),
@@ -401,6 +414,7 @@ export const ipcResponse = {
   /** Null: the image is not counted, or the example has no boxes. */
   "series:boxes": SceneBoxesSchema.nullable(),
   "series:review": z.void(),
+  "series:opinion": SceneOpinionSchema,
   "series:accuracy": z.array(ValidationSampleSchema),
 
   "occupancy:stores": z.array(StoreOccupancySchema),
@@ -423,9 +437,12 @@ export const ipcResponse = {
   "outcomes:preview": OutcomePreviewSchema,
   "outcomes:import": z.array(OutcomeSeriesInfoSchema).max(10_000),
   "outcomes:remove": z.void(),
+  "outcomes:propose": OutcomeProposalsSchema,
   "outcomes:links": OutcomeLinksSchema.nullable(),
 
   "export:table": ExportTableResultSchema,
+  "export:replication": ReplicationResultSchema,
+  "export:report": ReportResultSchema,
   /** `path` is null for the clipboard; `ok` is false when cancelled. */
   "view:capture": z.object({ ok: z.boolean(), path: z.string().nullable() }),
   "file:showExported": OkSchema,

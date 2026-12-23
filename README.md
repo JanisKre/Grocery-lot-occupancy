@@ -31,6 +31,16 @@ stay on your computer. It describes data and gives no investment advice.
   day or set against neighbours in the same image, placebos, closing days,
   and the smallest link the data could show. Sales figures you import are
   compared link by link, from store traffic to the share price.
+- **Passing it on.** A replication package holds the counts behind every
+  figure, the app's result and a manifest with checksums;
+  `research/measurement/fill.py` computes the result again from it. A report
+  draft states data, measurement, results and limits without an AI model.
+  Both can be written without a window
+  ([docs/command-line.md](docs/command-line.md)).
+- **Optional AI model.** With a model you configure, the assistant answers
+  questions about the open watchlist and looks up single chains and
+  quarters, gives a second opinion on one image, and proposes figures from a
+  press release you paste in. It changes no count and no figure.
 - **Image sources.** The Esri archive (pilot only), public-domain NAIP
   aerial images from the USGS, and dated images of your own.
 - **Example.** Synthetic data of fictional chains, so that every

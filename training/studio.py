@@ -68,6 +68,8 @@ from common import (
     WORK,
     base_weight_dirs,
     find_base_weights,
+    test_sites,
+    val_sites,
 )
 from review import Store, TileError, validate_boxes
 from select_sites import LAYOUTS, STORES_CSV, layout_of
@@ -1144,17 +1146,40 @@ def record_export(run: str) -> None:
 STORES = {"label": Store(audit=False), "audit": Store(audit=True)}
 
 
-def label_queue(mode: str) -> dict:
+QUEUE_ORDERS = ("site", "uncertain")
+
+
+def label_queue(mode: str, order: str = "site") -> dict:
+    """The tiles to label, site by site. `order` "uncertain" puts the unfinished sites
+    the proposing model is least sure about first (mean tiles.uncertainty per tile):
+    their labels teach the next round most. Validation and test sites keep their
+    place, so the sites a model is scored on are never the ones chosen for being hard;
+    a site without a split yet may still end up in validation (README, "Which site
+    next")."""
     store = STORES[mode]
     summary = store.summary()
     tiles = summary["tiles"]
+    held = val_sites() | test_sites()
     sites: dict[str, dict] = {}
     for t in tiles:
-        site = sites.setdefault(t["site"], {"site": t["site"], "state": t["site"].split("-", 1)[0], "tiles": [], "done": 0, "questions": 0})
+        site = sites.setdefault(
+            t["site"],
+            {"site": t["site"], "state": t["site"].split("-", 1)[0], "tiles": [], "done": 0, "questions": 0, "uncertainty": 0.0, "held": t["site"] in held},
+        )
         site["tiles"].append({"stem": t["stem"], "done": t["done"], "questions": t["questions"]})
         site["done"] += t["done"]
         site["questions"] += t["questions"] if not t["done"] else 0
-    return {"mode": mode, "sites": list(sites.values()), "classes": summary["classes"], "locked": labels_locked()}
+        site["uncertainty"] += t.get("uncertainty", 0.0)
+    listed = list(sites.values())
+    for site in listed:
+        site["uncertainty"] = round(site["uncertainty"] / len(site["tiles"]), 3)
+    if order == "uncertain":
+        # Stable: sites that are not moved keep the order of the list by name.
+        first = [s for s in listed if not s["held"] and s["done"] < len(s["tiles"])]
+        first.sort(key=lambda s: -s["uncertainty"])
+        chosen = {s["site"] for s in first}
+        listed = first + [s for s in listed if s["site"] not in chosen]
+    return {"mode": mode, "order": order, "sites": listed, "classes": summary["classes"], "locked": labels_locked()}
 
 
 # --- release pin ----------------------------------------------------------------------
@@ -1257,6 +1282,10 @@ def make_handler(port: int, token: str):
             query = self.path.split("?", 1)[1] if "?" in self.path else ""
             return "audit" if "mode=audit" in query.split("&") else "label"
 
+        def order(self) -> str:
+            query = self.path.split("?", 1)[1] if "?" in self.path else ""
+            return "uncertain" if "order=uncertain" in query.split("&") else "site"
+
         def safely(self, handle) -> None:
             """Every refusal as {"error", "code"}; an unexpected error as one 500, logged."""
             try:
@@ -1299,7 +1328,7 @@ def make_handler(port: int, token: str):
             elif path == "/api/job":
                 self.json({"job": job_status()})
             elif path == "/api/label/queue":
-                self.json(label_queue(self.mode()))
+                self.json(label_queue(self.mode(), self.order()))
             elif path.startswith("/api/label/tile/") and (stem := STORES[self.mode()].lookup(path.removeprefix("/api/label/tile/"))):
                 self.json(STORES[self.mode()].tile(stem))
             elif path.startswith("/api/label/img/") and (stem := STORES["label"].lookup(path.removeprefix("/api/label/img/")) or STORES["audit"].lookup(path.removeprefix("/api/label/img/"))):

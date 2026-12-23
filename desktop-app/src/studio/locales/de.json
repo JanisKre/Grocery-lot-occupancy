@@ -280,6 +280,7 @@
     "progress": "{{done, number}} / {{total, number}} Kacheln",
     "openQuestions_one": "{{count, number}} offene Frage",
     "openQuestions_other": "{{count, number}} offene Fragen",
+    "hardFirst": "Standorte zuerst, bei denen das Modell am unsichersten ist",
     "roundCard": "Trainingsrunde",
     "roundRunning": "{{stage}} ({{n}}/{{total}}). Du kannst weiter labeln.",
     "sinceRound": "Neu seit Runde {{n}}: Kacheln <b>{{tiles, number}}</b> · ganze Standorte <b>{{sites, number}}</b>. Ins Training gehen nur ganze Standorte.",

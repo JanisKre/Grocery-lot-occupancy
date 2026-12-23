@@ -280,6 +280,7 @@
     "progress": "{{done, number}} / {{total, number}} tuiles",
     "openQuestions_one": "{{count, number}} question ouverte",
     "openQuestions_other": "{{count, number}} questions ouvertes",
+    "hardFirst": "D’abord les sites où le modèle est le moins sûr",
     "roundCard": "Cycle d’entraînement",
     "roundRunning": "{{stage}} ({{n}}/{{total}}). Vous pouvez continuer à annoter.",
     "sinceRound": "Nouveau depuis le cycle {{n}} : tuiles <b>{{tiles, number}}</b> · sites complets <b>{{sites, number}}</b>. Seuls les sites complets entrent dans l’entraînement.",

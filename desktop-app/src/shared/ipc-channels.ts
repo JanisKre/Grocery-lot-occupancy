@@ -43,6 +43,8 @@ export const IPC = {
   getSeries: "series:get",
   sceneBoxes: "series:boxes",
   reviewScene: "series:review",
+  // What an AI model that takes images says about one image
+  sceneOpinion: "series:opinion",
   // Hand counts of all stores beside the detector's
   countingAccuracy: "series:accuracy",
 
@@ -71,10 +73,16 @@ export const IPC = {
   previewOutcomeFile: "outcomes:preview",
   importOutcomeFile: "outcomes:import",
   removeOutcomes: "outcomes:remove",
+  // Figures an AI model proposes from a pasted earnings release
+  proposeOutcomes: "outcomes:propose",
   outcomeLinks: "outcomes:links",
 
   // What leaves the app
   exportTable: "export:table",
+  // Counts and manifest for research/measurement, as one ZIP file
+  exportReplication: "export:replication",
+  // Methods and results of the watchlist as a Markdown draft
+  exportReport: "export:report",
   captureView: "view:capture",
   // Reveal a file this run exported in the file manager
   showExportedFile: "file:showExported",

@@ -3,8 +3,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Badge } from "@renderer/components/ui/badge";
 import { Button } from "@renderer/components/ui/button";
+import { Label } from "@renderer/components/ui/label";
 import { Progress } from "@renderer/components/ui/progress";
 import { ScrollArea } from "@renderer/components/ui/scroll-area";
+import { Switch } from "@renderer/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@renderer/components/ui/tabs";
 import { cn } from "@renderer/lib/utils";
 import {
@@ -19,6 +21,24 @@ import { SetupAction } from "@studio/components/SetupAction";
 import { saveQueue, TileEditor } from "@studio/editor/TileEditor";
 import { roundBlocked, setupStep, showError, stageName } from "@studio/lib";
 
+const HARD_FIRST_KEY = "studio.hardFirst";
+
+function readHardFirst(): boolean {
+  try {
+    return localStorage.getItem(HARD_FIRST_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeHardFirst(on: boolean): void {
+  try {
+    localStorage.setItem(HARD_FIRST_KEY, on ? "1" : "0");
+  } catch {
+    // The choice then holds for this visit only.
+  }
+}
+
 export function LabelView({
   status,
   reload,
@@ -31,11 +51,15 @@ export function LabelView({
   const [queue, setQueue] = useState<Queue | null>(null);
   const [stem, setStem] = useState<string | null>(null);
   const [roundOpen, setRoundOpen] = useState(false);
+  const [hardFirst, setHardFirst] = useState(readHardFirst);
 
   const loadQueue = useCallback(
     async (m: LabelMode, pickFirst: boolean): Promise<void> => {
       try {
-        const q = await api.queue(m);
+        const q = await api.queue(
+          m,
+          m === "label" && hardFirst ? "uncertain" : "site",
+        );
         setQueue(q);
         if (pickFirst) {
           const first = q.sites.flatMap((s) => s.tiles).find((x) => !x.done);
@@ -45,7 +69,7 @@ export function LabelView({
         showError(e);
       }
     },
-    [],
+    [hardFirst],
   );
 
   useEffect(() => {
@@ -179,6 +203,21 @@ export function LabelView({
               className="mt-1.5 h-1.5"
             />
           </div>
+          {mode === "label" && (
+            <div className="flex items-center gap-2">
+              <Switch
+                id="hard-first"
+                checked={hardFirst}
+                onCheckedChange={(on) => {
+                  writeHardFirst(on);
+                  setHardFirst(on);
+                }}
+              />
+              <Label htmlFor="hard-first" className="text-xs font-normal">
+                {t("label.hardFirst")}
+              </Label>
+            </div>
+          )}
           <div className="bg-card rounded-lg border p-3">
             <div className="flex items-center gap-2 text-sm font-medium">
               <BrainCircuit className="size-4" /> {t("label.roundCard")}

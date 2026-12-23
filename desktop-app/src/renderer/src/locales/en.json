@@ -9,6 +9,9 @@
     "kind": "Kind of image",
     "meanError": "Mean error in vehicles",
     "none": "No image is counted by hand yet. Open a store, pick an image and enter your own count.",
+    "range": "One count is off by at most",
+    "rangeOf": "±{{value}}",
+    "rangeText": "The last column holds for {{coverage}} of the images you counted by hand and needs {{stores}} stores too.",
     "summary": "Detector against your own counts",
     "text": "The check passes with at least {{stores}} stores, a total deviation of at most {{bias}} and {{within}} of images within {{tolerance}} of your count.",
     "title": "Counting accuracy",
@@ -599,7 +602,8 @@
     "SCAN_NO_IMAGES": "No dated image was found for this lot.",
     "SYNTHETIC_READONLY": "The example cannot be changed. Create a store list of your own.",
     "WATCHLIST_FILE_INVALID": "The file is not a store list or is damaged.",
-    "WATCHLIST_FULL": "The store list holds no more stores."
+    "WATCHLIST_FULL": "The store list holds no more stores.",
+    "AI_IMAGE_LOCAL_ONLY": "Esri images may only be shown to an AI model on this computer. Choose a local model in the settings."
   },
   "example": {
     "badge": "Example data",
@@ -663,13 +667,20 @@
     "rowsOf": {
       "images": "Image",
       "quarters": "Chain and quarter",
+      "replication": "Replication package (.zip)",
+      "report": "Report draft (.md, English)",
       "stores": "Store"
     },
     "text": "Every row names source, dates, detector and limits. The table holds share moves, never prices.",
     "textExample": "Every row is marked as example data.",
     "title": "Export figures",
     "withheld_one": "{{formatted}} row resting on pilot images was left out.",
-    "withheld_other": "{{formatted}} rows resting on pilot images were left out."
+    "withheld_other": "{{formatted}} rows resting on pilot images were left out.",
+    "replicationText": "The counts behind the change in fill, the app’s own result and a manifest with detector, sources and checksums. With it, research/measurement/fill.py computes the change again. No prices, returns or reported figures.",
+    "replicationDone_one": "{{formatted}} image written to {{name}}",
+    "replicationDone_other": "{{formatted}} images written to {{name}}",
+    "reportText": "Data, measurement, the result per chain and quarter, and the limits as a text draft in English. Every number comes from the figures on the pages; no AI model writes it. Check each sentence before you use it.",
+    "reportDone": "Report draft saved: {{name}}"
   },
   "file": {
     "columnHint": {
@@ -1496,8 +1507,27 @@
     "failed": "The change was not saved",
     "handCount": "My count",
     "help": "Your count checks the detector; the figures keep using the detector’s count so that all stores are measured the same way.",
+    "hint": {
+      "dark": "Much of this image is dark. Look for deep shadow before you use it.",
+      "flat": "This image has almost no contrast. Look for haze or a blank picture before you use it.",
+      "white": "Much of this image is white. Look for snow or cloud before you use it."
+    },
     "leftOut": "Not in the figures",
     "note": "Note",
+    "opinion": {
+      "ask": "Ask the AI model",
+      "failed": "The AI model gave no answer",
+      "says": "{{model}} says: {{verdict}}. You decide.",
+      "verdict": {
+        "cloud": "cloud or haze",
+        "construction": "a building site",
+        "normal": "nothing is in the way",
+        "not-a-lot": "no parking lot visible",
+        "shadow": "deep shadow",
+        "snow": "snow on the lot",
+        "unclear": "it cannot tell"
+      }
+    },
     "presence": {
       "closed": "Closed for good",
       "confirmed": "You confirmed that the store was here.",
@@ -1845,5 +1875,21 @@
     "drift": "the day after the report",
     "quarter": "before the report",
     "runup": "at the quarter’s end"
+  },
+  "propose": {
+    "accession": "Filing number",
+    "action": "Propose figures",
+    "check": "Check each figure against the release, above all its sign, the quarter, and that it is for the whole company. Tick only what you checked.",
+    "copied": "Rows copied as CSV",
+    "copy": "Copy checked rows",
+    "cut": "The model read the first {{read}} of {{total}} characters.",
+    "failed": "No figures could be proposed",
+    "none": "{{model}} found no figure that the text bears out word for word.",
+    "open": "Read figures from a release with AI",
+    "periodEnd": "Quarter end",
+    "release": "Text of the release",
+    "text": "Paste the text of one earnings release. The AI model proposes the figures with the sentence each comes from. Nothing is stored: you copy the rows you checked into your own file.",
+    "ticker": "Ticker",
+    "title": "Figures from an earnings release"
   }
 }

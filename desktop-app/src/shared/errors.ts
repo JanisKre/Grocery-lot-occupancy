@@ -54,6 +54,8 @@ export const ERROR_CODES = [
   AI_BLOCKED_BY_POLICY,
   LLM_NOT_CONFIGURED,
   LLM_EMPTY_ANSWER,
+  /** A pilot-only image may be shown to a model on this computer only. */
+  "AI_IMAGE_LOCAL_ONLY",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 

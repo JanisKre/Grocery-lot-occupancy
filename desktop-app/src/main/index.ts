@@ -70,6 +70,12 @@ import {
 } from "./services/core/proxy-signin.service";
 import { ProxyAuthPushSchema } from "@shared/proxy-auth";
 import { applyPendingRestore } from "./services/core/backup.service";
+import { CLI_USAGE, parseCli, runCli, writeNew } from "./cli";
+import { replicationFiles } from "./services/export/replication.service";
+import { buildReport } from "./services/export/report.service";
+import { writeZip } from "./services/io/zip";
+import { jobs } from "./services/jobs/jobs.service";
+import { listWatchlists } from "./services/watchlists/watchlists.service";
 import { pruneGeocodingCache } from "./services/search/geocoding.service";
 
 // Unpackaged dev runs are an unsigned generic "Electron", so macOS re-asks for
@@ -97,8 +103,19 @@ registerAppScheme();
 // One instance per profile: two windows on the same database would overwrite each
 // other's changes. A second start brings the running window to the front.
 // Checked before anything touches the profile (the data reset below).
+// A command for the app without a window (cli.ts); read from this start's
+// command line only, never from a second start or a file handed over.
+const cliCommand = parseCli(process.argv.slice(1));
+if (cliCommand && "error" in cliCommand) {
+  process.stderr.write(`${cliCommand.error}\n${CLI_USAGE}\n`);
+  process.exit(2);
+}
 if (!app.requestSingleInstanceLock()) {
-  process.exit(0);
+  if (cliCommand)
+    process.stderr.write(
+      "Grocery Lot Occupancy is open: quit it before running a command.\n",
+    );
+  process.exit(cliCommand ? 2 : 0);
 }
 
 /**
@@ -120,9 +137,11 @@ const dataReset = applyPendingDataReset(userDataDir);
 
 // Main-process console output also goes to <userData>/logs/main.log.
 installFileLogging(join(userDataDir, "logs"));
-console.info(
-  `Grocery Lot Occupancy ${app.getVersion()} starting (${process.platform} ${process.arch}, Electron ${process.versions.electron}, packaged: ${app.isPackaged})`,
-);
+// A command prints only its own lines, so a script can read them.
+if (!cliCommand)
+  console.info(
+    `Grocery Lot Occupancy ${app.getVersion()} starting (${process.platform} ${process.arch}, Electron ${process.versions.electron}, packaged: ${app.isPackaged})`,
+  );
 if (dataReset.applied) console.info("Local data deleted as requested.");
 if (dataReset.failed.length > 0) {
   console.error("Deleting local data failed for:", dataReset.failed);
@@ -617,6 +636,11 @@ app.whenReady().then(() => {
     // happened instead of quitting silently (newer schema after a
     // downgrade, failed migration backup, full disk, locked file).
     console.error("Opening the local database failed:", error);
+    if (cliCommand) {
+      process.stderr.write("The local database could not be opened.\n");
+      app.exit(1);
+      return;
+    }
     dialog.showErrorBox(
       "Local database could not be opened",
       `Grocery Lot Occupancy cannot start because its database could not be opened.\n\n${error instanceof Error ? error.message : String(error)}\n\nData folder: ${userDataDir}\nLog: ${join(userDataDir, "logs", "main.log")}`,
@@ -651,6 +675,22 @@ app.whenReady().then(() => {
     configureCustomOverpass(getSettings().overpassUrl);
   } catch (error) {
     console.warn("Reading the Overpass setting failed:", error);
+  }
+  if (cliCommand) {
+    // No window, no handlers for one: run the command and leave.
+    app.dock?.hide();
+    void runCli(cliCommand, {
+      print: (line) => process.stdout.write(`${line}\n`),
+      cwd: process.cwd(),
+      listWatchlists,
+      replicationFiles,
+      zip: writeZip,
+      report: buildReport,
+      startJob: (start) => jobs.start(start),
+      onJobEvent: (listener) => jobs.onEvent(listener),
+      write: writeNew,
+    }).then((code) => app.exit(code));
+    return;
   }
   if (dataReset.failed.length > 0) {
     dialog.showErrorBox(

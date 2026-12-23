@@ -120,4 +120,60 @@ describe("OutcomeImportDialog", () => {
       screen.getByRole("button", { name: "Import" }).hasAttribute("disabled"),
     ).toBe(true);
   });
+
+  it("shows what the AI model proposes from a release and copies only checked rows", async () => {
+    const proposeOutcomes = vi.fn(async () => ({
+      proposals: [
+        {
+          measure: "comparable_sales" as const,
+          value: -1.2,
+          quote: "Comparable sales decreased 1.2%.",
+          row: "KR,2024-08-17,comparable_sales,-1.2,0000056873-24-000045,2026-12-23",
+        },
+      ],
+      header: "ticker,period_end,measure,value,accession,downloaded_on",
+      readChars: 10,
+      totalChars: 40,
+      model: "m-1",
+    }));
+    const { api } = renderWithProviders(
+      <OutcomeImportDialog onClose={vi.fn()} />,
+      { api: { outcomeStatus: async () => [], proposeOutcomes } },
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Read figures from a release with AI",
+      }),
+    );
+    const type = (label: string, value: string): void => {
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    };
+    const propose = screen.getByRole<HTMLButtonElement>("button", {
+      name: "Propose figures",
+    });
+    type("Ticker", "kr");
+    type("Quarter end", "2024-08-17");
+    type("Text of the release", "Comparable sales decreased 1.2%.");
+    expect(propose.disabled).toBe(true);
+    type("Filing number", "0000056873-24-000045");
+    fireEvent.click(propose);
+    expect(
+      await screen.findByText("“Comparable sales decreased 1.2%.”"),
+    ).toBeTruthy();
+    expect(proposeOutcomes).toHaveBeenCalledWith(
+      expect.objectContaining({ ticker: "KR", periodEnd: "2024-08-17" }),
+    );
+    expect(screen.getByText(/first 10 of 40 characters/)).toBeTruthy();
+    const copy = screen.getByRole<HTMLButtonElement>("button", {
+      name: "Copy checked rows",
+    });
+    expect(copy.disabled).toBe(true);
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(copy);
+    await waitFor(() =>
+      expect(api.writeClipboardText).toHaveBeenCalledWith({
+        text: "ticker,period_end,measure,value,accession,downloaded_on\nKR,2024-08-17,comparable_sales,-1.2,0000056873-24-000045,2026-12-23\n",
+      }),
+    );
+  });
 });

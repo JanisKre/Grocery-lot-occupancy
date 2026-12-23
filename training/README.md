@@ -117,6 +117,12 @@ roofs, carports or trees. A tile without vehicles is valid. "Tile done" counts
 unanswered suggestions as "no", but leaves existing labels as they are. Only sites with
 every tile done go into training.
 
+**Which site next.** "Hardest first" in the Label tab orders the open sites
+by how unsure the current model is (the mean over a site's tiles of
+4·s·(1−s) summed over its suggestions, s being the score), so a label goes
+where the model learns most. Validation and test sites keep their place:
+picking them by difficulty would bias the measured error.
+
 **Rounds.** "Save & retrain" builds the dataset, fine-tunes the last model for 15
 epochs, measures it on the validation sites, exports it and computes new suggestions for
 the open tiles. You can keep labeling meanwhile. Nothing is installed automatically.

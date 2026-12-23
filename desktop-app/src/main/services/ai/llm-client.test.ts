@@ -308,3 +308,59 @@ describe("Claude", () => {
     });
   });
 });
+
+describe("a picture with the question", () => {
+  const SHOWN = [
+    {
+      role: "user" as const,
+      content: "What is this?",
+      image: { mediaType: "image/jpeg" as const, base64: "QUJD" },
+    },
+  ];
+
+  it("goes to an OpenAI-compatible server as a data URL", async () => {
+    use("local", "vision-model");
+    fetchMock.mockResolvedValueOnce(TEXT.clone());
+    await drain(chatCompleteStream(SHOWN));
+    expect(sentBody().messages).toEqual([
+      {
+        role: "user",
+        content: [
+          { type: "text", text: "What is this?" },
+          {
+            type: "image_url",
+            image_url: { url: "data:image/jpeg;base64,QUJD" },
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("goes to Claude as an image block before the text", async () => {
+    use("claude", "claude-test");
+    fetchMock.mockResolvedValueOnce(
+      sse([{ type: "content_block_delta", delta: { text: "snow" } }]),
+    );
+    await drain(chatCompleteStream(SHOWN, undefined, 40));
+    expect(sentBody().messages).toEqual([
+      {
+        role: "user",
+        content: [
+          {
+            type: "image",
+            source: { type: "base64", media_type: "image/jpeg", data: "QUJD" },
+          },
+          { type: "text", text: "What is this?" },
+        ],
+      },
+    ]);
+  });
+
+  it("is noted in the record book by its size, never stored", async () => {
+    use("local", "vision-model");
+    fetchMock.mockResolvedValueOnce(TEXT.clone());
+    await drain(chatCompleteStream(SHOWN));
+    expect(JSON.stringify(logged)).not.toContain("QUJD");
+    expect(JSON.stringify(logged)).toContain("[image, image/jpeg, 3 bytes]");
+  });
+});

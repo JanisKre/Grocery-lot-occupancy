@@ -49,6 +49,14 @@ import {
   createWatchlist,
   updateStore,
 } from "../watchlists/watchlists.service";
+import { createHash } from "node:crypto";
+import { readZipEntries } from "../io/zip";
+import {
+  exportReplication,
+  IMAGE_COLUMNS,
+  replicationFiles,
+} from "./replication.service";
+import { buildReport, exportReport } from "./report.service";
 import { buildTable, exportTable, toCsv } from "./table-export.service";
 import type { Table } from "./table-rows";
 import { LIMITATION_TEXT, PILOT_ONLY_NOTICE } from "./texts";
@@ -267,6 +275,156 @@ describe("tables", () => {
     await book.xlsx.readFile(mocks.savePath);
     expect(book.worksheets).toHaveLength(2);
     expect(book.worksheets[0].rowCount).toBe(2);
+  });
+});
+
+describe("the replication package", () => {
+  const text = (
+    files: Awaited<ReturnType<typeof replicationFiles>>["files"],
+    name: string,
+  ): string => files.find((f) => f.name === name)!.data.toString("utf8");
+
+  it("holds the images the change rests on, the app's result and their hashes", async () => {
+    const { files, images, withheld } = await replicationFiles({
+      watchlistId: example,
+      includePilotOnly: false,
+    });
+    expect(withheld).toBe(0);
+    const [header, ...rows] = text(files, "images.csv").trimEnd().split("\n");
+    expect(header).toBe(IMAGE_COLUMNS.join(","));
+    expect(rows).toHaveLength(images);
+    expect(images).toBeGreaterThan(100);
+    // Every row reads as research/measurement/fill.py reads it.
+    for (const row of rows.slice(0, 50)) {
+      const cells = row.split(",");
+      expect(cells).toHaveLength(IMAGE_COLUMNS.length);
+      expect(cells[2]).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(["orthophoto", "satellite"]).toContain(cells[4]);
+      expect(Number(cells[7])).toBeGreaterThan(0);
+    }
+    const overview = await analysisOverview({
+      watchlistId: example,
+      window: "announcement",
+      knowledge: "hindsight",
+      includeHeldOut: false,
+    });
+    const quarters = text(files, "firm_quarters.csv").trimEnd().split("\n");
+    expect(quarters[0]).toBe(
+      "ticker,period_end,measure,weights,pairs,delta,se",
+    );
+    expect(quarters).toHaveLength(
+      1 + overview.quarters.filter((q) => q.change.value != null).length,
+    );
+    const ends = text(files, "fiscal_periods.csv").trimEnd().split("\n");
+    expect(ends[0]).toBe("ticker,period_end");
+    for (const quarter of quarters.slice(1))
+      expect(ends).toContain(quarter.split(",").slice(0, 2).join(","));
+    const manifest = JSON.parse(text(files, "manifest.json")) as {
+      synthetic: boolean;
+      images: number;
+      files: Array<{ name: string; sha256: string }>;
+    };
+    expect(manifest).toMatchObject({ synthetic: true, images });
+    for (const { name, sha256 } of manifest.files)
+      expect(createHash("sha256").update(text(files, name)).digest("hex")).toBe(
+        sha256,
+      );
+    expect(text(files, "README.txt")).toMatch(/^SYNTHETIC EXAMPLE/);
+    // No price, return or reported figure in a table.
+    expect(
+      text(files, "images.csv") + text(files, "firm_quarters.csv"),
+    ).not.toMatch(/return|price|sales/i);
+  });
+
+  it("leaves counts from Esri images out unless asked for, and says how many", async () => {
+    const cleared = await replicationFiles({
+      watchlistId: mixed,
+      includePilotOnly: false,
+    });
+    const all = await replicationFiles({
+      watchlistId: mixed,
+      includePilotOnly: true,
+    });
+    expect(all.withheld).toBe(0);
+    expect(all.images - cleared.images).toBe(cleared.withheld);
+    expect(JSON.parse(text(all.files, "manifest.json"))).toMatchObject({
+      pilotOnlyImages: cleared.withheld,
+      withheldPilotOnlyImages: 0,
+    });
+    expect(JSON.parse(text(cleared.files, "manifest.json"))).toMatchObject({
+      pilotOnlyImages: 0,
+      withheldPilotOnlyImages: cleared.withheld,
+    });
+  });
+
+  it("is written as one ZIP file, or not at all when cancelled", async () => {
+    const dir = mkdtempSync(join(testProfile, "replication-"));
+    const ask = { watchlistId: example, includePilotOnly: false };
+    mocks.savePath = "";
+    await expect(exportReplication(null, ask)).resolves.toMatchObject({
+      path: null,
+      images: 0,
+    });
+    mocks.savePath = join(dir, "r.zip");
+    const result = await exportReplication(null, ask);
+    expect(result.path).toBe(mocks.savePath);
+    expect(
+      readZipEntries(readFileSync(mocks.savePath)).map((e) => e.name),
+    ).toEqual([
+      "images.csv",
+      "fiscal_periods.csv",
+      "firm_quarters.csv",
+      "manifest.json",
+      "README.txt",
+    ]);
+  });
+});
+
+describe("the report draft", () => {
+  const ask = (watchlistId: string, includePilotOnly = false) =>
+    ({
+      watchlistId,
+      window: "announcement",
+      knowledge: "hindsight",
+      measure: "fill",
+      includePilotOnly,
+    }) as const;
+
+  it("states data, measurement, every chain and the limits, and no advice", async () => {
+    const { markdown, chains } = await buildReport(ask(example));
+    const overview = await analysisOverview({
+      watchlistId: example,
+      window: "announcement",
+      knowledge: "hindsight",
+      includeHeldOut: false,
+    });
+    expect(chains).toBe(overview.chains.length);
+    expect(markdown).toMatch(/^# .*draft of methods and results\n/);
+    expect(markdown).toContain("SYNTHETIC EXAMPLE");
+    for (const heading of ["Question", "Data", "Measurement", "Results"])
+      expect(markdown).toContain(`## ${heading}`);
+    for (const { chain } of overview.chains) expect(markdown).toContain(chain);
+    for (const code of overview.provenance.limitations)
+      expect(markdown).toContain(LIMITATION_TEXT[code].en);
+    expect(markdown).toContain("Returns of the held-out period.");
+    expect(markdown).not.toMatch(/undefined|NaN|\[object|\b(buy|sell)\b/i);
+  });
+
+  it("rests on Esri images only when asked", async () => {
+    const cleared = (await buildReport(ask(mixed))).markdown;
+    const all = (await buildReport(ask(mixed, true))).markdown;
+    expect(cleared).not.toContain(LIMITATION_TEXT["esri-pilot-only"].en);
+    expect(all).toContain(LIMITATION_TEXT["esri-pilot-only"].en);
+  });
+
+  it("is written as a Markdown file, or not at all when cancelled", async () => {
+    mocks.savePath = "";
+    await expect(exportReport(null, ask(example))).resolves.toEqual({
+      path: null,
+    });
+    mocks.savePath = join(mkdtempSync(join(testProfile, "report-")), "r.md");
+    await exportReport(null, ask(example));
+    expect(readFileSync(mocks.savePath, "utf8")).toMatch(/^# /);
   });
 });
 

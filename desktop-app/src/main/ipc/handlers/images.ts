@@ -28,6 +28,8 @@ import {
   requireStore,
   requireWatchlist,
 } from "../../services/watchlists/watchlists.service";
+import { sceneOpinion } from "../../services/ai/scene-opinion.service";
+import { appError } from "@shared/errors";
 import { handle, push } from "../handle";
 
 /** Lots, jobs, the image series of a store, and the images on the map. */
@@ -64,6 +66,11 @@ export function registerImageHandlers(): void {
   handle(IPC.reviewScene, ({ watchlistId, storeId, key, review }) => {
     requireStore({ watchlistId, storeId });
     reviewScene(watchlistId, storeId, key, review);
+  });
+  handle(IPC.sceneOpinion, ({ key, ...ref }) => {
+    if (isSynthetic(ref))
+      throw appError("SYNTHETIC_READONLY", "the example has no images");
+    return sceneOpinion(ref.watchlistId, requireStore(ref), key);
   });
   handle(IPC.countingAccuracy, ({ watchlistId }) =>
     handCountSamples(requireWatchlist(watchlistId)),

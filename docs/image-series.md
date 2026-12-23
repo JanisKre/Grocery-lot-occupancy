@@ -167,6 +167,16 @@ count:
   clouds, snow, building site, miscounted) or enter your own count. Your count
   measures the detector's error; it does not replace the detector's count,
   because a figure must come from one instrument.
+- **Hints, not decisions.** While it scans, the app measures three things in
+  the image inside the lot: the share of near-white pixels, the share of
+  near-black ones and the contrast. A lot that is at least 40 % white, at
+  least 50 % dark or nearly without contrast gets a line in the review form
+  ("looks like snow or cloud"). The thresholds are rules of thumb and not
+  validated; no image leaves a figure because of them. "Ask the AI model"
+  sends the picture of the lot to the model you configured and shows its one
+  word (normal, snow, cloud, shadow, construction, not a lot, unclear).
+  Nothing is stored and nothing is excluded: you decide. A picture from the
+  Esri archive goes only to a model on this computer.
 
 ## Checking the detector
 
@@ -174,3 +184,10 @@ count:
 and satellite images apart: bias, mean error and the share within 20 %. From
 12 stores per kind the app says whether the bias stays within ±10 % and 80 %
 of the images within 20 %. Until then it says how many are missing.
+
+The column "Range of one count" says how far a single count may be off: the
+relative error that 90 % of your hand-counted images stay within (split
+conformal, `src/shared/count-validation.ts`). It needs hand counts from 12
+stores of that kind of image. It describes one count, is shown only, and
+does not enter the standard error of a quarter: that would be a change to
+the specification.

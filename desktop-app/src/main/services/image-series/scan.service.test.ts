@@ -200,6 +200,27 @@ describe("image series scan", () => {
     },
   };
 
+  it("keeps what the pixels say about snow and cloud, and nothing for an empty capture", async () => {
+    await queueWith().start("w", store).ended;
+    expect(series().every((scene) => scene.quality == null)).toBe(true);
+    const white = queueWith({
+      capture: async () => ({
+        rgba: new Uint8Array([250, 250, 250, 255]),
+        width: 1,
+        height: 1,
+        originLon: 0,
+        originLat: 0,
+        lonSpan: 0,
+        latSpan: 0,
+        zoom: 20,
+        validTileCount: 4,
+        tileCount: 4,
+      }),
+    });
+    await white.start("w", store, { redo: true }).ended;
+    expect(series()[0].quality).toMatchObject({ white: 1, dark: 0 });
+  });
+
   it("counts without the map and masks the roofs later, without the detector", async () => {
     // Its roof covers the vehicles from 12 m east of the store on.
     const [hall] = HALL.buildings;

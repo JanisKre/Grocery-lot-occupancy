@@ -126,6 +126,51 @@ class Saving(unittest.TestCase):
         self.assertEqual(err.exception.code, "box_outside_tile")
 
 
+class Queue(unittest.TestCase):
+    """Which site comes next (tiles.uncertainty, studio.label_queue)."""
+
+    def setUp(self):
+        shutil.rmtree(review.AUTOLABEL, ignore_errors=True)
+        for path in (common.VAL_SITES, common.TEST_SITES):
+            path.unlink(missing_ok=True)
+
+        def scored(score: float, decision=None) -> dict:
+            return {**box(decision=decision), "score": score}
+
+        write_tile(review.AUTOLABEL, "AL-sure__0_0", [scored(0.99), scored(0.98)])
+        write_tile(review.AUTOLABEL, "OH-unsure__0_0", [scored(0.5), scored(0.5)])
+        write_tile(review.AUTOLABEL, "OH-unsure__0_1", [])
+        write_tile(review.AUTOLABEL, "TX-held__0_0", [scored(0.5), scored(0.5), scored(0.5)])
+        write_tile(review.AUTOLABEL, "WA-done__0_0", [scored(0.5, "car")] * 4, done=True)
+
+    def order(self, order: str) -> list[str]:
+        return [s["site"] for s in studio.label_queue("label", order)["sites"]]
+
+    def test_default_order_is_by_name(self):
+        self.assertEqual(self.order("site"), ["AL-sure", "OH-unsure", "TX-held", "WA-done"])
+
+    def test_unsure_sites_come_first_and_finished_ones_stay(self):
+        self.assertEqual(self.order("uncertain"), ["TX-held", "OH-unsure", "AL-sure", "WA-done"])
+        sites = {s["site"]: s for s in studio.label_queue("label", "uncertain")["sites"]}
+        # Mean per tile: two boxes at 0.5 on one of two tiles.
+        self.assertEqual(sites["OH-unsure"]["uncertainty"], 1.0)
+        self.assertEqual(sites["TX-held"]["uncertainty"], 3.0)
+
+    def test_validation_and_test_sites_are_never_chosen_for_being_hard(self):
+        common.DATA.mkdir(parents=True, exist_ok=True)
+        common.TEST_SITES.write_text("TX-held\n")
+        self.assertEqual(self.order("uncertain"), ["OH-unsure", "AL-sure", "TX-held", "WA-done"])
+        common.TEST_SITES.unlink()
+        common.VAL_SITES.write_text("TX-held\n")
+        self.assertEqual(self.order("uncertain"), ["OH-unsure", "AL-sure", "TX-held", "WA-done"])
+        common.VAL_SITES.unlink()
+
+    def test_scores_of_manual_boxes_and_broken_scores_do_not_count(self):
+        import tiles
+
+        self.assertEqual(tiles.uncertainty({"boxes": [{"origin": "manual", "score": 0.5}, {"origin": "model", "score": None}, {"origin": "model"}]}), 0)
+
+
 class Rounds(unittest.TestCase):
     def test_round_with_too_few_sites_is_refused_before_anything_is_written(self):
         (common.RUNS / "base" / "weights").mkdir(parents=True, exist_ok=True)

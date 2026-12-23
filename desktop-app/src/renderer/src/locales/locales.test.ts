@@ -1,3 +1,4 @@
+import { SCENE_HINTS, SCENE_OPINIONS } from "@shared/scene-quality";
 import { describe, expect, it } from "vitest";
 import { ERROR_CODES } from "@shared/errors";
 import { COLUMN_HINTS, IMPORT_FIELDS } from "@shared/import-fields";
@@ -96,6 +97,8 @@ describe("locales", () => {
       "series.status": SCENE_STATUSES.filter((status) => status !== "done"),
       "lot.sharedSign": SharedLotSignSchema.options,
       "review.reason": SCENE_EXCLUSION_REASONS,
+      "review.hint": SCENE_HINTS,
+      "review.opinion.verdict": SCENE_OPINIONS,
       exclusion: EXCLUSION_REASONS,
       limitation: LIMITATIONS,
       segment: SEGMENTS,

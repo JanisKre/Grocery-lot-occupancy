@@ -158,7 +158,14 @@ export interface QueueSite {
   tiles: { stem: string; done: boolean; questions: number }[];
   done: number;
   questions: number;
+  /** How unsure the proposing model is, mean per tile (tiles.py). */
+  uncertainty: number;
+  /** A validation or test site: never moved up for being hard. */
+  held: boolean;
 }
+
+/** `uncertain`: unfinished sites the model is least sure about first. */
+export type QueueOrder = "site" | "uncertain";
 
 export interface Queue {
   mode: LabelMode;
@@ -231,7 +238,8 @@ export const api = {
   run: (step: string, options: Record<string, unknown> = {}) =>
     post<{ job: Job }>("/api/run", { step, options }),
   stop: () => post<{ ok: true }>("/api/stop", {}),
-  queue: (mode: LabelMode) => get<Queue>(`/api/label/queue?mode=${mode}`),
+  queue: (mode: LabelMode, order: QueueOrder = "site") =>
+    get<Queue>(`/api/label/queue?mode=${mode}&order=${order}`),
   tile: (mode: LabelMode, stem: string) =>
     get<TileData>(`/api/label/tile/${encodeURIComponent(stem)}?mode=${mode}`),
   saveTile: (mode: LabelMode, stem: string, boxes: TileBox[], done: boolean) =>

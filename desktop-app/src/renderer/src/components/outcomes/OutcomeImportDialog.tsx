@@ -23,6 +23,7 @@ import { isoDate, num } from "@renderer/lib/format";
 import { notify } from "@renderer/lib/notify";
 import { useQuery } from "@renderer/lib/useQuery";
 import { useWatchlistStore } from "@renderer/store/watchlistStore";
+import { OutcomeProposeDialog } from "./OutcomeProposeDialog";
 
 /** What a file holds, or why it is refused. Never a value of it. */
 function Found({
@@ -82,6 +83,7 @@ export function OutcomeImportDialog({
   const [preview, setPreview] = useState<OutcomePreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [proposing, setProposing] = useState(false);
   const { data: stored } = useQuery("outcomes", () =>
     window.api.outcomeStatus(),
   );
@@ -131,6 +133,8 @@ export function OutcomeImportDialog({
   }
 
   const held = stored ?? [];
+  if (proposing)
+    return <OutcomeProposeDialog onClose={() => setProposing(false)} />;
   return (
     <>
       <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
@@ -191,6 +195,14 @@ export function OutcomeImportDialog({
             <p className="text-xs text-muted-foreground">
               {t("outcomes.importNote")}
             </p>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => setProposing(true)}
+            >
+              {t("propose.open")}
+            </Button>
           </div>
           <DialogFooter>
             <Button variant="outline" disabled={busy} onClick={onClose}>

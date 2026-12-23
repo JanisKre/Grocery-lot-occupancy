@@ -18,8 +18,8 @@ without side effects live in `src/shared/` (`analysis/`, `image-series.ts`).
 | `prices/`       | Prices from Twelve Data or EODHD, or files; stores each series with source, date and hash                    |
 | `outcomes/`     | Imports reported transactions, sales and revenue from a CSV file; withholds held-out quarters                |
 | `analysis/`     | Collects the input for `shared/analysis/`, records pairings and held-out openings ([docs][method])           |
-| `export/`       | Tables (CSV, Excel) and pictures with sources and limits, without Esri counts unless asked                   |
-| `ai/`           | Optional assistant over the open watchlist, connection test, local models, log of every request              |
+| `export/`       | Tables, pictures, the replication package and the report draft, with sources and limits, without Esri counts unless asked |
+| `ai/`           | Optional assistant over the open watchlist with read-only lookups, a second look at one image, connection test, local models, log of every request |
 | `core/`         | HTTP with allowlist, proxy sign-in, settings and keys, policy file, cache, backup, log, diagnostics, updates |
 
 Rules that hold across the folders:

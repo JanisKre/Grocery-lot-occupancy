@@ -116,6 +116,7 @@ const api = {
   sceneBoxes: call(IPC.sceneBoxes),
   reviewScene: call(IPC.reviewScene),
   /** Every image of the watchlist counted by hand, beside the detector. */
+  sceneOpinion: call(IPC.sceneOpinion),
   countingAccuracy: call(IPC.countingAccuracy),
   /** Every step of any store's scan. */
   onScanProgress: on<ScanProgress>(IPC_PUSH.scanProgress),
@@ -145,9 +146,12 @@ const api = {
   importOutcomeFile: call(IPC.importOutcomeFile),
   removeOutcomes: call(IPC.removeOutcomes),
   outcomeLinks: call(IPC.outcomeLinks),
+  proposeOutcomes: call(IPC.proposeOutcomes),
 
   // --- What leaves the app ----------------------------------------------------
   exportTable: call(IPC.exportTable),
+  exportReplication: call(IPC.exportReplication),
+  exportReport: call(IPC.exportReport),
   captureView: call(IPC.captureView),
   /** Reveals a file this run exported (main refuses any other path). */
   showExportedFile: call(IPC.showExportedFile),

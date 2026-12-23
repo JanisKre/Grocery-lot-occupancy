@@ -42,6 +42,19 @@ def open_questions(tile: dict) -> list[dict]:
     return [b for b in tile["boxes"] if b["bucket"] in ("check", "candidate") and b.get("decision") is None and b.get("origin") != "manual"]
 
 
+def uncertainty(tile: dict) -> float:
+    """How unsure the proposing model is about a tile: every box it proposed adds
+    4·s·(1−s) for its score s, which is 1 at a score of 0.5 and 0 at 0 or 1. It reads
+    the scores only, not the decisions, so a site keeps its place in the queue while
+    it is being labelled (studio.py, label_queue)."""
+    total = 0.0
+    for b in tile.get("boxes", []):
+        score = b.get("score")
+        if b.get("origin") == "model" and isinstance(score, (int, float)) and 0 <= score <= 1:
+            total += 4 * score * (1 - score)
+    return total
+
+
 def val_sites() -> set[str]:
     from common import val_sites as canonical
 

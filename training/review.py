@@ -15,7 +15,7 @@ import math
 import re
 from pathlib import Path
 
-from tiles import AUTOLABEL, AUTOLABEL_AUDIT, accepted_boxes, box_key, open_questions, read_tile
+from tiles import AUTOLABEL, AUTOLABEL_AUDIT, accepted_boxes, box_key, open_questions, read_tile, uncertainty
 from common import CLASS_NAMES, RAW, TILE_PX, corrected_labels, site_of, write_json_atomic
 
 STEM = re.compile(r"^[A-Za-z0-9-]+__\d+_\d+$")
@@ -225,7 +225,7 @@ class Store:
         tiles = []
         for stem in self.stems():
             tile = read_tile(self.dir / f"{stem}.json")
-            tiles.append({"stem": stem, "site": site_of(Path(stem)), "questions": len(open_questions(tile)), "done": bool(tile.get("done"))})
+            tiles.append({"stem": stem, "site": site_of(Path(stem)), "questions": len(open_questions(tile)), "done": bool(tile.get("done")), "uncertainty": uncertainty(tile)})
         return {"mode": "audit" if self.audit else "label", "tiles": tiles, "classes": CLASS_NAMES}
 
     def tile(self, stem: str) -> dict:

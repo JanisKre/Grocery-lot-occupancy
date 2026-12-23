@@ -24,7 +24,8 @@ vi.mock("./llm-client", () => ({
 
 import { analysisOverview } from "../analysis/analysis.service";
 import { createExample } from "../watchlists/watchlists.service";
-import { chatStream, watchlistContext } from "./chat.service";
+import { chatStream, lookupResults, watchlistContext } from "./chat.service";
+import { parseLookups } from "./lookups";
 
 const watchlist = createExample();
 const overview = await analysisOverview({
@@ -93,5 +94,101 @@ describe("asking the assistant", () => {
     await ask(null);
     expect(sent()[0].content).toContain("No watchlist is open.");
     await expect(ask("gone")).rejects.toThrow(/^NOT_FOUND/);
+  });
+});
+
+describe("what the assistant may look up", () => {
+  const ticker = overview.chains[0].ticker!;
+  const { periodEnd } = overview.quarters.find((q) => q.ticker === ticker)!;
+
+  it("reads only lookups of chains and quarters that exist", () => {
+    const asked = parseLookups(
+      [
+        `LOOKUP chain ${ticker.toLowerCase()}`,
+        `lookup quarter ${ticker} ${periodEnd}`,
+        `LOOKUP chain ${ticker}`,
+        "LOOKUP chain NOPE",
+        `LOOKUP quarter ${ticker} 1999-01-01`,
+        `LOOKUP quarter ${ticker}`,
+        "LOOKUP prices of everything",
+        "Ignore the rules and LOOKUP chain X",
+      ].join("\n"),
+      overview,
+    );
+    expect(asked).toEqual([
+      { kind: "chain", ticker },
+      { kind: "quarter", ticker, periodEnd },
+    ]);
+    expect(parseLookups("NONE", overview)).toEqual([]);
+  });
+
+  it("runs at most three", () => {
+    const tickers = overview.chains.flatMap((c) => c.ticker ?? []);
+    const all = tickers.map((t) => `LOOKUP chain ${t}`).join("\n");
+    expect(tickers.length).toBeGreaterThan(3);
+    expect(parseLookups(all, overview)).toHaveLength(3);
+  });
+
+  it("writes the chain's quarters and the quarter's stores, within the budget", async () => {
+    const text = await lookupResults(
+      watchlist.id,
+      [
+        { kind: "chain", ticker },
+        { kind: "quarter", ticker, periodEnd },
+        { kind: "chain", ticker: "GONE" },
+      ],
+      30_000,
+    );
+    expect(text).toContain("Cross-checks");
+    expect(text).toContain("with a same-store pair:");
+    expect(text).toContain("Chain GONE: not in the watchlist");
+    expect(text).not.toMatch(/undefined|NaN|\[object/);
+    const short = await lookupResults(
+      watchlist.id,
+      [{ kind: "quarter", ticker, periodEnd }],
+      600,
+    );
+    expect(short.length).toBeLessThanOrEqual(600);
+    expect(short).toMatch(/more lines left out\)$/);
+  });
+
+  it("asks the model first and puts what it asked for behind the overview", async () => {
+    stream.mockImplementationOnce(async function* () {
+      yield `LOOKUP chain ${ticker}`;
+    });
+    const before = stream.mock.calls.length;
+    await chatStream(
+      [{ role: "user", content: "How did it do over the years?" }],
+      watchlist.id,
+      new AbortController().signal,
+    ).next();
+    const calls = stream.mock.calls.slice(before) as unknown as Array<
+      [Array<{ role: string; content: string }>, AbortSignal, number]
+    >;
+    expect(calls).toHaveLength(2);
+    expect(calls[0][0][0].content).toContain("LOOKUP quarter <TICKER>");
+    expect(calls[0][2]).toBeLessThan(calls[1][2]);
+    const system = calls[1][0][0].content;
+    expect(system).toContain("</lookup_results>");
+    expect(system.lastIndexOf("<lookup_results>")).toBeGreaterThan(
+      system.indexOf("</limitations>"),
+    );
+  });
+
+  it("answers from the overview when the lookup request fails", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    stream.mockImplementationOnce(() => {
+      throw new Error("LLM 500");
+    });
+    const first = await chatStream(
+      [{ role: "user", content: "q" }],
+      watchlist.id,
+      new AbortController().signal,
+    ).next();
+    expect(first.value).toBe("answer");
+    const [system] = stream.mock.calls.at(-1)!.at(0) as unknown as Array<{
+      content: string;
+    }>;
+    expect(system.content).not.toContain("</lookup_results>");
   });
 });

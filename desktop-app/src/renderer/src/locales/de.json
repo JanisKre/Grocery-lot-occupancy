@@ -9,6 +9,9 @@
     "kind": "Bildart",
     "meanError": "Mittlerer Fehler in Fahrzeugen",
     "none": "Noch kein Bild ist von Hand gezählt. Öffne eine Filiale, wähle ein Bild und trage deine Zählung ein.",
+    "range": "Eine Zählung weicht höchstens ab um",
+    "rangeOf": "±{{value}}",
+    "rangeText": "Die letzte Spalte gilt für {{coverage}} der von dir gezählten Bilder und braucht ebenfalls {{stores}} Filialen.",
     "summary": "Erkennung gegen deine Zählungen",
     "text": "Die Prüfung gilt als bestanden ab {{stores}} Filialen, bei höchstens {{bias}} Abweichung insgesamt und wenn {{within}} der Bilder höchstens {{tolerance}} von deiner Zählung abweichen.",
     "title": "Zählgenauigkeit",
@@ -599,7 +602,8 @@
     "SCAN_NO_IMAGES": "Für diesen Parkplatz wurde kein datiertes Bild gefunden.",
     "SYNTHETIC_READONLY": "Das Beispiel lässt sich nicht ändern. Lege eine eigene Liste an.",
     "WATCHLIST_FILE_INVALID": "Die Datei ist keine Liste oder beschädigt.",
-    "WATCHLIST_FULL": "Die Liste fasst keine weiteren Filialen."
+    "WATCHLIST_FULL": "Die Liste fasst keine weiteren Filialen.",
+    "AI_IMAGE_LOCAL_ONLY": "Esri-Bilder dürfen nur einem KI-Modell auf diesem Computer gezeigt werden. Wähle in den Einstellungen ein lokales Modell."
   },
   "example": {
     "badge": "Beispieldaten",
@@ -663,13 +667,20 @@
     "rowsOf": {
       "images": "Bild",
       "quarters": "Handelskette und Quartal",
+      "replication": "Replikationspaket (.zip)",
+      "report": "Berichtsentwurf (.md, englisch)",
       "stores": "Filiale"
     },
     "text": "Jede Zeile nennt Quelle, Daten, Erkennung und Grenzen. Die Tabelle enthält Kursbewegungen, nie Kurse.",
     "textExample": "Jede Zeile ist als Beispiel gekennzeichnet.",
     "title": "Zahlen exportieren",
     "withheld_one": "{{formatted}} Zeile auf Basis von Pilotbildern wurde weggelassen.",
-    "withheld_other": "{{formatted}} Zeilen auf Basis von Pilotbildern wurden weggelassen."
+    "withheld_other": "{{formatted}} Zeilen auf Basis von Pilotbildern wurden weggelassen.",
+    "replicationText": "Die Zählungen hinter der Änderung der Auslastung, das Ergebnis der App und ein Manifest mit Detektor, Quellen und Prüfsummen. Damit rechnet research/measurement/fill.py die Änderung nach. Keine Kurse, Renditen oder gemeldeten Kennzahlen.",
+    "replicationDone_one": "{{formatted}} Bild in {{name}} geschrieben",
+    "replicationDone_other": "{{formatted}} Bilder in {{name}} geschrieben",
+    "reportText": "Daten, Messung, Ergebnis je Kette und Quartal und die Grenzen als Textentwurf auf Englisch. Jede Zahl stammt aus den Werten der Seiten; kein KI-Modell schreibt mit. Prüfe jeden Satz, bevor du ihn verwendest.",
+    "reportDone": "Berichtsentwurf gespeichert: {{name}}"
   },
   "file": {
     "columnHint": {
@@ -1496,8 +1507,27 @@
     "failed": "Die Änderung wurde nicht gespeichert",
     "handCount": "Meine Zählung",
     "help": "Deine Zählung prüft die Erkennung; die Zahlen nutzen weiter die Zählung der Erkennung, damit alle Filialen gleich gemessen werden.",
+    "hint": {
+      "dark": "Ein großer Teil dieses Bildes ist dunkel. Sieh nach tiefem Schatten, bevor du es verwendest.",
+      "flat": "Dieses Bild hat fast keinen Kontrast. Sieh nach Dunst oder einem leeren Bild, bevor du es verwendest.",
+      "white": "Ein großer Teil dieses Bildes ist weiß. Sieh nach Schnee oder Wolken, bevor du es verwendest."
+    },
     "leftOut": "Nicht in den Zahlen",
     "note": "Notiz",
+    "opinion": {
+      "ask": "KI-Modell fragen",
+      "failed": "Das KI-Modell hat nicht geantwortet",
+      "says": "{{model}} meint: {{verdict}}. Du entscheidest.",
+      "verdict": {
+        "cloud": "Wolken oder Dunst",
+        "construction": "eine Baustelle",
+        "normal": "nichts verdeckt den Parkplatz",
+        "not-a-lot": "kein Parkplatz zu sehen",
+        "shadow": "tiefer Schatten",
+        "snow": "Schnee auf dem Parkplatz",
+        "unclear": "es kann es nicht erkennen"
+      }
+    },
     "presence": {
       "closed": "Endgültig geschlossen",
       "confirmed": "Du hast bestätigt, dass die Filiale hier stand.",
@@ -1845,5 +1875,21 @@
     "drift": "am Tag nach dem Bericht",
     "quarter": "vor dem Bericht",
     "runup": "am Quartalsende"
+  },
+  "propose": {
+    "accession": "Nummer der Einreichung",
+    "action": "Kennzahlen vorschlagen",
+    "check": "Prüfe jede Kennzahl an der Mitteilung, vor allem das Vorzeichen, das Quartal und dass sie für das ganze Unternehmen gilt. Hake nur an, was du geprüft hast.",
+    "copied": "Zeilen als CSV kopiert",
+    "copy": "Geprüfte Zeilen kopieren",
+    "cut": "Das Modell hat die ersten {{read}} von {{total}} Zeichen gelesen.",
+    "failed": "Es konnten keine Kennzahlen vorgeschlagen werden",
+    "none": "{{model}} hat keine Kennzahl gefunden, die wörtlich im Text belegt ist.",
+    "open": "Kennzahlen mit KI aus einer Mitteilung lesen",
+    "periodEnd": "Quartalsende",
+    "release": "Text der Mitteilung",
+    "text": "Füge den Text einer Ergebnismitteilung ein. Das KI-Modell schlägt die Kennzahlen mit dem Satz vor, aus dem jede stammt. Gespeichert wird nichts: Du kopierst die geprüften Zeilen in deine eigene Datei.",
+    "ticker": "Ticker",
+    "title": "Kennzahlen aus einer Ergebnismitteilung"
   }
 }

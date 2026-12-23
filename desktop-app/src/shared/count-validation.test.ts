@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  COUNT_RANGE_COVERAGE,
   VALIDATION_THRESHOLDS,
+  countRange,
+  countWithin,
   validationBy,
   validationCsv,
   validationSamples,
@@ -117,5 +120,63 @@ describe("validation statistics", () => {
       ["orthophoto", 1],
       ["satellite", 1],
     ]);
+  });
+});
+
+describe("range of one count", () => {
+  const sample = (
+    storeId: string,
+    detector: number,
+    truth: number,
+  ): ValidationSample => ({
+    storeId,
+    key: `${storeId}-${detector}-${truth}`,
+    source: "orthophoto",
+    resolutionM: 0.3,
+    detector,
+    truth,
+    band: null,
+    capturedAt: "2020-05-02",
+    capacity: 100,
+    model: "m@1",
+    threshold: 0.55,
+    counts: [],
+    pilotOnly: false,
+  });
+  /** 19 images of 19 stores: errors of 0 %, 1 %, ... 18 % of the count. */
+  const spread = Array.from({ length: 19 }, (_, i) =>
+    sample(`s${i}`, 100, 100 + i),
+  );
+
+  it("is the error that the covered share of hand counts stays within", () => {
+    expect(COUNT_RANGE_COVERAGE).toBe(0.9);
+    // Rank ceil(20 * 0.9) = 18 of 19 sorted errors: 17 %.
+    expect(countRange(spread)).toEqual({
+      relative: 0.17,
+      images: 19,
+      stores: 19,
+    });
+  });
+
+  it("gives no range with too few stores or images", () => {
+    expect(countRange([])).toBeNull();
+    // 30 images, but of 11 stores.
+    expect(
+      countRange(
+        Array.from({ length: 30 }, (_, i) => sample(`s${i % 11}`, 50, 50)),
+      ),
+    ).toBeNull();
+    expect(countRange(spread.slice(0, 12))?.relative).toBe(0.11);
+  });
+
+  it("scores an empty count as one vehicle and never goes below zero", () => {
+    const empty = Array.from({ length: 12 }, (_, i) => sample(`s${i}`, 0, 2));
+    const range = countRange(empty)!;
+    expect(range.relative).toBe(2);
+    expect(countWithin(0, range)).toEqual({ low: 0, high: 2 });
+    expect(countWithin(40, { ...range, relative: 0.17 })).toEqual({
+      low: 33,
+      high: 47,
+    });
   });
 });

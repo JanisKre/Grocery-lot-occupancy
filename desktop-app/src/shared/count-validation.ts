@@ -235,3 +235,53 @@ function csvCell(value: string | number): string {
   const text = String(value);
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
+
+/** Share of images whose hand count the range of a count is built to hold. */
+export const COUNT_RANGE_COVERAGE = 0.9;
+
+/**
+ * How far a single count of one class of image can be from the truth,
+ * learned from the hand counts alone (split conformal prediction): the
+ * relative error |hand count − detector| / detector that
+ * `COUNT_RANGE_COVERAGE` of hand-counted images stay within. It rests on
+ * the hand-counted images being like the others of their class; it is no
+ * figure of the study and enters none.
+ */
+export interface CountRange {
+  /** Largest relative error of the covered share, e.g. 0.18 for ±18 %. */
+  relative: number;
+  images: number;
+  stores: number;
+}
+
+/** A detector count of 0 is scored as if it were 1 vehicle. */
+const scoreOf = (sample: ValidationSample): number =>
+  Math.abs(sample.truth - sample.detector) / Math.max(sample.detector, 1);
+
+/**
+ * The range of one group of samples; null below `VALIDATION_MIN_STORES`
+ * stores or with too few images for the coverage (9 at 90 %).
+ */
+export function countRange(
+  samples: readonly ValidationSample[],
+): CountRange | null {
+  const stores = new Set(samples.map((x) => x.storeId)).size;
+  const n = samples.length;
+  // The finite-sample rank: the smallest k with k / (n + 1) >= coverage.
+  const rank = Math.ceil((n + 1) * COUNT_RANGE_COVERAGE - 1e-9);
+  if (stores < VALIDATION_MIN_STORES || rank > n) return null;
+  const scores = samples.map(scoreOf).sort((a, b) => a - b);
+  return { relative: scores[rank - 1], images: n, stores };
+}
+
+/** The vehicles a count stands for under a range, as whole vehicles. */
+export function countWithin(
+  count: number,
+  range: CountRange,
+): { low: number; high: number } {
+  const half = range.relative * Math.max(count, 1);
+  return {
+    low: Math.max(0, Math.floor(count - half)),
+    high: Math.ceil(count + half),
+  };
+}

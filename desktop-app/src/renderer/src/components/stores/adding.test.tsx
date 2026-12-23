@@ -225,6 +225,39 @@ describe("SceneReviewForm", () => {
     expect(screen.getByLabelText("My count")).toBeTruthy();
   });
 
+  it("proposes a look for snow, and shows what the AI model says when asked", async () => {
+    const white = { white: 0.7, dark: 0, contrast: 30 };
+    const { api, unmount } = renderWithProviders(
+      <SceneReviewForm
+        watchlistId="w1"
+        storeId={stores[0].id}
+        scene={{ ...scene, quality: white }}
+        excluded={null}
+        onSaved={() => undefined}
+      />,
+      {
+        api: {
+          sceneOpinion: vi.fn(async () => ({
+            verdict: "snow" as const,
+            model: "vision-1",
+          })),
+        },
+      },
+    );
+    expect(screen.getByTestId("scene-hint").textContent).toContain("snow");
+    fireEvent.click(screen.getByRole("button", { name: "Ask the AI model" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("scene-opinion").textContent).toBe(
+        "vision-1 says: snow on the lot. You decide.",
+      ),
+    );
+    expect(api.reviewScene).not.toHaveBeenCalled();
+    unmount();
+    // No proposal for an image the app already leaves out.
+    renderWithProviders(form("too-coarse"));
+    expect(screen.queryByTestId("scene-hint")).toBeNull();
+  });
+
   it("asks of an almost empty image whether the store was there", async () => {
     const { api } = renderWithProviders(form("store-maybe-absent", true));
     expect(screen.getByText("Was the store already here?")).toBeTruthy();

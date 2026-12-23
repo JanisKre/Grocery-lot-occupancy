@@ -21,6 +21,62 @@ import { assertAiEndpointAllowed } from "../core/policy.service";
 export interface LlmMessage {
   role: "system" | "user" | "assistant";
   content: string;
+  /** A picture shown with a user message; the model must take images. */
+  image?: LlmImage;
+}
+
+export interface LlmImage {
+  mediaType: "image/jpeg" | "image/png";
+  base64: string;
+}
+
+/**
+ * The messages as the record book keeps them: text only. A picture is
+ * noted by its size, never stored.
+ */
+function logged(
+  messages: readonly LlmMessage[],
+): Array<{ role: string; content: string }> {
+  return messages.map(({ role, content, image }) => ({
+    role,
+    content: image
+      ? `${content}\n[image, ${image.mediaType}, ${Math.round((image.base64.length * 3) / 4)} bytes]`
+      : content,
+  }));
+}
+
+/** A message in the OpenAI `chat/completions` form. */
+function openAiMessage({ role, content, image }: LlmMessage): unknown {
+  if (!image) return { role, content };
+  return {
+    role,
+    content: [
+      { type: "text", text: content },
+      {
+        type: "image_url",
+        image_url: { url: `data:${image.mediaType};base64,${image.base64}` },
+      },
+    ],
+  };
+}
+
+/** A message in the Anthropic Messages form; the picture comes first. */
+function claudeMessage({ role, content, image }: LlmMessage): unknown {
+  if (!image) return { role, content };
+  return {
+    role,
+    content: [
+      {
+        type: "image",
+        source: {
+          type: "base64",
+          media_type: image.mediaType,
+          data: image.base64,
+        },
+      },
+      { type: "text", text: content },
+    ],
+  };
 }
 
 /** Human-readable name of the active UI language, for prompt instructions. */
@@ -382,7 +438,7 @@ export async function* chatCompleteStream(
         provider: p.provider,
         model: p.model,
         baseUrl: p.baseUrl,
-        messages,
+        messages: logged(messages),
         startedAt,
         promptId: options.promptId,
         resolvedModel: end.model,
@@ -403,7 +459,7 @@ export async function* chatCompleteStream(
       provider: p.provider,
       model: p.model,
       baseUrl: p.baseUrl,
-      messages,
+      messages: logged(messages),
       startedAt,
       promptId: options.promptId,
       response,
@@ -444,7 +500,7 @@ async function* openAiStream(
       },
       body: JSON.stringify({
         model: p.model,
-        messages,
+        messages: messages.map(openAiMessage),
         stream: true,
         // The token counts arrive in a last chunk without choices.
         stream_options: { include_usage: true },
@@ -490,9 +546,7 @@ async function* claudeStream(
 ): AsyncGenerator<string, StreamEnd, unknown> {
   const { signal } = options;
   const system = messages.find((m) => m.role === "system")?.content;
-  const rest = messages
-    .filter((m) => m.role !== "system")
-    .map((m) => ({ role: m.role, content: m.content }));
+  const rest = messages.filter((m) => m.role !== "system").map(claudeMessage);
   const res = await fetchWithResilience(
     `${p.baseUrl}/v1/messages`,
     {

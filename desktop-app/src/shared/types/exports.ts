@@ -32,6 +32,40 @@ export const ExportTableRequestSchema = z.object({
 });
 export type ExportTableRequest = z.infer<typeof ExportTableRequestSchema>;
 
+/** The replication package (services/export/replication.service.ts). */
+export const ReplicationRequestSchema = z.object({
+  watchlistId: IdSchema,
+  /** Also write counts from Esri images; the manifest then says so. */
+  includePilotOnly: z.boolean(),
+});
+export type ReplicationRequest = z.infer<typeof ReplicationRequestSchema>;
+
+export const ReplicationResultSchema = z.object({
+  /** Null: the user cancelled the dialog, or no image was left to write. */
+  path: z.string().nullable(),
+  images: z.number().int().nonnegative(),
+  /** Images left out because they may only be used for a pilot. */
+  withheld: z.number().int().nonnegative(),
+});
+export type ReplicationResult = z.infer<typeof ReplicationResultSchema>;
+
+/** The draft of methods and results (services/export/report.service.ts). */
+export const ReportRequestSchema = z.object({
+  watchlistId: IdSchema,
+  window: ReturnWindowSchema,
+  knowledge: KnowledgeSchema,
+  measure: FillBasisSchema,
+  /** Also rest on counts from Esri images; the limitations then say so. */
+  includePilotOnly: z.boolean(),
+});
+export type ReportRequest = z.infer<typeof ReportRequestSchema>;
+
+export const ReportResultSchema = z.object({
+  /** Null: the user cancelled the dialog, or the watchlist has no chain. */
+  path: z.string().nullable(),
+});
+export type ReportResult = z.infer<typeof ReportResultSchema>;
+
 export const ExportTableResultSchema = z.object({
   /** Null: the user cancelled the dialog, or nothing was left to write. */
   path: z.string().nullable(),

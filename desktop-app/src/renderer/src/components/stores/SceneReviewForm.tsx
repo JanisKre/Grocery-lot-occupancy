@@ -1,3 +1,4 @@
+import { sceneHint, type SceneOpinion } from "@shared/scene-quality";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -8,6 +9,7 @@ import {
   type SeriesScene,
 } from "@shared/image-series";
 import type { ExclusionReason } from "@shared/types";
+import { BusyButton } from "@renderer/components/common/BusyButton";
 import { SelectField } from "@renderer/components/common/SelectField";
 import { Button } from "@renderer/components/ui/button";
 import { Input } from "@renderer/components/ui/input";
@@ -48,7 +50,11 @@ export function SceneReviewForm({
   const [count, setCount] = useState(String(review?.handCount ?? ""));
   const [note, setNote] = useState(review?.note ?? "");
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [opinion, setOpinion] = useState<SceneOpinion | null>(null);
   const byApp = excluded != null && excluded !== "excluded-by-user";
+  // A proposal only while the image is used: the user has not decided yet.
+  const hint = excluded == null ? sceneHint(scene.quality) : null;
   const number = count.trim() === "" ? undefined : Number(count);
   const invalid =
     number != null &&
@@ -82,6 +88,20 @@ export function SceneReviewForm({
       notify.failed(error, t("review.failed"));
     } finally {
       setBusy(false);
+    }
+  }
+
+  /** A second look by the AI model; shown, stored nowhere. */
+  async function ask(): Promise<void> {
+    setAsking(true);
+    try {
+      setOpinion(
+        await window.api.sceneOpinion({ watchlistId, storeId, key: scene.key }),
+      );
+    } catch (error) {
+      notify.failed(error, t("review.opinion.failed"));
+    } finally {
+      setAsking(false);
     }
   }
 
@@ -162,6 +182,11 @@ export function SceneReviewForm({
           </Button>
         </p>
       )}
+      {hint && (
+        <p className="text-xs" data-testid="scene-hint">
+          {t(`review.hint.${hint}`)}
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-3">
         {byApp ? (
           <div className="grid content-start gap-1.5 text-xs">
@@ -213,6 +238,19 @@ export function SceneReviewForm({
           maxLength={500}
           onChange={(event) => setNote(event.target.value)}
         />
+      </div>
+      <div className="flex items-center gap-3">
+        <BusyButton type="button" busy={asking} onClick={() => void ask()}>
+          {t("review.opinion.ask")}
+        </BusyButton>
+        {opinion && (
+          <p className="text-xs" role="status" data-testid="scene-opinion">
+            {t("review.opinion.says", {
+              model: opinion.model,
+              verdict: t(`review.opinion.verdict.${opinion.verdict}`),
+            })}
+          </p>
+        )}
       </div>
       <div className="flex items-start justify-between gap-3">
         <p className="text-xs text-muted-foreground">{t("review.help")}</p>

@@ -1,3 +1,4 @@
+import { measureSceneQuality } from "@shared/scene-quality";
 import { lacksBuildings } from "@shared/analysis/admissibility";
 import { appError } from "@shared/errors";
 import { haversineM } from "@shared/geo";
@@ -92,6 +93,12 @@ export interface ScanOptions {
   redo?: boolean;
   /** No map server answered a moment ago: count without asking again. */
   withoutMap?: boolean;
+}
+
+/** The pixels' word on snow, cloud and shadow; nothing for an empty capture. */
+function qualityOf(image: AerialCapture): Pick<Scene, "quality"> {
+  const quality = measureSceneQuality(image.rgba, image.width, image.height);
+  return quality ? { quality } : {};
 }
 
 /** A store moved beyond this (metres) has other images. */
@@ -413,6 +420,7 @@ export class ScanQueue {
             candidates: stored.vehicles.length,
             thresholds: sweep.thresholds,
             standard: sweep.standard,
+            ...qualityOf(image),
           },
           encodeVehicles(stored),
         );

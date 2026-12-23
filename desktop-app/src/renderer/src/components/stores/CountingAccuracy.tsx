@@ -1,13 +1,16 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  validationBy,
+  COUNT_RANGE_COVERAGE,
+  countRange,
   validationCsv,
   validationStats,
   VALIDATION_MAX_BIAS,
   VALIDATION_MIN_STORES,
   VALIDATION_MIN_WITHIN,
   VALIDATION_TOLERANCE,
+  type CountRange,
+  type ValidationSample,
   type ValidationStats,
 } from "@shared/count-validation";
 import { SOURCE_CLASSES } from "@shared/image-series";
@@ -27,6 +30,12 @@ import { notify } from "@renderer/lib/notify";
 import { useQuery } from "@renderer/lib/useQuery";
 import { useWatchlistStore } from "@renderer/store/watchlistStore";
 
+interface Row {
+  label: string;
+  stats: ValidationStats;
+  range: CountRange | null;
+}
+
 /**
  * How the detector's counts compare with the user's own, per kind of
  * image. It changes no figure; it says how far to trust them.
@@ -43,18 +52,19 @@ export function CountingAccuracy({
   const { data, loading } = useQuery(opened ? revision : null, () =>
     window.api.countingAccuracy({ watchlistId }),
   );
-  const rows = useMemo((): Array<[string, ValidationStats]> => {
+  const rows = useMemo((): Row[] => {
     const samples = data ?? [];
-    const all = validationStats(samples);
-    return [
-      ...validationBy(samples, SOURCE_CLASSES, (s) => s.source).map(
-        ({ key, stats }): [string, ValidationStats] => [
-          t(`series.class.${key}`),
-          stats,
-        ],
+    const row = (label: string, group: readonly ValidationSample[]): Row[] => {
+      const stats = validationStats(group);
+      return stats ? [{ label, stats, range: countRange(group) }] : [];
+    };
+    const classes = SOURCE_CLASSES.flatMap((key) =>
+      row(
+        t(`series.class.${key}`),
+        samples.filter((s) => s.source === key),
       ),
-      ...(all ? ([[t("accuracy.all"), all]] as const) : []),
-    ].map(([label, stats]) => [label, stats]);
+    );
+    return [...classes, ...row(t("accuracy.all"), samples)];
   }, [data, t]);
 
   /** The table training/us_report.py reads. */
@@ -80,6 +90,10 @@ export function CountingAccuracy({
           bias: percent(100 * VALIDATION_MAX_BIAS),
           within: percent(100 * VALIDATION_MIN_WITHIN),
           tolerance: percent(100 * VALIDATION_TOLERANCE),
+        })}{" "}
+        {t("accuracy.rangeText", {
+          coverage: percent(100 * COUNT_RANGE_COVERAGE),
+          stores: num(VALIDATION_MIN_STORES),
         })}
       </p>
       {loading && !data ? (
@@ -101,11 +115,14 @@ export function CountingAccuracy({
               <TableHead className="text-right">
                 {t("accuracy.within")}
               </TableHead>
+              <TableHead className="text-right">
+                {t("accuracy.range")}
+              </TableHead>
               <TableHead>{t("accuracy.verdict")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map(([label, stats]) => (
+            {rows.map(({ label, stats, range }) => (
               <TableRow key={label}>
                 <TableCell>{label}</TableCell>
                 <TableCell className="text-right">
@@ -122,6 +139,13 @@ export function CountingAccuracy({
                 </TableCell>
                 <TableCell className="text-right">
                   {percent(100 * stats.within)}
+                </TableCell>
+                <TableCell className="text-right">
+                  {range
+                    ? t("accuracy.rangeOf", {
+                        value: percent(100 * range.relative),
+                      })
+                    : "–"}
                 </TableCell>
                 <TableCell>
                   <Badge variant="outline">

@@ -43,6 +43,19 @@ cases is tested in both. An import replaces the series (chain and measure) it
 contains and keeps file name, day and hash. The figures are part of a backup
 and go with "Delete all data".
 
+### Proposals from a release
+
+"Propose from a release" in the import dialog reads a press release you
+paste in and proposes customer traffic and comparable sales, with the
+sentence each number stands in. The app loads no release itself; the text
+goes to the AI model you configured and nowhere else. A proposal is shown
+only if its sentence occurs word for word in the text and contains the
+number, at most one per measure. Nothing is stored: you check each number
+against the filing and copy the rows into your own file. Revenue surprise is
+never proposed, since it needs a consensus the release does not contain.
+Whether figures found this way still count as hand-collected in the sense of
+the specification is for its owner to decide before it is frozen.
+
 ## The estimate
 
 For each outcome the pairs are the chain-quarters of the study window with a

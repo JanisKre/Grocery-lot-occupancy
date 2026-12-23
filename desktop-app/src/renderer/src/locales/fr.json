@@ -9,6 +9,9 @@
     "kind": "Type d’image",
     "meanError": "Erreur moyenne en véhicules",
     "none": "Aucune image n’est encore comptée à la main. Ouvrez un magasin, choisissez une image et saisissez votre comptage.",
+    "range": "Un comptage s’écarte au plus de",
+    "rangeOf": "±{{value}}",
+    "rangeText": "La dernière colonne vaut pour {{coverage}} des images que vous avez comptées et demande aussi {{stores}} magasins.",
     "summary": "Détecteur comparé à vos comptages",
     "text": "Le contrôle est réussi à partir de {{stores}} magasins, avec un écart total d’au plus {{bias}} et {{within}} des images à moins de {{tolerance}} de votre comptage.",
     "title": "Précision du comptage",
@@ -599,7 +602,8 @@
     "SCAN_NO_IMAGES": "Aucune image datée trouvée pour ce parking.",
     "SYNTHETIC_READONLY": "L’exemple ne peut pas être modifié. Créez votre propre liste de magasins.",
     "WATCHLIST_FILE_INVALID": "Le fichier n’est pas une liste de magasins ou est endommagé.",
-    "WATCHLIST_FULL": "La liste de magasins est pleine."
+    "WATCHLIST_FULL": "La liste de magasins est pleine.",
+    "AI_IMAGE_LOCAL_ONLY": "Les images Esri ne peuvent être montrées qu’à un modèle d’IA sur cet ordinateur. Choisissez un modèle local dans les réglages."
   },
   "example": {
     "badge": "Données d’exemple",
@@ -663,13 +667,20 @@
     "rowsOf": {
       "images": "Image",
       "quarters": "Enseigne et trimestre",
+      "replication": "Paquet de réplication (.zip)",
+      "report": "Brouillon de rapport (.md, anglais)",
       "stores": "Magasin"
     },
     "text": "Chaque ligne indique source, dates, détecteur et limites. Le tableau contient des variations du cours, jamais les cours.",
     "textExample": "Chaque ligne est marquée comme donnée d’exemple.",
     "title": "Exporter les chiffres",
     "withheld_one": "{{formatted}} ligne reposant sur des images pilotes a été omise.",
-    "withheld_other": "{{formatted}} lignes reposant sur des images pilotes ont été omises."
+    "withheld_other": "{{formatted}} lignes reposant sur des images pilotes ont été omises.",
+    "replicationText": "Les comptages derrière la variation du remplissage, le résultat de l’application et un manifeste avec détecteur, sources et sommes de contrôle. Avec lui, research/measurement/fill.py recalcule la variation. Ni cours, ni rendements, ni chiffres publiés.",
+    "replicationDone_one": "{{formatted}} image écrite dans {{name}}",
+    "replicationDone_other": "{{formatted}} images écrites dans {{name}}",
+    "reportText": "Données, mesure, résultat par chaîne et trimestre et limites sous forme de brouillon en anglais. Chaque nombre vient des valeurs des pages ; aucun modèle d’IA n’y écrit. Vérifiez chaque phrase avant de l’utiliser.",
+    "reportDone": "Brouillon de rapport enregistré : {{name}}"
   },
   "file": {
     "columnHint": {
@@ -1496,8 +1507,27 @@
     "failed": "La modification n’a pas été enregistrée",
     "handCount": "Mon comptage",
     "help": "Votre comptage contrôle le détecteur ; les chiffres gardent le comptage du détecteur pour mesurer tous les magasins de la même façon.",
+    "hint": {
+      "dark": "Une grande partie de cette image est sombre. Vérifiez les ombres avant de l’utiliser.",
+      "flat": "Cette image n’a presque pas de contraste. Vérifiez la brume ou une image vide avant de l’utiliser.",
+      "white": "Une grande partie de cette image est blanche. Vérifiez la neige ou les nuages avant de l’utiliser."
+    },
     "leftOut": "Absente des chiffres",
     "note": "Note",
+    "opinion": {
+      "ask": "Demander au modèle d’IA",
+      "failed": "Le modèle d’IA n’a pas répondu",
+      "says": "{{model}} répond : {{verdict}}. À vous de décider.",
+      "verdict": {
+        "cloud": "nuages ou brume",
+        "construction": "un chantier",
+        "normal": "rien ne gêne",
+        "not-a-lot": "aucun parking visible",
+        "shadow": "ombre profonde",
+        "snow": "neige sur le parking",
+        "unclear": "il ne peut pas le dire"
+      }
+    },
     "presence": {
       "closed": "Fermé définitivement",
       "confirmed": "Vous avez confirmé que le magasin était là.",
@@ -1845,5 +1875,21 @@
     "drift": "le lendemain du rapport",
     "quarter": "avant le rapport",
     "runup": "à la fin du trimestre"
+  },
+  "propose": {
+    "accession": "Numéro du dépôt",
+    "action": "Proposer les chiffres",
+    "check": "Vérifiez chaque chiffre dans le communiqué, surtout son signe, le trimestre et qu’il vaut pour toute l’entreprise. Ne cochez que ce que vous avez vérifié.",
+    "copied": "Lignes copiées en CSV",
+    "copy": "Copier les lignes vérifiées",
+    "cut": "Le modèle a lu les {{read}} premiers caractères sur {{total}}.",
+    "failed": "Aucun chiffre n’a pu être proposé",
+    "none": "{{model}} n’a trouvé aucun chiffre attesté mot pour mot par le texte.",
+    "open": "Lire les chiffres d’un communiqué avec l’IA",
+    "periodEnd": "Fin du trimestre",
+    "release": "Texte du communiqué",
+    "text": "Collez le texte d’un communiqué de résultats. Le modèle d’IA propose les chiffres avec la phrase d’où vient chacun. Rien n’est enregistré : vous copiez les lignes vérifiées dans votre propre fichier.",
+    "ticker": "Ticker",
+    "title": "Chiffres d’un communiqué de résultats"
   }
 }

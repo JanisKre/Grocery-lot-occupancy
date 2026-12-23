@@ -280,6 +280,7 @@
     "progress": "{{done, number}} / {{total, number}} tiles",
     "openQuestions_one": "{{count, number}} open question",
     "openQuestions_other": "{{count, number}} open questions",
+    "hardFirst": "Sites the model is least sure about first",
     "roundCard": "Training round",
     "roundRunning": "{{stage}} ({{n}}/{{total}}). You can keep labeling.",
     "sinceRound": "New since round {{n}}: tiles <b>{{tiles, number}}</b> · whole sites <b>{{sites, number}}</b>. Only whole sites go into training.",

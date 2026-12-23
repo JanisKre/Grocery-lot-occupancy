@@ -1,3 +1,4 @@
+import { SceneQualitySchema } from "./scene-quality";
 import { z } from "zod";
 import { SOURCE_CLASSES, type SourceClass } from "./imagery-class";
 import {
@@ -65,6 +66,11 @@ export const SceneSchema = z.object({
   thresholds: z.array(z.number().min(0).max(1)).max(256).optional(),
   /** The study's fixed threshold; one of `thresholds`. */
   standard: z.number().min(0).max(1).optional(),
+  /**
+   * What the pixels say about snow, cloud and shadow; absent for images
+   * counted before this was measured.
+   */
+  quality: SceneQualitySchema.optional(),
 });
 export type Scene = z.infer<typeof SceneSchema>;
 

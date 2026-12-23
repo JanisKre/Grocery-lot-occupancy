@@ -35,4 +35,54 @@ describe("ExportDialog", () => {
       }),
     );
   });
+
+  it("writes the replication package without a format, and without prices", async () => {
+    const { api } = renderWithProviders(<ExportDialog />, {
+      api: {
+        exportReplication: async () => ({
+          path: "/tmp/r.zip",
+          images: 7,
+          withheld: 0,
+        }),
+      },
+    });
+    const rows = screen.getByRole("combobox", { name: "One row per" });
+    fireEvent.keyDown(rows, { key: "ArrowDown" });
+    fireEvent.click(
+      await screen.findByRole("option", { name: "Replication package (.zip)" }),
+    );
+    expect(await screen.findByText(/computes the change again/)).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "Format" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save file" }));
+    await waitFor(() =>
+      expect(api.exportReplication).toHaveBeenCalledWith({
+        watchlistId: useWatchlistStore.getState().active!.id,
+        includePilotOnly: false,
+      }),
+    );
+    expect(api.exportTable).not.toHaveBeenCalled();
+  });
+
+  it("writes the report draft with the window and measure of the page", async () => {
+    const { api } = renderWithProviders(<ExportDialog />, {
+      api: { exportReport: async () => ({ path: "/tmp/r.md" }) },
+    });
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "One row per" }), {
+      key: "ArrowDown",
+    });
+    fireEvent.click(
+      await screen.findByRole("option", {
+        name: "Report draft (.md, English)",
+      }),
+    );
+    expect(await screen.findByText(/no AI model writes it/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save file" }));
+    await waitFor(() =>
+      expect(api.exportReport.mock.lastCall?.[0]).toMatchObject({
+        window: "announcement",
+        measure: "fill",
+        includePilotOnly: false,
+      }),
+    );
+  });
 });

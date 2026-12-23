@@ -314,6 +314,7 @@ describe("prices and reported figures of the held-out period", () => {
     IPC.analysisQuarter,
     IPC.studyStatus,
     IPC.exportTable,
+    IPC.exportReport,
     IPC.outcomeStatus,
     IPC.previewOutcomeFile,
     IPC.importOutcomeFile,
@@ -333,6 +334,7 @@ describe("prices and reported figures of the held-out period", () => {
     ...[IPC.lotCandidates, IPC.buildingOverlay, IPC.startJob, IPC.cancelJob],
     ...[IPC.listJobs, IPC.scanSeries, IPC.cancelScan, IPC.getSeries],
     ...[IPC.sceneBoxes, IPC.reviewScene, IPC.countingAccuracy],
+    ...[IPC.sceneOpinion, IPC.proposeOutcomes, IPC.exportReplication],
     ...[IPC.storeOccupancy, IPC.pickAnnouncement, IPC.openHeldOut],
     ...[IPC.fetchPrices, IPC.removePrices, IPC.setPriceApiKey],
     ...[IPC.deletePriceApiKey, IPC.testPriceApiKey, IPC.captureView],
@@ -472,6 +474,15 @@ describe("prices and reported figures of the held-out period", () => {
             readFileSync(electron.savePath, "utf8"),
           );
         }
+        electron.savePath = join(testProfile, "report.md");
+        await ask(IPC.exportReport, {
+          ...{ watchlistId, window, knowledge, measure: "fill" },
+          includePilotOnly: true,
+        });
+        out.set(
+          `report ${window} ${knowledge}`,
+          readFileSync(electron.savePath, "utf8"),
+        );
         out.set(
           `picture ${window} ${knowledge}`,
           await pictureFacts({

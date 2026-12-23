@@ -22,6 +22,12 @@ import { useAnalysisSettings, useViewStore } from "@renderer/store/viewStore";
 import { useWatchlistStore } from "@renderer/store/watchlistStore";
 
 /**
+ * A table of one kind of row, the package for research/measurement, or the
+ * draft of methods and results.
+ */
+type Rows = ExportTableRequest["rows"] | "replication" | "report";
+
+/**
  * Writes the figures as a table. Counts from pilot-only images stay out
  * unless asked for, and the result says how many rows that were; share
  * prices themselves are never exported.
@@ -31,7 +37,7 @@ export function ExportDialog(): React.JSX.Element | null {
   const watchlist = useWatchlistStore((s) => s.active);
   const set = useViewStore((s) => s.set);
   const { window: returnWindow, knowledge, measure } = useAnalysisSettings();
-  const [rows, setRows] = useState<ExportTableRequest["rows"]>("quarters");
+  const [rows, setRows] = useState<Rows>("quarters");
   const [format, setFormat] = useState<ExportTableRequest["format"]>("xlsx");
   const [includePilotOnly, setPilot] = useState(false);
   const [includeNotes, setNotes] = useState(false);
@@ -40,7 +46,84 @@ export function ExportDialog(): React.JSX.Element | null {
   if (!watchlist) return null;
   const close = (): void => set({ exportOpen: false });
 
+  /** The counts, the app's result and a manifest as one ZIP file. */
+  async function runReplication(): Promise<void> {
+    setBusy(true);
+    setWithheld(null);
+    try {
+      const result = await window.api.exportReplication({
+        watchlistId: watchlist!.id,
+        includePilotOnly,
+      });
+      if (result.path) {
+        notify.success(
+          t("export.replicationDone", {
+            count: result.images,
+            formatted: num(result.images),
+            name: fileNameOf(result.path),
+          }),
+          {
+            description:
+              result.withheld > 0
+                ? t("export.withheld", {
+                    count: result.withheld,
+                    formatted: num(result.withheld),
+                  })
+                : undefined,
+            action: {
+              label: t("common.showInFolder"),
+              onClick: () => {
+                void window.api
+                  .showExportedFile({ path: result.path! })
+                  .catch(() => undefined);
+              },
+            },
+          },
+        );
+        close();
+      } else if (result.withheld > 0) setWithheld(result.withheld);
+    } catch (error) {
+      notify.failed(error, t("export.failed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Methods and results as a Markdown draft, in English. */
+  async function runReport(): Promise<void> {
+    setBusy(true);
+    setWithheld(null);
+    try {
+      const { path } = await window.api.exportReport({
+        watchlistId: watchlist!.id,
+        window: returnWindow,
+        knowledge,
+        measure,
+        includePilotOnly,
+      });
+      if (path) {
+        notify.success(t("export.reportDone", { name: fileNameOf(path) }), {
+          action: {
+            label: t("common.showInFolder"),
+            onClick: () => {
+              void window.api.showExportedFile({ path }).catch(() => undefined);
+            },
+          },
+        });
+        close();
+      }
+    } catch (error) {
+      notify.failed(error, t("export.failed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const table = rows !== "replication" && rows !== "report";
+
   async function run(): Promise<void> {
+    if (rows === "replication") return runReplication();
+    if (rows === "report") return runReport();
     setBusy(true);
     setWithheld(null);
     try {
@@ -126,27 +209,48 @@ export function ExportDialog(): React.JSX.Element | null {
                 className="w-full"
                 value={rows}
                 onChange={setRows}
-                options={(["quarters", "stores", "images"] as const).map(
-                  (value) => ({ value, label: t(`export.rowsOf.${value}`) }),
-                )}
+                options={(
+                  [
+                    "quarters",
+                    "stores",
+                    "images",
+                    "replication",
+                    "report",
+                  ] as const
+                ).map((value) => ({
+                  value,
+                  label: t(`export.rowsOf.${value}`),
+                }))}
               />
             </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="export-format">{t("export.format")}</Label>
-              <SelectField
-                id="export-format"
-                size="default"
-                className="w-full"
-                value={format}
-                onChange={setFormat}
-                options={[
-                  { value: "xlsx", label: "Excel (.xlsx)" },
-                  { value: "csv", label: "CSV" },
-                ]}
-              />
-            </div>
+            {table && (
+              <div className="grid gap-1.5">
+                <Label htmlFor="export-format">{t("export.format")}</Label>
+                <SelectField
+                  id="export-format"
+                  size="default"
+                  className="w-full"
+                  value={format}
+                  onChange={setFormat}
+                  options={[
+                    { value: "xlsx", label: "Excel (.xlsx)" },
+                    { value: "csv", label: "CSV" },
+                  ]}
+                />
+              </div>
+            )}
           </div>
-          {measure !== "fill" && (
+          {rows === "replication" && (
+            <p className="text-sm text-muted-foreground">
+              {t("export.replicationText")}
+            </p>
+          )}
+          {rows === "report" && (
+            <p className="text-sm text-muted-foreground">
+              {t("export.reportText")}
+            </p>
+          )}
+          {measure !== "fill" && table && (
             <p
               className="text-sm text-muted-foreground"
               data-testid="export-measure"

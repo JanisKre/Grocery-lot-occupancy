@@ -1,7 +1,8 @@
 # Project website
 
 The page at <https://janiskre.github.io/Grocery-lot-occupancy/>, in English,
-German and French. It is not part of the Electron app.
+German and French. It starts in English; a visitor's choice is kept. It is not
+part of the Electron app.
 
 - `App.tsx`, `texts.ts`: the page and all its texts. Figures come from
   `README.md`, `research/` and `docs/`; change them there first.

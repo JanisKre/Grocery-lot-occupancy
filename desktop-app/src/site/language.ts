@@ -13,14 +13,10 @@ export const LANGUAGES = Object.keys(LANGUAGE_NAMES) as Language[];
 
 const STORAGE_KEY = "glo-site-language";
 
-/** The language chosen before, else the first of the browser's we have. */
+/** English, unless the visitor chose another language before. */
 export function initialLanguage(): Language {
-  const wanted = [localStorage.getItem(STORAGE_KEY), ...navigator.languages];
-  for (const tag of wanted) {
-    const known = LANGUAGES.find((l) => tag?.toLowerCase().startsWith(l));
-    if (known) return known;
-  }
-  return "en";
+  const stored = localStorage.getItem(STORAGE_KEY);
+  return LANGUAGES.find((l) => l === stored) ?? "en";
 }
 
 export function storeLanguage(language: Language): void {

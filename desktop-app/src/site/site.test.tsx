@@ -16,7 +16,7 @@ import { useWatchlistStore } from "@renderer/store/watchlistStore";
 import { App } from "./App";
 import { DEMO_WATCHLIST, demoApi } from "./demo/api";
 import { DemoScene } from "./demo/scenes";
-import { LANGUAGES } from "./language";
+import { initialLanguage, LANGUAGES, storeLanguage } from "./language";
 import {
   demoUrl,
   MAX_HEIGHT,
@@ -38,6 +38,13 @@ describe("website", () => {
 
   it.each(LANGUAGES)("has every text in %s", (lang) => {
     expect(shape(TEXTS[lang])).toEqual(shape(TEXTS.en));
+  });
+
+  it("starts in English whatever the browser speaks, and keeps a choice", () => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["de-DE", "de"]);
+    expect(initialLanguage()).toBe("en");
+    storeLanguage("fr");
+    expect(initialLanguage()).toBe("fr");
   });
 
   it("changes language and colors, and the demos follow", () => {

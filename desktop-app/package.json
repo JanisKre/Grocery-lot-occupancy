@@ -155,6 +155,9 @@
     "eslint": {
       "minimatch": "11.0.13"
     },
+    "filelist": {
+      "minimatch": "11.0.13"
+    },
     "@eslint/config-array": {
       "minimatch": "11.0.13"
     },

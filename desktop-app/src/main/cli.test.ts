@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type { Job, JobEvent, WatchlistSummary } from "@shared/types";
 import { parseCli, runCli, type CliDeps } from "./cli";
@@ -104,7 +105,11 @@ describe("a command", () => {
       watchlistId: "id-1",
       includePilotOnly: false,
     });
-    expect(d.write).toHaveBeenCalledWith("/work/out/r.zip", Buffer.from("zip"));
+    // resolve() as in the app: Windows puts the drive in front.
+    expect(d.write).toHaveBeenCalledWith(
+      resolve("/work", "out/r.zip"),
+      Buffer.from("zip"),
+    );
     expect(d.lines[0]).toMatch(/^5 images written .* 2 pilot-only/);
     expect(await runCli({ ...command, watchlist: "id-3" }, d)).toBe(0);
   });
@@ -118,7 +123,7 @@ describe("a command", () => {
       includePilotOnly: true,
     } as const;
     expect(await runCli(command, d)).toBe(0);
-    expect(d.write).toHaveBeenCalledWith("/abs/r.md", "# r\n");
+    expect(d.write).toHaveBeenCalledWith(resolve("/abs/r.md"), "# r\n");
     expect(d.report).toHaveBeenCalledWith(
       expect.objectContaining({ watchlistId: "id-1", includePilotOnly: true }),
     );

@@ -34,7 +34,7 @@ export function StoresPage(): React.JSX.Element {
   const { t } = useTranslation();
   const watchlist = useWatchlistStore((s) => s.active)!;
   const key = useWatchlistKey();
-  const { storesView, selectedStoreId, set, showStore, openStore } =
+  const { storesView, selectedStoreId, ticker, set, showStore, openStore } =
     useViewStore();
   const { byStore } = useOccupancy();
   const { counted, total, silent, running } = useAnalyse();
@@ -58,98 +58,111 @@ export function StoresPage(): React.JSX.Element {
       return words.every((word) => text.includes(word));
     });
   }, [all, query, chain]);
-  const selected = all.find((s) => s.id === selectedStoreId);
+  // The example's places are invented, so there is no map of them: a store of
+  // the chain in question stands there instead.
+  const selected =
+    all.find((s) => s.id === selectedStoreId) ??
+    (synthetic && storesView === "map"
+      ? (all.find((s) => s.ticker === ticker) ?? all[0])
+      : undefined);
+  const backToAll = (): void =>
+    set({
+      selectedStoreId: null,
+      shownScene: null,
+      ...(synthetic && { storesView: "table" as const }),
+    });
   const waiting = synthetic ? [] : storesToAnswer(all, byStore);
   const beside = selected != null || storesView === "map";
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-2">
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          size="sm"
-          // A chosen store stands where the map does, with the list beside it.
-          value={beside ? "map" : "table"}
-          aria-label={t("stores.view")}
-          onValueChange={(value) => {
-            // Empty: the pressed one again, back to the map of all stores.
-            const next = value === "table" ? "table" : "map";
-            // The table has a search of its own; a store opened there must
-            // not be missing in the list.
-            if (next === "table") {
-              setQuery("");
-              setChain(ALL);
-            }
-            set({ storesView: next, selectedStoreId: null });
-          }}
-        >
-          <ToggleGroupItem value="map" className="gap-1.5 px-3">
-            <MapIcon />
-            {t("stores.map")}
-          </ToggleGroupItem>
-          <ToggleGroupItem value="table" className="gap-1.5 px-3">
-            <List />
-            {t("stores.table")}
-          </ToggleGroupItem>
-        </ToggleGroup>
-        <p className="tabular text-sm" role="status">
-          {t("stores.counted", {
-            count: total,
-            done: num(counted),
-            formatted: num(total),
-          })}
-        </p>
-        <AnalyseButton compact quiet={selected != null} />
-        {!synthetic && (
-          <Button
+      {/* A store has a line of its own, with the way back. */}
+      {!selected && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-2">
+          <ToggleGroup
+            type="single"
             variant="outline"
             size="sm"
-            className="ml-auto"
-            onClick={() => set({ addStores: "chains" })}
+            value={storesView}
+            aria-label={t("stores.view")}
+            onValueChange={(value) => {
+              if (value !== "map" && value !== "table") return;
+              // The table has a search of its own; a store opened there must
+              // not be missing in the list.
+              if (value === "table") {
+                setQuery("");
+                setChain(ALL);
+              }
+              set({ storesView: value, selectedStoreId: null });
+            }}
           >
-            <Plus />
-            {t("start.addStores")}
-          </Button>
-        )}
-        {silent.length > 0 && (
-          <p className="basis-full text-xs text-muted-foreground">
-            {t("stores.mapSilent", {
-              count: silent.length,
-              formatted: num(silent.length),
-            })}{" "}
-            <Button
-              variant="link"
-              size="inline"
-              className="text-xs"
-              disabled={running != null}
-              onClick={() => startAnalysis(silent)}
-            >
-              {t("hint.askMap")}
-            </Button>
+            <ToggleGroupItem value="map" className="gap-1.5 px-3">
+              <MapIcon />
+              {t("stores.map")}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="table" className="gap-1.5 px-3">
+              <List />
+              {t("stores.table")}
+            </ToggleGroupItem>
+          </ToggleGroup>
+          <p className="tabular text-sm" role="status">
+            {t("stores.counted", {
+              count: total,
+              done: num(counted),
+              formatted: num(total),
+            })}
           </p>
-        )}
-        {waiting.length > 0 && (
-          <p className="basis-full text-xs text-muted-foreground">
-            {t("stores.waiting", {
-              count: waiting.length,
-              formatted: num(waiting.length),
-            })}{" "}
+          <AnalyseButton compact />
+          {!synthetic && (
             <Button
-              variant="link"
-              size="inline"
-              className="text-xs"
-              onClick={() => {
-                const [first] = waiting;
-                const { tab, aim } = toAnswer(first, byStore.get(first.id))!;
-                openStore(first.id, tab, aim);
-              }}
+              variant="outline"
+              size="sm"
+              className="ml-auto"
+              onClick={() => set({ addStores: "chains" })}
             >
-              {t("hint.answer")}
+              <Plus />
+              {t("start.addStores")}
             </Button>
-          </p>
-        )}
-      </div>
+          )}
+          {silent.length > 0 && (
+            <p className="basis-full text-xs text-muted-foreground">
+              {t("stores.mapSilent", {
+                count: silent.length,
+                formatted: num(silent.length),
+              })}{" "}
+              <Button
+                variant="link"
+                size="inline"
+                className="text-xs"
+                disabled={running != null}
+                onClick={() => startAnalysis(silent)}
+              >
+                {t("hint.askMap")}
+              </Button>
+            </p>
+          )}
+          {waiting.length > 0 && (
+            <p className="basis-full text-xs text-muted-foreground">
+              {t("stores.waiting", {
+                count: waiting.length,
+                formatted: num(waiting.length),
+              })}{" "}
+              <Button
+                variant="link"
+                size="inline"
+                className="text-xs"
+                onClick={() => {
+                  const [first] = waiting;
+                  const { tab, aim } = toAnswer(first, byStore.get(first.id))!;
+                  openStore(first.id, tab, aim);
+                }}
+              >
+                {t("hint.answer")}
+              </Button>
+            </p>
+          )}
+        </div>
+      )}
       <div className="flex min-h-0 flex-1">
         {beside && (
           <aside className="flex w-64 shrink-0 flex-col border-r">
@@ -185,24 +198,19 @@ export function StoresPage(): React.JSX.Element {
               key={`${query} ${chain}`}
               stores={stores}
               byStore={byStore}
-              selectedId={selectedStoreId}
+              selectedId={selected?.id ?? null}
               onSelect={(id) => showStore(id)}
             />
           </aside>
         )}
         <div className="min-w-0 flex-1">
           {selected ? (
-            <StoreView
-              key={selected.id}
-              store={selected}
-              onClose={() => set({ selectedStoreId: null, shownScene: null })}
-            />
+            <StoreView key={selected.id} store={selected} onClose={backToAll} />
           ) : storesView === "map" ? (
             <StoresMap
               stores={stores}
               byStore={byStore}
               place={`${watchlist.id} ${all.length} ${chain}`}
-              synthetic={synthetic}
               onSelect={(id) => showStore(id)}
             />
           ) : (

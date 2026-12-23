@@ -15,7 +15,9 @@ test("a store file: bad rows are named, the others are added", async ({
   folder,
 }) => {
   const { page } = await launch();
-  await mainOf(page).getByRole("button", { name: "Choose stores" }).click();
+  await mainOf(page)
+    .getByRole("button", { name: "Choose real stores" })
+    .click();
   const dialog = page.getByRole("dialog", { name: "Add stores" });
   await dialog.getByRole("tab", { name: "From a file" }).click();
 
@@ -43,7 +45,7 @@ test("a store file: bad rows are named, the others are added", async ({
   await expect(dialog).toContainText("(row 5)");
   await expect(dialog).toContainText("1 row repeats another and is skipped");
   // An impatient double click adds the stores once.
-  await dialog.getByRole("button", { name: "Add and analyse" }).dblclick();
+  await dialog.getByRole("button", { name: "Add and count cars" }).dblclick();
   await expect(dialog).toBeHidden();
   await openPage(page, "Stores");
   const list = page.getByRole("complementary");
@@ -61,7 +63,9 @@ test("a store file: a problem is described in words", async ({
   folder,
 }) => {
   const { page } = await launch();
-  await mainOf(page).getByRole("button", { name: "Choose stores" }).click();
+  await mainOf(page)
+    .getByRole("button", { name: "Choose real stores" })
+    .click();
   const dialog = page.getByRole("dialog", { name: "Add stores" });
   await dialog.getByRole("tab", { name: "From a file" }).click();
   const path = join(folder, "stores.csv");
@@ -141,7 +145,7 @@ test("a jump in the closes stays out of the result until confirmed", async ({
   await day.click();
   await expect(day).toBeChecked();
   await jumps.getByRole("button", { name: "Done" }).click();
-  await openPage(page, "Link");
+  await openPage(page, "Result");
   await expect(result).toContainText(`(${QUARTERS_USED} quarters)`);
 });
 

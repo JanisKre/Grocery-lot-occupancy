@@ -16,7 +16,6 @@ export function JobNotifier(): null {
   const tell = useEffectEvent((job: Job) => {
     // Its watchlist was deleted, and nobody needs to hear of the job.
     if (job.state === "removed") return;
-    // The first run brings the detection model along.
     void checkModel();
     const skipped = Object.entries(job.skipped).map(([reason, count]) =>
       t(`jobs.skipped.${reason}`, { count, formatted: num(count) }),
@@ -52,6 +51,14 @@ export function JobNotifier(): null {
       notify.warning(t("jobs.analyse.done"), options);
     else notify.success(t("jobs.analyse.done"), options);
   });
+
+  // The first run brings the car detection along: once it counts, it is there.
+  const loadingModel = Object.values(jobs).some(
+    (job) => job.state === "running" && job.current?.phase === "model",
+  );
+  useEffect(() => {
+    if (!loadingModel) void checkModel();
+  }, [loadingModel, checkModel]);
 
   useEffect(() => {
     for (const job of Object.values(jobs)) {

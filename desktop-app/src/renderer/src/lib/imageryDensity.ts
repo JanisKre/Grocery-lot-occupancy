@@ -30,15 +30,19 @@ export function expectedPairs(
   return all == null ? null : Math.round(all * Math.min(1, shareOfStores));
 }
 
-/** How long counting that many stores takes, in hours from two hours on. */
+/** How long counting that many stores takes, in the unit that suits. */
 export function countingTime(stores: number): {
-  unit: "minutes" | "hours";
+  unit: "minutes" | "hours" | "days";
   from: number;
   to: number;
 } {
   const [fast, slow] = SECONDS_PER_STORE.map((s) => s * stores);
   const [unit, seconds] =
-    slow < 7200 ? (["minutes", 60] as const) : (["hours", 3600] as const);
+    slow < 7200
+      ? (["minutes", 60] as const)
+      : slow < 3 * 86_400
+        ? (["hours", 3600] as const)
+        : (["days", 86_400] as const);
   return {
     unit,
     from: Math.max(1, Math.round(fast / seconds)),

@@ -30,9 +30,11 @@ export function AnalyseButton({
 }>): React.JSX.Element | null {
   const { t } = useTranslation();
   const synthetic = useWatchlistStore((s) => s.active?.synthetic);
-  const { counted, open, running, again } = useAnalyse();
+  const { begun, open, running, again, last } = useAnalyse();
   const online = useOnline();
-  if (synthetic || running || open === 0) return null;
+  // After a failure the bar under the header says why and tries again.
+  if (synthetic || running || open === 0 || last?.state === "failed")
+    return null;
   const effort = `${t("analyse.scope", { count: open, formatted: num(open) })} ${countingTimeText(t, open)}`;
   return (
     <div
@@ -46,11 +48,7 @@ export function AnalyseButton({
       >
         <Play />
         {t(
-          again
-            ? "analyse.again"
-            : counted > 0
-              ? "analyse.resume"
-              : "analyse.start",
+          again ? "analyse.again" : begun ? "analyse.resume" : "analyse.start",
           { count: open },
         )}
       </Button>

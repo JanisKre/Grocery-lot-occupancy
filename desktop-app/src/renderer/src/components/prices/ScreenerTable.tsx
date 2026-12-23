@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@renderer/components/ui/table";
-import { isoDate, MISSING, num, points } from "@renderer/lib/format";
+import { isoDate, MISSING, num } from "@renderer/lib/format";
 import { cn } from "@renderer/lib/utils";
 import { sortChains, type ScreenerSort } from "@renderer/lib/analysisView";
 import {
@@ -20,7 +20,6 @@ import {
   returnLabel,
   returnText,
   verdictLabel,
-  whenKnown,
 } from "@renderer/lib/analysisText";
 import { jumpsToCheck } from "@renderer/lib/priceJumps";
 import { useViewStore } from "@renderer/store/viewStore";
@@ -170,17 +169,11 @@ export function ScreenerTable({
         <TableRow>
           {header("ticker", t("table.ticker"))}
           {header("chain", t("table.chain"))}
+          <TableHead className="text-xs">{t("table.status")}</TableHead>
           {header("report", t("table.quarterAndReport"))}
           {header("change", t("analysis.metric.change"), true)}
-          {header("gap", t("table.segmentGap"), true)}
-          {header(
-            "pairs",
-            t("table.pairsKnown", { when: whenKnown(t, window) }),
-            true,
-          )}
           {header("return", returnLabel(t, window, adjusted), true)}
           {header("quarters", t("table.quarters"), true)}
-          <TableHead className="text-xs">{t("table.status")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -221,6 +214,9 @@ export function ScreenerTable({
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
+              </TableCell>
+              <TableCell className="min-w-28 text-xs">
+                <RowStatus row={row} market={market} />
               </TableCell>
               <TableCell className="min-w-36">
                 {latest && ticker ? (
@@ -266,18 +262,6 @@ export function ScreenerTable({
                 )}
               </TableCell>
               <TableCell className="text-right">
-                {latest?.segmentGap != null ? (
-                  points(latest.segmentGap)
-                ) : (
-                  <Missing reason={t("table.fewChainsInSegment")} />
-                )}
-              </TableCell>
-              <TableCell className="text-right">
-                {latest
-                  ? `${num(latest.pairs.all)} / ${num(latest.pairs.known)}`
-                  : MISSING}
-              </TableCell>
-              <TableCell className="text-right">
                 {latest?.return.value != null ? (
                   <ReturnValue
                     measure={latest.return}
@@ -294,9 +278,6 @@ export function ScreenerTable({
                 )}
               </TableCell>
               <TableCell className="text-right">{num(row.quarters)}</TableCell>
-              <TableCell className="min-w-28 text-xs">
-                <RowStatus row={row} market={market} />
-              </TableCell>
             </TableRow>
           );
         })}

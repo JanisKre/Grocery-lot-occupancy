@@ -15,17 +15,17 @@ stay on your computer. It describes data and gives no investment advice.
 
 ## What the app does
 
-- **Link.** One question per chain: are its parking lots fuller than a year
+- **Result.** One question per chain: are its parking lots fuller than a year
   ago, and does its share then rise when it reports the quarter? The page
-  leads from the images over the counted vehicles and the change in fill to
-  the share price, and says in a plain sentence whether the data show a link.
+  gives the answer first, in a plain sentence, then the newest quarter and a
+  chart. Statistics, every quarter and the sources are one click away.
 - **Stores.** Pick stores from 93,461 US locations of 38 listed chains, a
   file or an address. A click on a store shows every dated image of it. The
   outline of each parking lot comes from OpenStreetMap and can be redrawn.
-- **One analysis.** "Start analysis" finds the lots, loads every archived
+- **One button.** "Count cars" finds the lots, loads every archived
   image and counts the vehicles, store by store; it can be stopped and
   resumed at any time.
-- **Example watchlist.** Synthetic data of fictional chains, so that every
+- **Example.** Synthetic data of fictional chains, so that every
   page can be tried without images, a detector or prices.
 
 What it does not do:

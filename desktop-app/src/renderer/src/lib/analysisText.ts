@@ -254,7 +254,7 @@ export function verdictText(
   const verdict = t(`analysis.verdict.${link}.${knowledge}.${scope}`, values);
   return knowledge === "known"
     ? verdict
-    : `${verdict} ${t("analysis.verdict.knownOf", { known: num(known) })}`;
+    : `${verdict} ${known > 0 ? t("analysis.verdict.knownOf", { known: num(known) }) : t("analysis.verdict.knownNone")}`;
 }
 
 /**

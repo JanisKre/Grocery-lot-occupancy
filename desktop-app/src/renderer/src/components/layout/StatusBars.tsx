@@ -9,6 +9,7 @@ import { errorReason, notify } from "@renderer/lib/notify";
 import { startAnalysis, useAnalyse } from "@renderer/lib/useAnalyse";
 import { phaseText, remainingText } from "@renderer/lib/jobText";
 import { useJobStore } from "@renderer/store/jobStore";
+import { useViewStore } from "@renderer/store/viewStore";
 import { useWatchlistStore } from "@renderer/store/watchlistStore";
 import { JobFailures } from "./JobFailures";
 
@@ -34,10 +35,11 @@ function Bar({
   );
 }
 
-/** "Example data": nothing on any page of this watchlist is measured. */
+/** Nothing on any page of the example is measured; one button leads out. */
 export function ExampleBar(): React.JSX.Element | null {
   const { t } = useTranslation();
   const synthetic = useWatchlistStore((s) => s.active?.synthetic);
+  const setView = useViewStore((s) => s.set);
   if (!synthetic) return null;
   return (
     <Bar tone="warning" role="note" data-testid="example-bar">
@@ -48,6 +50,14 @@ export function ExampleBar(): React.JSX.Element | null {
         <p>{t("example.help")}</p>
         <p>{t("example.helpLink")}</p>
       </InfoButton>
+      <Button
+        size="xs"
+        variant="outline"
+        className="ml-auto"
+        onClick={() => setView({ addStores: "chains" })}
+      >
+        {t("example.start")}
+      </Button>
     </Bar>
   );
 }

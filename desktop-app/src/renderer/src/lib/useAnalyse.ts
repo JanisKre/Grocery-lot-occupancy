@@ -9,6 +9,15 @@ import { useWatchlistStore } from "@renderer/store/watchlistStore";
 import { notify } from "./notify";
 import { useOccupancy } from "./useOccupancy";
 
+/** Every image found is counted or was tried; a stopped run leaves some. */
+function isCounted(occupancy: StoreOccupancy | undefined): boolean {
+  return (
+    occupancy != null &&
+    occupancy.counted > 0 &&
+    occupancy.counted + occupancy.failed >= occupancy.images
+  );
+}
+
 /**
  * Whether the analysis has nothing left to do at a store: its images are
  * counted, its lot is another shop's too, or the map knows no lot and a
@@ -19,7 +28,7 @@ export function isDone(
   occupancy: StoreOccupancy | undefined,
 ): boolean {
   return (
-    (occupancy?.counted ?? 0) > 0 ||
+    isCounted(occupancy) ||
     store.ownLot === false ||
     (!store.lot && store.lotLookup != null)
   );
@@ -40,8 +49,10 @@ export function startAnalysis(storeIds?: string[]): void {
  */
 export function useAnalyse(): {
   total: number;
-  /** Stores with counted images. */
+  /** Stores whose images are all counted. */
   counted: number;
+  /** Something is counted already, if only a part of one store. */
+  begun: boolean;
   /** Stores the next run would work on. */
   open: number;
   /** Counted stores the map still owes an answer for. */
@@ -60,7 +71,8 @@ export function useAnalyse(): {
     const all = stores ?? [];
     return {
       total: all.length,
-      counted: all.filter((s) => byStore.get(s.id)?.counted).length,
+      counted: all.filter((s) => isCounted(byStore.get(s.id))).length,
+      begun: all.some((s) => (byStore.get(s.id)?.counted ?? 0) > 0),
       open: all.filter((s) => !isDone(s, byStore.get(s.id))).length,
       silent: all.flatMap((s) => {
         const of = byStore.get(s.id);

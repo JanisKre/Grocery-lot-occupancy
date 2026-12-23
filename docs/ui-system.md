@@ -13,28 +13,38 @@ what, and what to press next.
 
 | Page     | Route       | What it shows                                                          |
 | -------- | ----------- | ---------------------------------------------------------------------- |
-| Link     | `/`         | The question for one chain, four connected figures, the answer, charts |
+| Result   | `/`         | The question for one chain, the answer, the newest quarter, the chart  |
 | Stores   | `/stores`   | Every store as map or table; a chosen one from above, with every image |
 | Settings | `/settings` | `?section=general`, `images`, `prices`, `ai` or `data`                 |
 
-**Link** (`link/LinkPage`) reads from top to bottom like the reasoning:
+**Result** (`link/LinkPage`) gives the answer first and everything else on
+request:
 
-1. the question with the chain's name;
-2. four tiles joined by arrows (`link/Tiles`): images, cars counted, fuller
-   than a year ago, share around the report. Each tile has its figure, or says
-   what is missing and has the button for it. Tiles 3 and 4 speak of the same
-   quarter, the newest whose share move may be shown, and name its date;
-3. the answer in one sentence (`prices/VerdictPanel`), or what is missing up
-   to it, with what is left out and why (`link/useNextSteps`). Cars that are
-   counted but may not be used are named as such, with the main reason, never
-   as "not analysed";
-4. fill and share price on one time axis, the scatter, every quarter, sources.
+1. the question in one short line, with the chain beside it; the last entry
+   of that list is "All chains";
+2. the answer: a headline of a few words and one sentence
+   (`prices/VerdictPanel`), or what stands in its way;
+3. with an answer, the newest quarter that has both figures
+   (`link/LatestQuarter`): how much fuller the lots were, and how the share
+   did against the market. It names its date and says if the answer does not
+   use it. Without an answer, three rows instead (`link/Steps`): count cars,
+   compare with a year ago, add share prices. Each is ticked off or says what
+   is missing, with the button for it;
+4. fill and share price on one time axis; what it shows and over how many
+   years is behind "Chart options";
+5. "Details and calculation", closed at first: settings, export, statistics,
+   what is left out and why (`link/useNextSteps`), held-out period, scatter,
+   every quarter, sources. "See why" beside the answer opens it.
+
+Cars that are counted but may not be used are named as such, with the main
+reason, never as "not counted". If somebody changed how the figures are
+worked out, one line under the answer says so and leads back to the default.
 
 While no quarter has 30 stores the chart opens with **single images**: a dot
 per usable image, at its fill less what is usual at that store
 (`charts/ImageChart`). It says that it is not a result. How the figures are
-worked out (window, images used, thin quarters) is behind one button
-(`prices/AnalysisControls`), since the page answers without it.
+worked out (window, images used, thin quarters) is behind one button in the
+details (`prices/AnalysisControls`), since the page answers without it.
 
 **Stores** (`stores/StoresPage`): a click on a store shows at once its lot from
 above and the strip of all dated images (`stores/StoreView`). Neither needs an
@@ -42,30 +52,38 @@ outline or a count; dates that take longer follow. One line above the image
 says what is open, with one button (`stores/StoreHint`). It covers every
 state: not analysed, lot found but not counted, at work, waiting in a run,
 failed with the reason, no lot on the map, assumed area, shared lot, offline.
-The arrow keys step through the images.
+The arrow keys step through the images. An open store has the page to itself;
+"Back to all stores" leads to the map or table. The example has no real
+places, so it opens with a store instead of an empty map.
 
 A chain-quarter and the details of a store open as dialogs over the page
 (`prices/QuarterDialog`, `stores/StoreDialog`). `layout/AppDialogs` holds every
 dialog that more than one page can open; `store/viewStore` says which one is
 open.
 
-**One action.** "Start analysis" (`layout/AnalyseButton`) finds the lots, gets
+**One action.** "Count cars" (`layout/AnalyseButton`) finds the lots, gets
 the images, loads the detector the first time and counts, for the whole list.
-"Add and analyse" starts it right after stores were added. While it runs, one
+"Add and count cars" starts it right after stores were added. While it runs, one
 bar on every page says store, image and remaining time (`layout/StatusBars`);
-stopping loses nothing. What only a person can answer is one quiet line, not a
+stopping loses nothing, and a store counted half-way stays open
+(`lib/useAnalyse`). What only a person can answer is one quiet line, not a
 step that blocks.
 
-With real stores the first page has one main button at any time: the analysis,
-then the first thing missing in the order of the tiles, then "Add stores".
-Every other button there is `outline`.
+While there is no answer, the first page has one main button at any time:
+counting, then the first thing missing in the order of the three rows, then
+"Add stores". Every other button there is `outline`. With an answer there is
+no main button: nothing has to be done.
+
+The header holds only the store list and the assistant, if one is set up.
+Search is in the store list's menu and on ⌘K, the theme in the settings.
 
 **Nothing is shown empty.** Either there is something to see, or one sentence
 and one button. No axes without a point, no panel without data.
 
-Without a watchlist, `common/StartScreen` asks the question, shows the four
-steps as small pictures and offers three ways in: the example, a trial with
-30 Walmart stores, own stores.
+Without a store list, `common/StartScreen` asks the question, shows the four
+steps as small pictures and offers the example first, then real stores, and a
+trial with 30 Walmart stores as a link. The banner of the example leads to
+real stores from every page.
 
 Every page starts at its top. A setting never changes the chosen chain; a
 setting that does not apply is disabled and says why.
@@ -124,7 +142,7 @@ sentences about results of their own.
 - **The verdict comes from the main process** (`Estimate.verdict`): too few
   quarters, no clear link, or points to a link. No component derives one
   from `r`. The verdict stands first, in words. The coefficient never stands
-  without its interval and the number of quarters.
+  without its interval and the number of quarters; both are in the details.
 - **Plain words in sentences**, technical terms behind the ⓘ: "share move
   around the report, minus the market", "stores compared with a year ago",
   "percentage points". No "CAR", "pairs" or "day 0" in what everyone reads.
@@ -135,9 +153,10 @@ sentences about results of their own.
   shown but not in the result says so, with the reason (`leftOut`).
 - **Dates and counts of images** are those behind the figure
   (`pairImages`), never the bounds of the quarter.
-- **The newest quarter** with enough stores is in the third and fourth tile:
-  change, stores compared, share and market in a named window. The full
-  sentences are in the quarter's dialog.
+- **The newest quarter** with enough stores stands under the answer: change,
+  stores compared, share and market in a named window. It says that it is one
+  quarter and, where so, that the answer does not use it. The full sentences
+  are in the quarter's dialog.
 - **All chains:** the text says that chains are compared within a calendar
   quarter and how many would show a link by chance alone.
 - **Only the report window has a coefficient.** Run-up, drift and the
@@ -178,7 +197,9 @@ sentences about results of their own.
   takes, as a range of the test runs. A list with fewer stores of a chain than
   one quarter needs says so before the analysis. When not all chosen stores fit, it says
   how many each chain gets before anything is added, and offers the one chain
-  that is likely to reach enough comparisons. No chain is ticked beforehand.
+  that is likely to reach enough comparisons. A choice that
+  will probably give no answer says so beside the button. No chain is ticked
+  beforehand.
 - **Whose lot it is comes before the count.** An outline from OpenStreetMap
   often covers a whole strip of shops. "Does this lot belong to this store
   alone?" is the first question beside the image with the outline
@@ -215,7 +236,8 @@ sentences about results of their own.
 - **Example data** is synthetic: a banner on every page, "Example data"
   across every chart and its picture, fictional names, no map underneath.
 - **Limits next to figures:** detector not validated on US satellite images,
-  not adjusted for weekday and holidays, own lot not confirmed.
+  not adjusted for weekday and holidays, own lot not confirmed. The first
+  stays in sight on the closed details; the others are inside.
 - **Exports** leave out images that are for the pilot only (Esri) unless the
   user includes them, and say how many were withheld. Tables never contain
   prices; backups and pictures of the price chart do, and the texts say so.
@@ -290,20 +312,20 @@ Plurals use `_one` and `_other`. Numbers and dates go through
 `lib/format.ts`; report times are given in Eastern time (ET). Sentences are
 short: at most one idea, no filler.
 
-| English         | German        | French            |
-| --------------- | ------------- | ----------------- |
-| Link            | Zusammenhang  | Lien              |
-| Analysis        | Analyse       | Analyse           |
-| Watchlist       | Watchlist     | Liste de suivi    |
-| Store           | Filiale       | Magasin           |
-| Chain           | Handelskette  | Enseigne          |
-| Lot outline     | Umriss        | Contour           |
-| Capacity        | Kapazität     | Capacité          |
-| Fill rate       | Auslastung    | Taux d’occupation |
-| Change          | Veränderung   | Variation         |
-| Report          | Bericht       | Rapport           |
-| Held-out period | Prüfzeitraum  | Période réservée  |
-| Example data    | Beispieldaten | Données d’exemple |
+| English         | German        | French               |
+| --------------- | ------------- | -------------------- |
+| Result          | Ergebnis      | Résultat             |
+| Count cars      | Autos zählen  | Compter les voitures |
+| Store list      | Liste         | Liste de magasins    |
+| Store           | Filiale       | Magasin              |
+| Chain           | Handelskette  | Enseigne             |
+| Lot outline     | Umriss        | Contour              |
+| Capacity        | Kapazität     | Capacité             |
+| Fill rate       | Auslastung    | Taux d’occupation    |
+| Change          | Veränderung   | Variation            |
+| Report          | Bericht       | Rapport              |
+| Held-out period | Prüfzeitraum  | Période réservée     |
+| Example data    | Beispieldaten | Données d’exemple    |
 
 ## Checking a change
 

@@ -51,7 +51,7 @@ describe("verdictText", () => {
   it("says hindsight itself, and how much was known in time", () => {
     for (const verdict of ["no-clear-link", "points-to-link"] as const) {
       expect(text({ verdict, n: 36 }, { known: 4 })).toMatch(
-        /^In hindsight, .*\(36 quarters\)\. .*before the report in 4 of them\.$/,
+        /^In hindsight, .*\(36 quarters\)\. .*4 of these quarters could have been known before it\.$/,
       );
       const known = text({ verdict }, { knowledge: "known" });
       expect(known).toMatch(/^Going by what was known before the report/);

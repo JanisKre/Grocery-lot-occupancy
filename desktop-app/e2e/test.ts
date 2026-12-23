@@ -54,7 +54,7 @@ export const test = base.extend<{ launch: Launch; folder: string }>({
 
 /**
  * The app on a watchlist of a real chain with invented counts, on the page
- * "Link", with invented closes imported if `prices` is set.
+ * "Result", with invented closes imported if `prices` is set.
  */
 export async function launchMeasured(
   launch: Launch,
@@ -74,7 +74,7 @@ export async function launchMeasured(
 
   const launched = await launch({ userData });
   const { page } = launched;
-  await openPage(page, "Link");
+  await openPage(page, "Result");
   await expect(page.getByTestId("question")).toContainText(CHAIN);
   if (prices)
     await importPrices(page, writePriceFile(folder, "invented closes.csv"));

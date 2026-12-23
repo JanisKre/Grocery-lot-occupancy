@@ -34,8 +34,19 @@ function mount(input: AnalysisInput): ReturnType<typeof renderWithProviders> {
 }
 
 async function showAllChains(): Promise<void> {
-  fireEvent.mouseDown(screen.getByRole("tab", { name: "All chains" }));
+  const chain = screen.getByRole("combobox", { name: "Chain" });
+  fireEvent.keyDown(chain, { key: "Enter" });
+  fireEvent.keyDown(await screen.findByRole("option", { name: "All chains" }), {
+    key: "Enter",
+  });
   await screen.findByTestId("screener");
+}
+
+/** Statistics, every quarter, settings and sources are behind one fold. */
+async function openDetails(): Promise<void> {
+  fireEvent.click(
+    await screen.findByRole("button", { name: /^Details and calculation/ }),
+  );
 }
 
 function openSettings(): void {
@@ -48,12 +59,16 @@ describe("LinkPage", () => {
   it("answers in words first, with the disclaimer and the hindsight badge", async () => {
     mount(exampleInput());
     expect((await screen.findByTestId("verdict")).textContent).toMatch(
-      /^In hindsight, .*before the report in 0 of them/,
+      /^In hindsight, .*In no quarter was enough known before the report/,
     );
     expect(screen.getByTestId("exploratory").textContent).toMatch(
       /^Exploratory\. Not investment advice\./,
     );
     expect(screen.getByTestId("hindsight-badge")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "No clear link" })).toBeTruthy();
+    // The statistics wait until somebody asks for them.
+    expect(screen.queryByText("95% interval")).toBeNull();
+    await openDetails();
     // Every chart of the example says what it is.
     expect(screen.getAllByTestId("watermark").length).toBeGreaterThan(1);
 
@@ -66,6 +81,7 @@ describe("LinkPage", () => {
 
   it("shows no coefficient for a window that is not tested", async () => {
     mount(exampleInput());
+    await openDetails();
     await screen.findByText("95% interval");
     act(() => useViewStore.getState().set({ window: "drift" }));
     await waitFor(() => expect(screen.queryByText("95% interval")).toBeNull());
@@ -102,6 +118,8 @@ describe("LinkPage", () => {
 
   it("withholds the held-out period until it is opened on purpose", async () => {
     const { api } = mount(exampleInput({ synthetic: false }));
+    // The answer says that something is left out, and leads to it.
+    fireEvent.click(await screen.findByRole("button", { name: "See why" }));
     expect((await screen.findByTestId("held-out-count")).textContent).toMatch(
       /^8 quarters/,
     );
@@ -123,19 +141,36 @@ describe("LinkPage", () => {
     );
   });
 
-  it("asks the question and leads through four figures to the answer", async () => {
+  it("shows lots and share of the newest quarter, and that it does not count", async () => {
     mount(exampleInput());
-    expect((await screen.findByTestId("question")).textContent).toMatch(
-      /^Are the parking lots of Northfield Market fuller than a year ago/,
+    expect((await screen.findByTestId("question")).textContent).toBe(
+      "Northfield Market: fuller parking lots, rising share?",
     );
-    const tiles = within(screen.getByTestId("tiles")).getAllByRole("listitem");
-    expect(tiles.map((tile) => tile.hasAttribute("data-open"))).toEqual(
-      Array(4).fill(false),
-    );
-    expect(tiles[2].textContent).toMatch(/fuller in the quarter to Oct 31/);
-    expect(tiles[3].textContent).toMatch(/points worse than the market/);
-    fireEvent.click(within(tiles[2]).getByRole("button", { name: "Details" }));
+    const latest = await screen.findByTestId("latest");
+    expect(latest.textContent).toMatch(/^Latest quarter, to Oct 31, 2026/);
+    expect(latest.textContent).toMatch(/outside the study period/);
+    expect(latest.textContent).toMatch(/1\.0 points fuller/);
+    expect(latest.textContent).toMatch(/2\.4 points worse than the market/);
+    // The share's own move and the market's are both named.
+    expect(latest.textContent).toMatch(/Share −0\.7%, market \+1\.6%/);
+    expect(screen.queryByTestId("steps")).toBeNull();
+    fireEvent.click(within(latest).getByRole("button", { name: "Details" }));
     expect(useViewStore.getState().quarter?.ticker).toBe("EX1");
+  });
+
+  it("says when the calculation was changed, and leads back", async () => {
+    mount(exampleInput());
+    await screen.findByTestId("verdict");
+    expect(screen.queryByTestId("changed-settings")).toBeNull();
+    act(() => useViewStore.getState().set({ knowledge: "known" }));
+    await screen.findByTestId("changed-settings");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Back to the default" }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByTestId("changed-settings")).toBeNull(),
+    );
+    expect(useViewStore.getState().knowledge).toBe("hindsight");
   });
 
   /** The page's main buttons, of which there is never a second one. */
@@ -166,7 +201,8 @@ describe("LinkPage", () => {
         /^No answer yet: [\d,]+ cars are counted in [\d,]+ images, but none of them can be used\. Main reason: The area is only assumed/,
       ),
     );
-    expect(screen.queryByText(/no parking lot of .* is analysed/)).toBeNull();
+    expect(screen.queryByText(/no cars are counted/)).toBeNull();
+    await openDetails();
     const sources = screen.getByRole("region", { name: "Sources and limits" });
     expect(sources.textContent).toMatch(/Imagesnone of [\d,]+ can be used/);
     expect(sources.textContent).toMatch(/mostly: The area is only assumed/);
@@ -206,7 +242,7 @@ describe("LinkPage", () => {
     });
   });
 
-  it("leads with the answer where lots wait for one, and keeps the rest", async () => {
+  it("keeps every way out beside its line once there is an answer", async () => {
     const input = exampleInput({ synthetic: false });
     const [first, second] = input.stores.filter((s) => s.ticker === "EX1");
     useViewStore.getState().set({ ticker: "EX1" });
@@ -232,31 +268,30 @@ describe("LinkPage", () => {
       ),
     });
     await screen.findByTestId("verdict");
-    await waitFor(() => expect(mainButtons()).toEqual(["Answer"]));
+    expect(mainButtons()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "See why" }));
+    expect(screen.getByRole("button", { name: "Check the lot" })).toBeTruthy();
     expect(screen.getByTestId("left-out").textContent).toMatch(
       /1 store left out until you draw its parking lot Draw the lotAsk the map again/,
     );
   });
 
-  it("has one main button also when nothing is missing", async () => {
+  it("has no main button once there is an answer", async () => {
     mount(exampleInput({ synthetic: false }));
     await screen.findByTestId("verdict");
-    await waitFor(() => expect(mainButtons()).toEqual(["Add stores"]));
+    await waitFor(() => expect(mainButtons()).toEqual([]));
   });
 
   it("shows the newest quarter that is not withheld, with its date", async () => {
     mount(exampleInput({ synthetic: false }));
-    await screen.findByTestId("held-out-count");
-    const tiles = within(screen.getByTestId("tiles")).getAllByRole("listitem");
-    const [, year] = /quarter to \w+ \d+, (\d{4})/.exec(tiles[2].textContent)!;
+    const latest = await screen.findByTestId("latest");
+    const [, year] = /to \w+ \d+, (\d{4})/.exec(latest.textContent)!;
     expect(Number(year)).toBeLessThan(2025);
-    const date = /quarter to (\w+ \d+, \d{4})/.exec(tiles[2].textContent)![1];
-    expect(tiles[3].textContent).toContain(`Quarter to ${date}: `);
-    expect(tiles[3].textContent).toMatch(/[+−]\d+\.\d%/);
-    expect(tiles[3].textContent).not.toContain("Withheld");
+    expect(latest.textContent).toMatch(/Share [+−]\d+\.\d%/);
+    expect(latest.textContent).not.toContain("Withheld");
   });
 
-  it("asks for prices at the tile and says so in the answer", async () => {
+  it("asks for prices at the step and says so in the answer", async () => {
     mount(exampleInput({ synthetic: false, prices: new Map(), market: null }));
     expect((await screen.findByTestId("verdict")).textContent).toMatch(
       /^No answer yet: the share prices of Northfield Market are missing/,
@@ -275,13 +310,11 @@ describe("LinkPage", () => {
       }),
     );
     expect((await screen.findByTestId("verdict")).textContent).toMatch(
-      /^No answer yet: no parking lot of .* is analysed/,
+      /^No answer yet: no cars are counted at/,
     );
     expect(screen.getByTestId("preview")).toBeTruthy();
     expect(screen.queryByRole("slider")).toBeNull();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Start analysis" }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: "Count cars" }));
     await waitFor(() =>
       expect(api.startJob).toHaveBeenCalledWith(
         expect.objectContaining({ kind: "analyse" }),
@@ -322,6 +355,7 @@ describe("LinkPage", () => {
     );
     expect(useViewStore.getState().ticker).toBe("EX1");
 
+    await openDetails();
     openSettings();
     act(() => useViewStore.getState().set({ window: "quarter" }));
     const known = screen.getByRole<HTMLButtonElement>("radio", {
@@ -335,7 +369,7 @@ describe("LinkPage", () => {
 
   it("names the day by which images were known, window by window", async () => {
     mount(exampleInput());
-    await screen.findByTestId("verdict");
+    await openDetails();
     expect(screen.getAllByText(/known before the report$/).length).toBeTruthy();
     openSettings();
     act(() => useViewStore.getState().set({ window: "runup" }));
@@ -352,7 +386,7 @@ describe("LinkPage", () => {
 
   it("opens a quarter from its whole row", async () => {
     mount(exampleInput());
-    await screen.findByTestId("verdict");
+    await openDetails();
     const row = [...document.querySelectorAll("tbody tr")].at(-1)!;
     fireEvent.click(row.querySelector("td:last-child")!);
     expect(useViewStore.getState().quarter?.ticker).toBe("EX1");
@@ -361,7 +395,7 @@ describe("LinkPage", () => {
   it("marks a share move that contains a large one the user confirmed", async () => {
     const input = exampleInput();
     const { api } = mount(input);
-    await screen.findByTestId("verdict");
+    await openDetails();
     expect(screen.queryByText("large move confirmed by you")).toBeNull();
     const query = { ...EXAMPLE_QUERY, ticker: "EX1" };
     const chain = analyse(input, query).chain("EX1")!;
@@ -397,6 +431,7 @@ describe("LinkPage", () => {
       },
     });
     act(() => useWatchlistStore.getState().touch());
+    fireEvent.click(await screen.findByRole("button", { name: "See why" }));
     expect(await screen.findByText(/^3 quarters without a share/)).toBeTruthy();
     expect(screen.getByText(/^4 stores left out until/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Check 1 large move" }));

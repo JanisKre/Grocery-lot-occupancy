@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { FileSpreadsheet, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import {
   TickerSchema,
   type PriceColumns,
@@ -46,6 +47,7 @@ export function PriceImportDialog({
 }: Readonly<{ symbol: string; role: PriceRole }>): React.JSX.Element {
   const { t } = useTranslation();
   const setView = useViewStore((s) => s.set);
+  const navigate = useNavigate();
   const touch = useWatchlistStore((s) => s.touch);
   const [symbol, setSymbol] = useState(initialSymbol);
   const [file, setFile] = useState<{ name: string; content: string } | null>(
@@ -252,6 +254,21 @@ export function PriceImportDialog({
                 </>
               )}
             </>
+          )}
+          {!preview && (
+            <p className="text-sm text-muted-foreground">
+              {t("prices.noFile")}{" "}
+              <Button
+                variant="link"
+                size="inline"
+                onClick={() => {
+                  close();
+                  void navigate("/settings?section=prices");
+                }}
+              >
+                {t("prices.toProviders")}
+              </Button>
+            </p>
           )}
           <p className="text-xs text-muted-foreground">
             {t("prices.importNote")}

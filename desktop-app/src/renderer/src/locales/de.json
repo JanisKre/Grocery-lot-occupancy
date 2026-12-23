@@ -21,7 +21,7 @@
   "add": {
     "about": "etwa {{value}} je Quartal vergleichbar",
     "allStores": "Alle Filialen",
-    "andAnalyse": "Hinzufügen und auswerten",
+    "andAnalyse": "Hinzufügen und Autos zählen",
     "asOf": "Standorte: OpenStreetMap und All The Places, Stand {{date}}",
     "cutDensest": "{{chain}} käme nur auf {{part}} von {{all}} Filialen. Freie Bilder reichen voraussichtlich nur mit allen.",
     "cutText": "Jede Kette bekommt gleich viele Filialen, höchstens so viele, wie sie hat; gezogen wird zufällig. Für ganze Ketten wähle weniger.",
@@ -31,6 +31,7 @@
     "duplicates_one": "{{formatted}} wurde nicht hinzugefügt, weil dieselbe Filiale schon da ist.",
     "duplicates_other": "{{formatted}} wurden nicht hinzugefügt, weil dieselben Filialen schon da sind.",
     "effort": {
+      "days": "Dauert etwa {{from}} bis {{to}} Tage. Du kannst jederzeit anhalten und später fortsetzen.",
       "hours": "Dauert etwa {{from}} bis {{to}} Stunden. Du kannst jederzeit anhalten und später fortsetzen.",
       "minutes": "Dauert etwa {{from}} bis {{to}} Minuten. Du kannst jederzeit anhalten und später fortsetzen."
     },
@@ -39,8 +40,10 @@
     "expectText": "Ein Ergebnis braucht 30 verglichene Filialen je Quartal. Alle Walmart-Filialen ergeben im Median 44, in 13 von 35 Quartalen aber weniger als 30; Costco kommt auf 6, Kroger auf 0. Die anderen Ketten sind nicht gemessen.",
     "expectTitle": "Eine Antwort braucht 30 vergleichbare Filialen je Quartal. Freie Bilder schaffen das wohl nur mit allen Walmart-Filialen.",
     "failed": "Die Filialen konnten nicht hinzugefügt werden",
-    "full": "Diese Watchlist ist voll ({{max}} Filialen). Lege für weitere eine neue an.",
+    "full": "Diese Liste ist voll ({{max}} Filialen). Lege für weitere eine neue an.",
+    "noAnswer": "Eine Antwort braucht 30 Filialen mit Bildern aus zwei Jahren. Diese Auswahl hat wohl weniger: Du siehst Bilder und Autos, aber keine Antwort.",
     "onlyDensest": "Nur {{chain}}",
+    "options": "Optionen",
     "partOf": "{{part}} von {{all}} Filialen",
     "perChain": "Filialen je Handelskette",
     "perChainHelp": "Eine Handelskette braucht mindestens {{count}} Filialen, die im gleichen Quartal zweier Jahre fotografiert wurden. Nur wenige Filialen haben solche Bilder; eine Stichprobe reicht deshalb selten.",
@@ -48,6 +51,8 @@
     "pickFirst": "Wähle mindestens eine Handelskette.",
     "pickNone": "Auswahl leeren",
     "random": "{{value}}, zufällig",
+    "recommended": "{{chain}} hat die besten Chancen auf eine Antwort.",
+    "recommendedText": "Die anderen Ketten liefern meist nur Bilder und Zählungen.",
     "search": "Handelskette suchen, zum Beispiel Walmart",
     "seedHelp": "Die Ziehung ist zufällig mit fester Startzahl ({{seed}}); die gleiche Auswahl ergibt immer die gleichen Filialen.",
     "states": "Bundesstaaten",
@@ -59,8 +64,8 @@
       "file": "Aus einer Datei"
     },
     "text": "Wähle börsennotierte US-Händler, lade eine eigene Liste oder suche einzelne Adressen.",
-    "toNew_one": "{{formatted}} Filiale in einer neuen Watchlist",
-    "toNew_other": "{{formatted}} Filialen in einer neuen Watchlist",
+    "toNew_one": "{{formatted}} Filiale in einer neuen Liste",
+    "toNew_other": "{{formatted}} Filialen in einer neuen Liste",
     "toWatchlist_one": "{{formatted}} Filiale für „{{name}}“",
     "toWatchlist_other": "{{formatted}} Filialen für „{{name}}“",
     "withoutState_one": "{{formatted}} Filiale ohne Bundesstaat; sie fehlt, wenn du nach Bundesstaat filterst",
@@ -73,7 +78,7 @@
     "proxy": "Der Proxy verlangt eine Anmeldung. Versuche es erneut und gib die Zugangsdaten ein.",
     "search": "Filiale oder Adresse suchen",
     "to": "Kommt in „{{name}}“",
-    "toNew": "Kommt in eine neue Watchlist",
+    "toNew": "Kommt in eine neue Liste",
     "unavailable": "Die Adresssuche antwortet gerade nicht."
   },
   "ai": {
@@ -130,7 +135,7 @@
       "ok": "Das Modell antwortet.",
       "unreachable": "Der Server ist nicht erreichbar."
     },
-    "text": "Der Assistent ist optional. Er sendet deine Frage und Zahlen der offenen Watchlist an den Anbieter, den du hier wählst; alles andere funktioniert ohne ihn.",
+    "text": "Der Assistent ist optional. Er sendet deine Frage und Zahlen der offenen Liste an den Anbieter, den du hier wählst; alles andere funktioniert ohne ihn.",
     "title": "Assistent"
   },
   "aiLog": {
@@ -162,10 +167,10 @@
     "again_one": "{{count}} Filiale erneut versuchen",
     "again_other": "{{count}} Filialen erneut versuchen",
     "offline": "Du bist offline; die Bilder kommen aus dem Internet.",
-    "resume": "Analyse fortsetzen",
+    "resume": "Weiterzählen",
     "scope_one": "{{formatted}} Filiale der Liste.",
     "scope_other": "Alle {{formatted}} offenen Filialen der Liste.",
-    "start": "Analyse starten"
+    "start": "Autos zählen"
   },
   "analysis": {
     "announcement": {
@@ -276,15 +281,16 @@
     "storesCounted": "Gezählte Filialen",
     "verdict": {
       "fewChains": "Noch keine Antwort: {{chains}} von {{neededChains}} nötigen Handelsketten.",
-      "knownOf": "Vor dem Bericht bekannt waren die Zahlen in {{known}} davon.",
+      "knownNone": "In keinem Quartal war vor dem Bericht genug bekannt: Die Bilder erscheinen oft erst später.",
+      "knownOf": "Bilder erscheinen oft erst nach dem Bericht; {{known}} dieser Quartale waren vorher bekannt.",
       "limit": {
         "images-left-out": "Noch keine Antwort: Keins der gezählten Bilder von {{ticker}} ist brauchbar.",
         "no-fiscal-calendar": "Keine Antwort: Die App kennt die Geschäftsquartale von {{ticker}} nicht.",
-        "no-outlines": "Noch keine Antwort: Von {{ticker}} ist noch kein Parkplatz ausgewertet.",
+        "no-outlines": "Noch keine Antwort: Bei {{ticker}} sind noch keine Autos gezählt.",
         "no-prices": "Noch keine Antwort: Die Aktienkurse von {{ticker}} fehlen.",
         "no-report": "Noch keine Antwort: Für zu viele Quartale ist der Tag des Berichts nicht bekannt.",
         "no-ticker": "Keine Antwort: Die Kette hat keine notierte Aktie.",
-        "not-counted": "Noch keine Antwort: Von {{ticker}} ist noch kein Parkplatz ausgewertet.",
+        "not-counted": "Noch keine Antwort: Bei {{ticker}} sind noch keine Autos gezählt.",
         "not-known-in-time": "Keine Antwort: Vor dem Bericht war nur in {{n}} von {{needed}} nötigen Quartalen genug bekannt.",
         "prices-incomplete": "Noch keine Antwort: Die Kurse von {{ticker}} decken zu wenige Quartale ab.",
         "too-few-pairs": "Noch keine Antwort: {{n}} von {{needed}} nötigen Quartalen haben genug Filialen für den Vergleich mit dem Vorjahr."
@@ -355,7 +361,7 @@
     "clean": "Aufräumen",
     "create": "Sichern",
     "createAction": "Sicherung speichern",
-    "createHint": "Watchlists, Umrisse, Bildreihen, Kurse, Einstellungen und das Protokoll geöffneter Quartale in einer Datei. Schlüssel sind nicht enthalten.",
+    "createHint": "Listen, Umrisse, Bildreihen, Kurse, Einstellungen und das Protokoll geöffneter Quartale in einer Datei. Schlüssel sind nicht enthalten.",
     "problem": {
       "damaged": "Die Datei ist beschädigt.",
       "newer-schema": "Die Sicherung stammt aus einer neueren Version der App.",
@@ -365,7 +371,7 @@
     "rejected": "Die Sicherung wurde nicht eingespielt",
     "reset": "Alles löschen",
     "resetAction": "Alle Daten löschen",
-    "resetHint": "Löscht Watchlists, Zählungen, Kurse, Schlüssel, Einstellungen und das Protokoll geöffneter Quartale. Vorher fragt die App nach.",
+    "resetHint": "Löscht Listen, Zählungen, Kurse, Schlüssel, Einstellungen und das Protokoll geöffneter Quartale. Vorher fragt die App nach.",
     "restore": "Wiederherstellen",
     "restoreAction": "Sicherung wählen",
     "restoreHint": "Ersetzt alle aktuellen Daten; nur das Protokoll geöffneter Quartale wird zusammengeführt. Die App startet neu.",
@@ -417,6 +423,7 @@
   "chart": {
     "asChart": "Als Diagramm zeigen",
     "asTable": "Als Tabelle zeigen",
+    "options": "Diagramm anpassen",
     "save": "Als Bild speichern",
     "saveFailed": "Das Bild konnte nicht gespeichert werden",
     "saved": "Bild gespeichert: {{name}}"
@@ -427,7 +434,7 @@
     "delete": "Gespräch löschen",
     "deleteText": "Die Fragen und Antworten werden von diesem Rechner gelöscht.",
     "deleteTitle": "„{{name}}“ löschen?",
-    "emptyText": "Er kennt die Zahlen der offenen Watchlist und erklärt sie. Anlageberatung gibt er nicht.",
+    "emptyText": "Er kennt die Zahlen der offenen Liste und erklärt sie. Anlageberatung gibt er nicht.",
     "emptyTitle": "Frag nach deinen Zahlen",
     "example": {
       "fullest": "Welche Filialen waren im neuesten Bild am vollsten?",
@@ -468,6 +475,7 @@
     "loading": "Wird geladen …",
     "name": "Name",
     "next": "Weiter",
+    "noConnection": "Der Server ist nicht erreichbar. Prüfe die Internetverbindung.",
     "noResults": "Nichts gefunden",
     "notText": "{{name}} ist keine lesbare Textdatei",
     "operationFailed": "Das hat nicht geklappt",
@@ -485,6 +493,7 @@
     "test": "Verbindung testen"
   },
   "controls": {
+    "changed": "Du hast die Berechnung geändert.",
     "hindsight": "Alle Bilder",
     "hindsightBadge": "Im Rückblick",
     "hindsightHelp": "Alle Bilder: jedes im Quartal aufgenommene Bild, auch erst später veröffentlichte. Gut für die Frage, ob es den Zusammenhang überhaupt gibt, nicht dafür, ob man ihn hätte kennen können.",
@@ -497,6 +506,7 @@
     },
     "knownHelp": "Bekannt: nur Bilder, die beim Beginn des Fensters schon veröffentlicht waren, je nach Fenster vor dem Bericht, am Quartalsende oder am Tag nach dem Bericht. Freie Archive veröffentlichen etwa ein Jahr nach der Aufnahme (Median 374 Tage); es bleiben daher wenige Vergleiche.",
     "knownOff": "„Vorher bekannt“ gibt es beim Geschäftsquartal nicht: Vor seinem Beginn ist keines seiner Bilder veröffentlicht.",
+    "reset": "Zurück zum Standard",
     "showThin": "Quartale mit wenigen Filialen zeigen",
     "showThinHelp": "Quartale mit 5 bis 29 der nötigen 30 Filialen, hohl gezeichnet. Sie sind nie Teil des Ergebnisses. Unter 5 Filialen steht nur die Anzahl.",
     "title": "Berechnung",
@@ -537,18 +547,19 @@
     "SCAN_BUSY": "Dieser Parkplatz wird bereits gezählt.",
     "SCAN_NEEDS_MODEL": "Installiere zuerst die Fahrzeugerkennung.",
     "SCAN_NO_IMAGES": "Für diesen Parkplatz wurde kein datiertes Bild gefunden.",
-    "SYNTHETIC_READONLY": "Das Beispiel lässt sich nicht ändern. Lege eine eigene Watchlist an.",
-    "WATCHLIST_FILE_INVALID": "Die Datei ist keine Watchlist oder beschädigt.",
-    "WATCHLIST_FULL": "Die Watchlist fasst keine weiteren Filialen."
+    "SYNTHETIC_READONLY": "Das Beispiel lässt sich nicht ändern. Lege eine eigene Liste an.",
+    "WATCHLIST_FILE_INVALID": "Die Datei ist keine Liste oder beschädigt.",
+    "WATCHLIST_FULL": "Die Liste fasst keine weiteren Filialen."
   },
   "example": {
     "badge": "Beispieldaten",
     "help": "Handelsketten, Filialen, Fahrzeugzahlen und Kurse sind erfunden. Sie wurden absichtlich mit einem schwachen Zusammenhang zwischen Parkplätzen und Kursen gebaut, damit die Diagramme etwas zeigen. Über echte Unternehmen sagen sie nichts.",
-    "helpLink": "Für echte Zahlen lege über „Filialen hinzufügen“ eine eigene Watchlist an.",
-    "name": "Synthetisches Beispiel",
+    "helpLink": "Für echte Zahlen drücke „Mit echten Filialen starten“.",
+    "name": "Beispiel",
+    "start": "Mit echten Filialen starten",
     "synthetic": "Synthetische Daten, fiktive Ketten",
-    "text": "Synthetische Daten, fiktive Ketten. Nichts davon ist gemessen.",
-    "title": "Beispieldaten"
+    "text": "Ketten und Zahlen sind erfunden.",
+    "title": "Beispiel"
   },
   "exclusion": {
     "duplicate": "Gleiche Aufnahme wie ein anderes Bild",
@@ -722,7 +733,7 @@
   "hint": {
     "absent_one": "{{formatted}} fast leeres Bild: Stand die Filiale schon?",
     "absent_other": "{{formatted}} fast leere Bilder: Stand die Filiale schon?",
-    "analyse": "Diese Filiale auswerten",
+    "analyse": "Autos hier zählen",
     "answer": "Antworten",
     "askMap": "Karte erneut fragen",
     "change": "Ändern",
@@ -784,10 +795,10 @@
   },
   "jobs": {
     "analyse": {
-      "cancelled": "Analyse angehalten; Fertiges bleibt erhalten",
-      "done": "Analyse fertig",
-      "failed": "Die Analyse hat nicht geklappt",
-      "title": "Filialen werden ausgewertet"
+      "cancelled": "Zählung angehalten; Fertiges bleibt erhalten",
+      "done": "Zählung fertig",
+      "failed": "Das Zählen hat nicht geklappt",
+      "title": "Autos werden gezählt"
     },
     "awaitingMap_one": "Die Karte hat für {{formatted}} Filiale nicht geantwortet; die nächste Analyse holt das nach",
     "awaitingMap_other": "Die Karte hat für {{formatted}} Filialen nicht geantwortet; die nächste Analyse holt das nach",
@@ -843,7 +854,26 @@
     "title": "Große Bewegungen von {{symbol}}"
   },
   "latest": {
-    "open": "Einzelheiten"
+    "ahead": "{{value}} Punkte besser als der Markt",
+    "basis": "Gezählt: {{cars}} Autos in {{images}} Bildern von {{stores}} Filialen.",
+    "behind": "{{value}} Punkte schlechter als der Markt",
+    "emptier": "{{value}} Punkte leerer",
+    "fuller": "{{value}} Punkte voller",
+    "level": "Genauso wie der Markt",
+    "lots": "Parkplätze, verglichen mit dem Vorjahr",
+    "moves": "Aktie {{share}}, Markt {{market}} in denselben Tagen.",
+    "notUsed": "Nicht Teil der Antwort: {{reason}}.",
+    "open": "Einzelheiten",
+    "point": "{{stores}} Filialen verglichen. Ein Punkt ist ein Auto mehr oder weniger je 100 Plätze.",
+    "same": "Genauso voll",
+    "share": {
+      "announcement": "Aktie rund um den Bericht",
+      "drift": "Aktie nach dem Bericht",
+      "quarter": "Aktie im Quartal selbst",
+      "runup": "Aktie vor dem Bericht"
+    },
+    "title": "Neuestes Quartal, bis {{date}}",
+    "usual": "Üblicherweise sind {{usual}} der Plätze belegt."
   },
   "leftOut": {
     "held-out": "Prüfzeitraum",
@@ -898,8 +928,13 @@
     "synthetic-example": "Synthetische Daten, fiktive Ketten"
   },
   "link": {
-    "question": "Stehen bei {{chain}} mehr Autos auf den Parkplätzen als vor einem Jahr, und steigt dann die Aktie, wenn die Kette ihre Zahlen vorlegt?",
-    "questionAll": "Wenn bei einer Kette mehr Autos auf den Parkplätzen stehen als vor einem Jahr, steigt dann ihre Aktie, sobald sie ihre Zahlen vorlegt?"
+    "details": "Details und Berechnung",
+    "detailsSummary": "Statistik, alle Quartale, Quellen und Grenzen",
+    "leftOut": "Einige Daten fehlen in der Antwort.",
+    "question": "{{chain}}: vollere Parkplätze, steigende Aktie?",
+    "questionAll": "Alle Ketten: vollere Parkplätze, steigende Aktie?",
+    "seeWhy": "Ansehen, warum",
+    "statistics": "Statistik"
   },
   "lot": {
     "addCorner": "Hier eine Ecke einfügen",
@@ -994,7 +1029,6 @@
   "map": {
     "aerial": "Luftbild",
     "base": "Kartenhintergrund",
-    "fictional": "Fiktive Orte: ohne Karte darunter",
     "fillOn": "{{fill}} belegt am {{date}}",
     "imageLoading": "Bild wird geladen",
     "legend": "Auslastung im neuesten Bild",
@@ -1032,17 +1066,18 @@
     "unavailable": "Es gibt noch kein Modell zum Herunterladen. Lege ein eigenes ONNX-Modell in diesen Ordner; die App findet es von selbst."
   },
   "nav": {
-    "link": "Zusammenhang",
+    "link": "Ergebnis",
     "settings": "Einstellungen",
     "stores": "Filialen"
   },
   "next": {
     "images-left-out": "Ansehen, warum",
+    "lot-unanswered": "Parkplatz prüfen",
     "no-prices": "Kurse laden",
     "no-ticker": "Ticker eintragen",
     "not-known-in-time": "Alle Bilder verwenden, im Rückblick",
     "prices-incomplete": "Kurse prüfen",
-    "too-few-pairs": "Filialen hinzufügen"
+    "too-few-pairs": "Mehr Filialen hinzufügen"
   },
   "occupancy": {
     "column": {
@@ -1082,9 +1117,8 @@
   },
   "page": {
     "allChains": "Alle Ketten",
-    "noListed": "Keine börsennotierte Handelskette in dieser Watchlist",
-    "noListedText": "Füge Filialen einer börsennotierten Handelskette hinzu oder trage den Ticker in den Filialdetails ein.",
-    "oneChain": "Eine Kette"
+    "noListed": "Keine börsennotierte Handelskette in dieser Liste",
+    "noListedText": "Füge Filialen einer börsennotierten Handelskette hinzu oder trage den Ticker in den Filialdetails ein."
   },
   "prices": {
     "column": {
@@ -1122,6 +1156,7 @@
     "kindRaw": "Nicht bereinigt",
     "market": "Marktreihe",
     "noColumn": "Keine",
+    "noFile": "Keine Datei? Die App kann Schlusskurse mit deinem eigenen Schlüssel bei einem Anbieter abrufen.",
     "noneStored": "Keine Kurse gespeichert",
     "otherFile": "Andere Datei",
     "problem": {
@@ -1162,7 +1197,8 @@
       "ok": "Der Schlüssel funktioniert.",
       "rejected": "Der Anbieter hat den Schlüssel abgelehnt.",
       "unreachable": "Der Anbieter ist nicht erreichbar."
-    }
+    },
+    "toProviders": "Anbieter wählen"
   },
   "provenance": {
     "capacity": "Kapazität",
@@ -1266,7 +1302,7 @@
     "xAxis": "Veränderung der Auslastung zum Vorjahr, Prozentpunkte"
   },
   "screener": {
-    "text": "Quartale ohne Bericht zuerst. Klick auf eine Zeile zeigt Filialen und Bilder.",
+    "text": "Ein Klick auf eine Zeile zeigt ihre Filialen und Bilder.",
     "title": "Alle Handelsketten, neuestes Quartal"
   },
   "secret": {
@@ -1342,34 +1378,30 @@
     "assistant": "Assistent",
     "ctrlK": "Strg K",
     "offline": "Offline",
-    "search": "Suchen",
     "version": "Version {{version}}"
   },
   "start": {
     "addStores": "Filialen hinzufügen",
     "example": "Beispiel ansehen",
-    "exampleAction": "Beispiel öffnen",
-    "exampleText": "Alles auf einen Blick, mit erfundenen Ketten und Zahlen.",
-    "how": "Diese App prüft das für US-Handelsketten, mit Bildern von oben. Auch „kein Zusammenhang“ ist eine Antwort.",
+    "exampleText": "Das Beispiel zeigt sofort ein fertiges Ergebnis, mit erfundenen Ketten und Zahlen.",
+    "how": "Die App zählt von oben die Autos vor US-Handelsketten, vergleicht mit dem Vorjahr und schaut, was die Aktie macht, wenn die Kette ihre Quartalszahlen vorlegt. Auch „kein Zusammenhang“ ist eine Antwort.",
     "lastYear": "Vorjahr",
     "note": "Gezählt wird auf diesem Rechner; die Aktienkurse bringst du selbst mit.",
-    "openFile": "Watchlist-Datei öffnen",
-    "own": "Eigene Filialen wählen",
-    "ownAction": "Filialen wählen",
-    "ownText": "Aus 38 börsennotierten US-Ketten, aus einer Datei oder per Adresse.",
-    "question": "Stehen mehr Autos auf den Parkplätzen als vor einem Jahr, und steigt dann die Aktie, wenn die Kette ihre Zahlen vorlegt?",
-    "report": "Bericht",
+    "openFile": "Listendatei öffnen",
+    "own": "Echte Filialen wählen",
+    "question": "Vollere Parkplätze, steigende Aktie?",
+    "report": "Quartalszahlen",
     "step": {
       "cars": "Die App zählt die Autos",
       "change": "Voller als vor einem Jahr?",
       "images": "Datierte Bilder der Parkplätze",
-      "share": "Was macht die Aktie beim Bericht?"
+      "share": "Was macht dann die Aktie?"
     },
+    "steps": "So entsteht die Antwort",
     "thisYear": "dieses Jahr",
-    "trial": "Mit Walmart ausprobieren",
-    "trialAction": "Laden und auswerten",
+    "trial": "Oder 30 Walmart-Filialen ausprobieren",
     "trialName": "Walmart, Probelauf",
-    "trialText": "{{stores}} echte Filialen, etwa {{from}} bis {{to}} Minuten. Zeigt echte Bilder und Autos; für eine Antwort braucht es viel mehr Filialen."
+    "trialText": "etwa {{from}} bis {{to}} Minuten. Zeigt echte Bilder und Autos; für eine Antwort braucht es viel mehr Filialen."
   },
   "store": {
     "about": "Filiale",
@@ -1397,7 +1429,7 @@
     "origin": "Herkunft",
     "osm": "OpenStreetMap-Objekt",
     "remove": "Filiale entfernen",
-    "removeText": "Die Filiale, ihr Umriss und ihre gezählten Bilder werden aus dieser Watchlist gelöscht.",
+    "removeText": "Die Filiale, ihr Umriss und ihre gezählten Bilder werden aus dieser Liste gelöscht.",
     "removeTitle": "{{name}} entfernen?",
     "retrieved": "Standort vom",
     "saveFailed": "Die Änderung wurde nicht gespeichert",
@@ -1419,8 +1451,8 @@
   },
   "stores": {
     "backToAll": "Zurück zu allen Filialen",
-    "counted_one": "{{done}} von {{formatted}} Filiale ausgewertet",
-    "counted_other": "{{done}} von {{formatted}} Filialen ausgewertet",
+    "counted_one": "{{done}} von {{formatted}} Filiale gezählt",
+    "counted_other": "{{done}} von {{formatted}} Filialen gezählt",
     "map": "Karte",
     "mapSilent_one": "Die Karte hat für {{formatted}} Filiale nicht geantwortet; sie ist noch nicht fertig.",
     "mapSilent_other": "Die Karte hat für {{formatted}} Filialen nicht geantwortet; sie sind noch nicht fertig.",
@@ -1434,8 +1466,9 @@
       "orthophoto": "Flugzeug",
       "satellite": "Satellit"
     },
-    "count": "{{cars}} Autos",
-    "countOf": "{{cars}} Autos auf etwa {{spaces}} Plätzen: {{fill}} voll",
+    "countOnly": "{{cars}} Autos auf etwa {{spaces}} Plätzen",
+    "count_one": "{{cars}} Auto",
+    "count_other": "{{cars}} Autos",
     "datesFollow": "Daten folgen",
     "dating": "Datum folgt",
     "drawing": "Zeichnung, kein Bild: Das Beispiel ist erfunden",
@@ -1455,19 +1488,16 @@
   "table": {
     "chain": "Handelskette",
     "delisted": "notiert bis {{year}}",
-    "fewChainsInSegment": "Weniger als 3 Ketten",
     "knownPairs": "{{n}} {{when}} bekannt",
     "nextReportInside": "Nächster Bericht liegt darin",
     "noImages": "Keine Bilder",
     "notUsed": "nicht im Ergebnis: {{reason}}",
     "pairs": "Filialen mit Vorjahresvergleich",
-    "pairsKnown": "Filialen verglichen / {{when}} bekannt",
     "quarterAndReport": "Quartal bis, Bericht",
     "quarterEnd": "Quartal bis",
     "quarters": "Quartale im Ergebnis",
     "report": "Bericht",
     "reported": "Berichtet {{date}}",
-    "segmentGap": "Gegenüber Segment",
     "status": "Status",
     "thinMark": "(5 bis 29 Filialen, nicht im Ergebnis)",
     "ticker": "Ticker"
@@ -1480,51 +1510,33 @@
   },
   "tile": {
     "cars": {
+      "images_one": "{{cars}} Autos in {{images}} Bild",
+      "images_other": "{{cars}} Autos in {{images}} Bildern",
       "none": "Noch nichts gezählt",
       "noneNote": "Die App zählt die Autos in jedem Bild.",
-      "note_one": "in {{formatted}} Bild. Üblicherweise sind {{usual}} der Plätze belegt.",
-      "note_other": "in {{formatted}} Bildern. Üblicherweise sind {{usual}} der Plätze belegt.",
-      "title": "2. Autos gezählt",
-      "unusableNote_one": "in {{formatted}} Bild. Vergleichen lässt es sich noch nicht; warum, steht bei der Filiale.",
-      "unusableNote_other": "in {{formatted}} Bildern. Vergleichen lassen sie sich noch nicht; warum, steht bei den Filialen."
+      "soon": "Die ersten erscheinen hier in ein paar Minuten.",
+      "title": "Autos zählen",
+      "unusableNote_one": "Vergleichen lässt es sich noch nicht; warum, steht bei der Filiale.",
+      "unusableNote_other": "Vergleichen lassen sie sich noch nicht; warum, steht bei den Filialen."
     },
     "change": {
-      "emptier": "leerer im Quartal bis {{date}}, {{stores}} Filialen verglichen.",
       "fewStores_one": "lassen sich vergleichen. Die Liste hat {{formatted}} Filiale dieser Kette; nötig sind mindestens {{needed}}.",
       "fewStores_other": "lassen sich vergleichen. Die Liste hat {{formatted}} Filialen dieser Kette; nötig sind mindestens {{needed}}.",
-      "fuller": "voller im Quartal bis {{date}}, {{stores}} Filialen verglichen.",
+      "later": "Kommt nach dem Zählen.",
       "none": "{{n}} von {{needed}} Filialen",
       "noneNote": "haben Bilder aus demselben Quartal zweier Jahre, im bisher besten Quartal.",
-      "same": "gleich voll im Quartal bis {{date}}, {{stores}} Filialen verglichen.",
-      "title": "3. Voller als vor einem Jahr?"
+      "some_one": "Klappt für {{formatted}} Quartal.",
+      "some_other": "Klappt für {{formatted}} Quartale.",
+      "title": "Mit dem Vorjahr vergleichen"
     },
-    "images": {
-      "none": "Noch keine Bilder",
-      "noneNote_one": "{{formatted}} Filiale wartet.",
-      "noneNote_other": "{{formatted}} Filialen warten.",
-      "note_one": "datierte Bilder, von {{n}} von {{formatted}} Filiale",
-      "note_other": "datierte Bilder, von {{n}} der {{formatted}} Filialen",
-      "soon": "Die ersten erscheinen hier in ein paar Minuten.",
-      "title": "1. Bilder von oben"
-    },
-    "label": "So entsteht die Antwort",
+    "label": "Was noch fehlt",
     "share": {
-      "ahead": "{{value}} Punkte besser als der Markt ({{market}}) in denselben Tagen.",
       "alone": "ohne den Markt als Vergleich",
-      "behind": "{{value}} Punkte schlechter als der Markt ({{market}}) in denselben Tagen.",
-      "level": "genauso wie der Markt ({{market}}) in denselben Tagen.",
       "noMove": "Kein Wert",
       "none": "Noch keine Kurse",
       "noneNote": "Schlusskurse von {{chain}}, aus einer Datei oder von deinem Anbieter.",
-      "ofQuarter": "Quartal bis {{date}}: {{text}}",
-      "ready": "Kurse sind da",
-      "readyNote": "Sie werden verglichen, sobald ein Quartal {{needed}} Filialen hat.",
-      "title": {
-        "announcement": "4. Aktie rund um den Bericht",
-        "drift": "4. Aktie nach dem Bericht",
-        "quarter": "4. Aktie im Quartal selbst",
-        "runup": "4. Aktie vor dem Bericht"
-      }
+      "ready": "Kurse sind da.",
+      "title": "Aktienkurse laden"
     }
   },
   "ui": {
@@ -1561,7 +1573,7 @@
       "chain": "nimmt unabhängige Quartale an",
       "pooled": "durch Weglassen je einer Kette"
     },
-    "byChance": "Einzeln betrachtet zeigt etwa jede 20. Handelskette allein durch Zufall einen Zusammenhang; bei 38 Ketten sind das rund zwei.",
+    "byChance": "Einzeln betrachtet zeigt etwa jede 20. Handelskette allein durch Zufall einen Zusammenhang.",
     "caveat": "Gemeinsame Bewegung ist nicht Ursache und Wirkung.",
     "infoAdjusted": "Von der Bewegung der Aktie ist die des Marktes an denselben Tagen abgezogen.",
     "infoImages": "Ein Bild ist ein Moment, meist am späten Vormittag; Online-Bestellungen fehlen.",
@@ -1579,23 +1591,23 @@
     "withinQuarter": "Handelsketten werden innerhalb desselben Kalenderquartals miteinander verglichen."
   },
   "watchlist": {
-    "create": "Watchlist anlegen",
-    "defaultName": "Meine Watchlist",
-    "delete": "Watchlist löschen",
+    "create": "Liste anlegen",
+    "defaultName": "Meine Filialen",
+    "delete": "Liste löschen",
     "deleteText": "Ihre Filialen, Umrisse und gezählten Bilder werden von diesem Rechner gelöscht. Kurse bleiben.",
     "deleteTitle": "„{{name}}“ löschen?",
     "export": "Als Datei speichern",
-    "exported": "Watchlist gespeichert: {{name}}",
-    "heading": "Watchlists",
-    "new": "Neue Watchlist",
-    "none": "Keine Watchlist",
+    "exported": "Liste gespeichert: {{name}}",
+    "heading": "Listen",
+    "new": "Neue Liste",
+    "none": "Keine Liste",
     "openFailed": "{{name}} konnte nicht geöffnet werden",
     "opened": "{{name}} geöffnet",
-    "renameTitle": "Watchlist umbenennen",
-    "search": "Watchlists durchsuchen",
+    "renameTitle": "Liste umbenennen",
+    "search": "Listen durchsuchen",
     "stores_one": "{{formatted}} Filiale",
     "stores_other": "{{formatted}} Filialen",
-    "switch": "Watchlist wechseln"
+    "switch": "Liste wechseln"
   },
   "whenKnown": {
     "announcement": "vor dem Bericht",

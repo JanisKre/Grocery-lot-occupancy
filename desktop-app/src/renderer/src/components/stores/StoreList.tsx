@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Store, StoreOccupancy } from "@shared/types";
 import { Button } from "@renderer/components/ui/button";
 import { fillColor } from "@renderer/lib/fillScale";
-import { percent } from "@renderer/lib/format";
+import { num, percent } from "@renderer/lib/format";
 import { cn } from "@renderer/lib/utils";
 
 /** Rows of the list drawn at once. */
@@ -60,7 +60,16 @@ export function StoreList({
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{store.name}</span>
                 <span className="block truncate text-xs text-muted-foreground">
-                  {[store.chain, store.state].filter(Boolean).join(" · ")}
+                  {[
+                    // Most names begin with the chain's.
+                    !store.name.startsWith(store.chain) && store.chain,
+                    // Without an address the place tells them apart.
+                    store.address ??
+                      `${num(store.lat, 2)} / ${num(store.lon, 2)}`,
+                    store.state,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </span>
               </span>
               <span className="tabular text-xs">{percent(latest?.fill)}</span>

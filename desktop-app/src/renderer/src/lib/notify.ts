@@ -68,7 +68,11 @@ export function errorReason(error: unknown): string {
   const code = errorCode(error);
   // "CODE: English detail" is for the logs; the reader gets the reason in
   // the interface language.
-  return code ? i18n.t(`errors.${code}`) : reason;
+  if (code) return i18n.t(`errors.${code}`);
+  // Chromium's own words, such as "net::ERR_NAME_NOT_RESOLVED".
+  return /net::ERR_|ENOTFOUND|fetch failed/.test(reason)
+    ? i18n.t("common.noConnection")
+    : reason;
 }
 
 /** sonner's options for a toast of `kind`; exported for the tests. */

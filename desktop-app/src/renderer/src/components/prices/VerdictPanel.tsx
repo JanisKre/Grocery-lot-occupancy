@@ -3,16 +3,20 @@ import type { Estimate, EstimateLimit, Provenance } from "@shared/types";
 import { InfoButton } from "@renderer/components/common/InfoButton";
 import { Badge } from "@renderer/components/ui/badge";
 import { num, signed } from "@renderer/lib/format";
-import { verdictText, type UnusedCounts } from "@renderer/lib/analysisText";
+import {
+  verdictLabel,
+  verdictText,
+  type UnusedCounts,
+} from "@renderer/lib/analysisText";
 
-/** The coefficient, never without its interval and the number of quarters. */
-function Figures({
+/** For the details: the coefficient, never without its interval and the number of quarters. */
+export function Statistics({
   estimate,
   scope,
 }: Readonly<{
   estimate: Estimate;
   scope: "chain" | "pooled";
-}>): React.JSX.Element {
+}>): React.JSX.Element | null {
   const { t } = useTranslation();
   const facts: Array<[string, string, string?]> = [
     ["r", signed(estimate.r, 2)],
@@ -28,41 +32,61 @@ function Figures({
       ? ([[t("verdict.rho"), signed(estimate.rho, 2)]] as [string, string][])
       : []),
   ];
+  if (estimate.r == null) return null;
   return (
-    <dl className="tabular flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs">
-      <div>
-        <dt className="sr-only">{t("table.quarters")}</dt>
-        <dd className="font-medium">
-          {[
-            t("verdict.n", { count: estimate.n, formatted: num(estimate.n) }),
-            ...(scope === "pooled"
-              ? [t("verdict.nChains", { n: num(estimate.chains) })]
-              : []),
-          ].join(", ")}
-        </dd>
-      </div>
-      {facts.map(([label, value, note]) => (
-        <div key={label} className="flex gap-1.5">
-          <dt className="text-muted-foreground">{label}</dt>
-          <dd className="font-medium">
-            {value}
-            {note && (
-              <span className="font-normal text-muted-foreground">
-                {" "}
-                ({note})
-              </span>
+    <section className="space-y-1">
+      <h3 className="flex items-center gap-1 text-sm font-semibold">
+        {t("link.statistics")}
+        <InfoButton label={t("link.statistics")}>
+          <p>{t("verdict.infoR")}</p>
+          <p>{t("verdict.infoInterval")}</p>
+          {scope === "chain" && <p>{t("verdict.infoRho")}</p>}
+          <p>
+            {t(
+              estimate.marketAdjusted
+                ? "verdict.infoAdjusted"
+                : "verdict.infoNotAdjusted",
             )}
+          </p>
+          <p>{t("verdict.infoImages")}</p>
+        </InfoButton>
+      </h3>
+      <dl className="tabular flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs">
+        <div>
+          <dt className="sr-only">{t("table.quarters")}</dt>
+          <dd className="font-medium">
+            {[
+              t("verdict.n", { count: estimate.n, formatted: num(estimate.n) }),
+              ...(scope === "pooled"
+                ? [t("verdict.nChains", { n: num(estimate.chains) })]
+                : []),
+            ].join(", ")}
           </dd>
         </div>
-      ))}
-    </dl>
+        {facts.map(([label, value, note]) => (
+          <div key={label} className="flex gap-1.5">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="font-medium">
+              {value}
+              {note && (
+                <span className="font-normal text-muted-foreground">
+                  {" "}
+                  ({note})
+                </span>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
 /**
- * The answer in words, the figures it rests on under it. The verdict comes
- * from the main process and depends on the interval and the minimum numbers
- * alone. The last line says what this view is not, and stays.
+ * The answer: in a few words, then in one sentence. The verdict comes from
+ * the main process and depends on the interval and the minimum numbers
+ * alone; the statistics behind it are in the details. The last line says
+ * what this view is not, and stays.
  */
 export function VerdictPanel({
   estimate,
@@ -94,18 +118,27 @@ export function VerdictPanel({
       aria-label={t("verdict.title")}
       className="overflow-hidden rounded-lg border border-primary/40 bg-card"
     >
-      <div className="space-y-1.5 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <h3 className="text-xs font-medium text-primary">
-            {t("verdict.title")}
-          </h3>
+      <div className="space-y-1.5 px-5 py-4">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {estimate.verdict !== "too-few" && (
+            <h3 className="text-2xl font-semibold">
+              {verdictLabel(t, estimate)}
+            </h3>
+          )}
           {knowledge === "hindsight" && estimate.r != null && (
             <Badge variant="warning" data-testid="hindsight-badge">
               {t("controls.hindsightBadge")}
             </Badge>
           )}
         </div>
-        <p className="text-lg leading-snug font-semibold" data-testid="verdict">
+        <p
+          className={
+            estimate.verdict === "too-few"
+              ? "text-lg leading-snug font-semibold"
+              : "text-base leading-snug"
+          }
+          data-testid="verdict"
+        >
           {verdictText(t, estimate, {
             scope,
             knowledge: knowledge ?? "hindsight",
@@ -120,33 +153,12 @@ export function VerdictPanel({
             {t("verdict.withinQuarter")} {t("verdict.byChance")}
           </p>
         )}
-        {estimate.r != null && (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
-            <Figures estimate={estimate} scope={scope} />
-            <p className="flex items-center gap-1 text-xs text-muted-foreground">
-              {t("verdict.caveat")}
-              <InfoButton label={t("verdict.title")} align="end">
-                <p>{t("verdict.infoR")}</p>
-                <p>{t("verdict.infoInterval")}</p>
-                {scope === "chain" && <p>{t("verdict.infoRho")}</p>}
-                <p>
-                  {t(
-                    estimate.marketAdjusted
-                      ? "verdict.infoAdjusted"
-                      : "verdict.infoNotAdjusted",
-                  )}
-                </p>
-                <p>{t("verdict.infoImages")}</p>
-              </InfoButton>
-            </p>
-          </div>
-        )}
         {children}
       </div>
       <p
         role="note"
         data-testid="exploratory"
-        className="border-t bg-muted/40 px-4 py-1 text-xs text-muted-foreground"
+        className="border-t bg-muted/40 px-5 py-1.5 text-xs text-muted-foreground"
       >
         <span className="font-semibold">{t("exploratory.title")}</span>{" "}
         {t(
@@ -154,7 +166,7 @@ export function VerdictPanel({
             ? "exploratory.frozen"
             : "exploratory.notFrozen",
         )}{" "}
-        {t("exploratory.backwards")}
+        {t("exploratory.backwards")} {estimate.r != null && t("verdict.caveat")}
       </p>
     </section>
   );

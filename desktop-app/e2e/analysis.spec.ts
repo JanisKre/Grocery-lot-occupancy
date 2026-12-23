@@ -50,7 +50,7 @@ test("a store without an outline shows its dated images after one click", async 
   // Nothing is counted, and one button changes that.
   await expect(images.last()).toHaveAccessibleName(/not counted/);
   await expect(
-    store.getByRole("button", { name: "Analyse this store" }),
+    store.getByRole("button", { name: "Count cars here" }),
   ).toBeEnabled();
 });
 
@@ -68,10 +68,10 @@ test("without OpenStreetMap the cars are counted in an assumed area", async ({
   );
   await openPage(page, "Stores");
   await mainOf(page)
-    .getByRole("button", { name: "Start analysis", exact: true })
+    .getByRole("button", { name: "Count cars", exact: true })
     .click();
   await expect(mainOf(page).getByRole("status")).toHaveText(
-    "2 of 2 stores analysed",
+    "2 of 2 stores counted",
   );
   const [job] = await page.evaluate(() => window.api.listJobs());
   expect(job).toMatchObject({ kind: "analyse", state: "done", failed: 0 });
@@ -95,12 +95,12 @@ test("without OpenStreetMap the cars are counted in an assumed area", async ({
   await expect(store.getByRole("button", { name: /confirm/i })).toHaveCount(0);
 
   // The result says so too: counted, but nothing to compare.
-  await openPage(page, "Link");
+  await openPage(page, "Result");
   const steps = mainOf(page)
-    .getByRole("list", { name: "How the answer comes about" })
+    .getByRole("list", { name: "What is still missing" })
     .getByRole("listitem");
   await expect(steps.nth(0)).toContainText(String(2 * ARCHIVE.length));
-  await expect(steps.nth(2)).toContainText("0 of 30 stores");
+  await expect(steps.nth(1)).toContainText("0 of 30 stores");
   await expectAtMostOneMainButton(page);
   await expect(page.getByRole("region", { name: "Answer" })).toContainText(
     "No answer yet",
@@ -134,9 +134,7 @@ test("without any map the stores are counted, and the map can be asked again", a
   await expectAtMostOneMainButton(page);
   await openPage(page, "Stores");
   const main = mainOf(page);
-  await main
-    .getByRole("button", { name: "Start analysis", exact: true })
-    .click();
+  await main.getByRole("button", { name: "Count cars", exact: true }).click();
   await expect
     .poll(async () => (await page.evaluate(() => window.api.listJobs()))[0])
     .toMatchObject({ state: "done", done: 2, failed: 0, awaitingMap: 2 });
@@ -160,7 +158,7 @@ test("without any map the stores are counted, and the map can be asked again", a
   await answerRequests(app, "lot");
   await ask.click();
   await expect(store).toContainText(
-    /[1-9]\d* cars on about \d+ spaces: \d+% full/,
+    /\d+% full\s*[1-9]\d* cars on about \d+ spaces/,
   );
   await expect(store).not.toContainText("Not part of the result");
   await expect(hint).toHaveCount(0);
@@ -178,8 +176,8 @@ test("without any map the stores are counted, and the map can be asked again", a
     });
   expect(await states()).toEqual(["1 of 4 used", "awaits the map"]);
 
-  // The Link page asks for every store that still waits.
-  await openPage(page, "Link");
+  // The Result page asks for every store that still waits.
+  await openPage(page, "Result");
   await expectAtMostOneMainButton(page);
   await main.getByRole("button", { name: "Ask the map again" }).click();
   await expect.poll(states).toEqual(["1 of 4 used", "1 of 4 used"]);
@@ -200,7 +198,7 @@ test("an analysis that stops as a whole says why and can be tried again", async 
   );
   await openPage(page, "Stores");
   await mainOf(page)
-    .getByRole("button", { name: "Start analysis", exact: true })
+    .getByRole("button", { name: "Count cars", exact: true })
     .click();
   const bar = page.getByTestId("failed-bar");
   await expect(bar).toContainText("car detection");

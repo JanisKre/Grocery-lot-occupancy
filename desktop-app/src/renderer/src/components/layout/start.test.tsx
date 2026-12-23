@@ -34,11 +34,13 @@ describe("StartScreen", () => {
       },
     });
     expect(
-      screen.getByRole("heading", { name: /^Are a retailer’s parking lots/ }),
+      screen.getByRole("heading", {
+        name: /^Fuller parking lots, rising share/,
+      }),
     ).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Choose stores" }));
+    fireEvent.click(screen.getByRole("button", { name: "Choose real stores" }));
     expect(useViewStore.getState().addStores).toBe("chains");
-    fireEvent.click(screen.getByRole("button", { name: "Open example" }));
+    fireEvent.click(screen.getByRole("button", { name: "See the example" }));
     await waitFor(() =>
       expect(useWatchlistStore.getState().active?.synthetic).toBe(true),
     );
@@ -58,7 +60,9 @@ describe("StartScreen", () => {
         startJob: async () => ({ id: "j", state: "running" }) as never,
       },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Load and analyse" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Or try 30 Walmart stores" }),
+    );
     await waitFor(() =>
       expect(api.startJob).toHaveBeenCalledWith(
         expect.objectContaining({ kind: "analyse", watchlistId: "new" }),
@@ -102,9 +106,7 @@ describe("AnalyseButton", () => {
 
   it("starts one job for the whole list", async () => {
     const { api } = mount();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Start analysis" }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: "Count cars" }));
     await waitFor(() =>
       expect(api.startJob).toHaveBeenCalledWith(
         expect.objectContaining({ kind: "analyse", watchlistId: "w1" }),
@@ -237,7 +239,7 @@ describe("a failed download of the car detection", () => {
       },
     });
     expect(screen.getByRole("alert").textContent).toMatch(
-      /The analysis did not work.*download of the car detection broke off\. Check the internet connection and try again/,
+      /Counting did not work.*download of the car detection broke off\. Check the internet connection and try again/,
     );
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(api.startJob).toHaveBeenCalledOnce());
@@ -287,11 +289,11 @@ describe("JobNotifier", () => {
     expect(said.success).toHaveBeenCalledOnce();
     put({ state: "done", skipped: { "no-parking-mapped": 1 } });
     expect(said.warning).toHaveBeenCalledWith(
-      "Analysis finished",
+      "Counting finished",
       expect.anything(),
     );
     put({ state: "done", awaitingMap: 3 });
-    expect(said.warning).toHaveBeenCalledWith("Analysis finished", {
+    expect(said.warning).toHaveBeenCalledWith("Counting finished", {
       description:
         "The map did not answer for 3 stores; the next analysis catches up",
     });

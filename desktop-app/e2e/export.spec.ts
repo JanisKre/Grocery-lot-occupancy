@@ -2,11 +2,19 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
 import sharp from "sharp";
-import { answerSaveDialog, choose, mainOf, openExample, openPage } from "./app";
+import {
+  answerSaveDialog,
+  choose,
+  mainOf,
+  openDetails,
+  openExample,
+  openPage,
+} from "./app";
 import { CHAIN, COUNTED_HELD_OUT, QUARTERS, STORES } from "./measured";
 import { expect, launchMeasured, test } from "./test";
 
 async function openExport(page: Page, rows: string): Promise<Locator> {
+  await openDetails(page);
   await page.getByRole("button", { name: "Export" }).click();
   const dialog = page.getByRole("dialog", { name: "Export figures" });
   await choose(
@@ -74,7 +82,7 @@ test("exported example figures say that they are invented", async ({
 }) => {
   const { app, page } = await launch();
   await openExample(page);
-  await openPage(page, "Link");
+  await openPage(page, "Result");
 
   // Cancelling the system's dialog writes nothing and reports no error.
   await answerSaveDialog(app, null);

@@ -1,12 +1,5 @@
 import { useState } from "react";
-import {
-  ArrowRight,
-  CirclePlay,
-  Loader2,
-  Search,
-  Store,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRight, CirclePlay, Loader2, Store } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { STUDY_SEED } from "@shared/types";
 import { LotDrawing } from "@renderer/components/stores/LotDrawing";
@@ -85,47 +78,9 @@ function ShareLine(): React.JSX.Element {
   );
 }
 
-/** One of the ways in: what it is, what it takes, one button. */
-function Choice({
-  icon: Icon,
-  title,
-  text,
-  action,
-  primary = false,
-  busy,
-  onClick,
-}: Readonly<{
-  icon: LucideIcon;
-  title: string;
-  text: string;
-  action: string;
-  primary?: boolean;
-  /** Something is starting; `this`: it is this one. */
-  busy: false | "this" | "other";
-  onClick: () => void;
-}>): React.JSX.Element {
-  return (
-    <li className="flex flex-col gap-2 rounded-lg border bg-card p-4">
-      <h3 className="flex items-center gap-2 text-sm font-semibold">
-        <Icon className="size-4 text-primary" aria-hidden />
-        {title}
-      </h3>
-      <p className="flex-1 text-sm text-muted-foreground">{text}</p>
-      <Button
-        variant={primary ? "default" : "outline"}
-        disabled={busy !== false}
-        onClick={onClick}
-      >
-        {busy === "this" && <Loader2 className="animate-spin" />}
-        {action}
-      </Button>
-    </li>
-  );
-}
-
 /**
  * What the app shows without stores: the question, how it is answered in
- * four small pictures, and three ways in.
+ * four small pictures, and the ways in: the example first.
  */
 export function StartScreen(): React.JSX.Element {
   const { t } = useTranslation();
@@ -172,69 +127,73 @@ export function StartScreen(): React.JSX.Element {
     { key: "change", picture: <YearBars /> },
     { key: "share", picture: <ShareLine /> },
   ];
-  const stateOf = (
-    what: "example" | "trial" | "own",
-  ): false | "this" | "other" =>
-    busy != null && (busy === what ? "this" : "other");
+  const spinner = (what: typeof busy): React.ReactNode =>
+    busy === what && <Loader2 className="animate-spin" />;
 
   return (
-    <div className="mx-auto flex min-h-full max-w-5xl flex-col justify-center gap-7 p-6">
-      <div className="space-y-1.5">
+    <div className="mx-auto flex min-h-full max-w-4xl flex-col justify-center gap-10 p-8">
+      <div className="space-y-2">
         <h2 className="text-2xl leading-snug font-semibold text-balance">
           {t("start.question")}
         </h2>
-        <p className="text-sm text-muted-foreground">{t("start.how")}</p>
+        <p className="max-w-2xl text-base text-muted-foreground">
+          {t("start.how")}
+        </p>
       </div>
-      <ol className="grid grid-cols-4 gap-6" aria-label={t("tile.label")}>
+      <ol className="grid grid-cols-4 gap-8" aria-label={t("start.steps")}>
         {steps.map(({ key, picture }, index) => (
           <li key={key} className="relative space-y-2">
-            <div className="h-28 overflow-hidden rounded-lg border bg-card">
-              {picture}
-            </div>
+            <div className="h-28 overflow-hidden rounded-lg">{picture}</div>
             <p className="text-sm">
               <span className="font-semibold">{num(index + 1)}.</span>{" "}
               {t(`start.step.${key}`)}
             </p>
             {index < steps.length - 1 && (
               <ArrowRight
-                className="absolute top-12 -right-5 size-4 text-muted-foreground"
+                className="absolute top-12 -right-6 size-4 text-muted-foreground"
                 aria-hidden
               />
             )}
           </li>
         ))}
       </ol>
-      <ul className="grid grid-cols-3 gap-4">
-        <Choice
-          icon={CirclePlay}
-          title={t("start.example")}
-          text={t("start.exampleText")}
-          action={t("start.exampleAction")}
-          primary
-          busy={stateOf("example")}
-          onClick={() => void run("example", openExample)}
-        />
-        <Choice
-          icon={Store}
-          title={t("start.trial")}
-          text={t("start.trialText", {
-            stores: num(TRIAL_STORES),
-            from: num(from),
-            to: num(to),
-          })}
-          action={t("start.trialAction")}
-          busy={stateOf("trial")}
-          onClick={() => void run("trial", trial)}
-        />
-        <Choice
-          icon={Search}
-          title={t("start.own")}
-          text={t("start.ownText")}
-          action={t("start.ownAction")}
-          busy={stateOf("own")}
-          onClick={() => setView({ addStores: "chains" })}
-        />
-      </ul>
+      <div className="space-y-3">
+        <div className="flex flex-wrap gap-3">
+          <Button
+            size="lg"
+            disabled={busy != null}
+            onClick={() => void run("example", openExample)}
+          >
+            {spinner("example") || <CirclePlay />}
+            {t("start.example")}
+          </Button>
+          <Button
+            size="lg"
+            variant="outline"
+            disabled={busy != null}
+            onClick={() => setView({ addStores: "chains" })}
+          >
+            <Store />
+            {t("start.own")}
+          </Button>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          {t("start.exampleText")}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          <Button
+            variant="link"
+            size="inline"
+            disabled={busy != null}
+            onClick={() => void run("trial", trial)}
+          >
+            {spinner("trial")}
+            {t("start.trial")}
+          </Button>
+          {": "}
+          {t("start.trialText", { from: num(from), to: num(to) })}
+        </p>
+      </div>
       <p className="text-xs text-muted-foreground">
         {t("exploratory.title")} {t("start.note")}
       </p>

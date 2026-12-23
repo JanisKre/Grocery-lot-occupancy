@@ -1,19 +1,22 @@
-import { useEffect, useMemo, useState } from "react";
-import { Download, LineChart } from "lucide-react";
+import { useEffect, useId, useMemo, useState } from "react";
+import { Download, LineChart, SlidersHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { MIN_PAIRS } from "@shared/analysis/fill";
 import type {
   AnalysisOverview,
   ChainAnalysis,
+  Provenance,
   ReturnWindow,
 } from "@shared/types";
+import { AnalyseButton } from "@renderer/components/layout/AnalyseButton";
 import { ChartFrame, LegendItem } from "@renderer/components/charts/ChartFrame";
 import { hasPrices } from "@renderer/components/charts/panels";
 import { ImageChart } from "@renderer/components/charts/ImageChart";
 import { ChainChart } from "@renderer/components/charts/ChainChart";
 import { MarkLegend } from "@renderer/components/charts/MarkLegend";
 import { ReactionScatter } from "@renderer/components/charts/ReactionScatter";
+import { Disclosure } from "@renderer/components/common/Disclosure";
 import { EmptyState } from "@renderer/components/common/EmptyState";
 import { ProvenanceStrip } from "@renderer/components/common/ProvenanceStrip";
 import { SelectField } from "@renderer/components/common/SelectField";
@@ -24,12 +27,12 @@ import {
 } from "@renderer/components/ui/alert";
 import { Button } from "@renderer/components/ui/button";
 import { HintButton } from "@renderer/components/ui/hint-button";
+import { Label } from "@renderer/components/ui/label";
 import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@renderer/components/ui/tabs";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@renderer/components/ui/popover";
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -62,37 +65,158 @@ import {
 } from "@renderer/components/prices/AnalysisControls";
 import { QuarterTable } from "@renderer/components/prices/QuarterTable";
 import { ScreenerTable } from "@renderer/components/prices/ScreenerTable";
-import { VerdictPanel } from "@renderer/components/prices/VerdictPanel";
-import { Tiles } from "./Tiles";
+import {
+  Statistics,
+  VerdictPanel,
+} from "@renderer/components/prices/VerdictPanel";
+import { LatestQuarter } from "./LatestQuarter";
+import { Steps } from "./Steps";
 import { chainLimits, useNextSteps } from "./useNextSteps";
 
-/** What the app asks, in one sentence, before anything else. */
-function Question({
+/** The entry of the chain list that stands for all of them together. */
+const ALL = "*";
+
+/**
+ * Everything the answer rests on, closed at first: how it is calculated, the
+ * statistics, every quarter, the sources.
+ */
+function Details({
+  open,
+  onOpenChange,
+  provenance,
   children,
-}: Readonly<{ children: React.ReactNode }>): React.JSX.Element {
+}: Readonly<{
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  provenance: Provenance;
+  children: React.ReactNode;
+}>): React.JSX.Element {
+  const { t } = useTranslation();
+  const set = useViewStore((s) => s.set);
   return (
-    <h2
-      className="mb-4 max-w-4xl text-xl leading-snug font-semibold text-balance"
-      data-testid="question"
+    <Disclosure
+      title={t("link.details")}
+      summary={
+        // The limit no figure may be read without stays in sight.
+        provenance.limitations.includes("detector-not-validated-us-satellite")
+          ? t("limitation.detector-not-validated-us-satellite")
+          : t("link.detailsSummary")
+      }
+      open={open}
+      onOpenChange={onOpenChange}
+      className="rounded-lg bg-card"
+      contentClassName="space-y-5 p-4"
     >
+      <div className="flex flex-wrap gap-2">
+        <AnalysisControls />
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => set({ exportOpen: true })}
+        >
+          <Download />
+          {t("export.button")}
+        </Button>
+      </div>
       {children}
-    </h2>
+    </Disclosure>
+  );
+}
+
+/** What the chart shows and over how many years, behind one button. */
+function ChartOptions({
+  views,
+  view,
+  onView,
+  range,
+  onRange,
+}: Readonly<{
+  views: readonly ChainView[];
+  view: ChainView | null;
+  onView: (view: ChainView) => void;
+  range: (typeof YEARS)[number];
+  onRange: (range: (typeof YEARS)[number]) => void;
+}>): React.JSX.Element {
+  const { t } = useTranslation();
+  const id = useId();
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <HintButton
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t("chart.options")}
+        >
+          <SlidersHorizontal />
+        </HintButton>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        className="w-auto space-y-4 p-4 text-sm"
+        aria-label={t("chart.options")}
+      >
+        {view && views.length > 1 && (
+          <div className="space-y-1.5">
+            <p className="font-medium">{t("chain.metric")}</p>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              value={view}
+              aria-label={t("chain.metric")}
+              onValueChange={(value) => {
+                if (value) onView(value as ChainView);
+              }}
+            >
+              {views.map((value) => (
+                <ToggleGroupItem key={value} value={value} className="px-3">
+                  {t(`chain.view.${value}`)}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
+        )}
+        <div className="space-y-1.5">
+          <Label htmlFor={`${id}-range`}>{t("chain.range")}</Label>
+          <SelectField
+            id={`${id}-range`}
+            value={range}
+            onChange={onRange}
+            options={YEARS.map((value) => ({
+              value,
+              label:
+                value === "all"
+                  ? t("chain.rangeAll")
+                  : t("chain.rangeYears", { count: Number(value) }),
+            }))}
+          />
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
 const YEARS = ["all", "5", "3"] as const;
 
-/** One chain: the four tiles, the answer, fill over price, every quarter. */
+/** One chain: the answer, what it is made of, one chart, then the details. */
 function ChainPane({
   analysis,
   window: returnWindow,
   notice,
+  withheld,
+  details,
+  onDetails,
 }: Readonly<{
   analysis: ChainAnalysis;
   /** The window the analysis was computed with. */
   window: ReturnWindow;
   /** The held-out period, if it withholds anything. */
   notice: React.ReactNode;
+  /** Quarters it withholds. */
+  withheld: number;
+  /** Whether the details are open. */
+  details: boolean;
+  onDetails: (open: boolean) => void;
 }>): React.JSX.Element {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -121,7 +245,16 @@ function ChainPane({
   const { views, first } = chainViews(quarters, images, showThin);
   const view = chosen && views.includes(chosen) ? chosen : first;
   const metric = view === "level" ? "level" : "change";
-  const { steps, leftOut } = useNextSteps(row, quarters, provenance.market);
+  const answered =
+    row.estimate.verdict !== "too-few" ||
+    (row.estimate.reason === "window-not-tested" &&
+      quarters.some((q) => q.change.value != null));
+  const { steps, leftOut } = useNextSteps(
+    row,
+    quarters,
+    provenance.market,
+    answered,
+  );
   const counts = useChainCounts(row.ticker);
   const unused =
     counts.counted > 0 && imageTotals(provenance).images === 0
@@ -152,8 +285,33 @@ function ChainPane({
     />
   );
 
+  const lines = leftOut.length > 0 && (
+    <ul
+      className="space-y-1 text-sm text-muted-foreground"
+      data-testid="left-out"
+    >
+      {leftOut.map(({ text, steps: ways }) => (
+        <li key={text}>
+          {text}{" "}
+          {ways.map((step) => (
+            <Button
+              key={step.label}
+              variant="link"
+              size="inline"
+              className="mr-3"
+              disabled={step.disabled}
+              onClick={step.run}
+            >
+              {step.label}
+            </Button>
+          ))}
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {row.delistedIn != null && (
         <Alert variant="warning" data-testid="delisted">
           <AlertTitle>
@@ -174,13 +332,6 @@ function ChainPane({
           </AlertDescription>
         </Alert>
       )}
-      <Tiles
-        analysis={analysis}
-        window={returnWindow}
-        counts={counts}
-        steps={steps}
-        onOpenQuarter={(periodEnd) => open(ticker, periodEnd)}
-      />
       <VerdictPanel
         estimate={row.estimate}
         scope="chain"
@@ -190,32 +341,35 @@ function ChainPane({
         ticker={row.chain}
         unused={unused}
       >
-        {leftOut.length > 0 && (
-          <ul
-            className="space-y-1 text-xs text-muted-foreground"
-            data-testid="left-out"
-          >
-            {leftOut.map(({ text, steps: ways }) => (
-              <li key={text}>
-                {text}{" "}
-                {ways.map((step) => (
-                  <Button
-                    key={step.label}
-                    variant="link"
-                    size="inline"
-                    className="mr-3 text-xs"
-                    disabled={step.disabled}
-                    onClick={step.run}
-                  >
-                    {step.label}
-                  </Button>
-                ))}
-              </li>
-            ))}
-          </ul>
-        )}
-        {notice}
+        {!answered
+          ? lines
+          : (leftOut.length > 0 || withheld > 0) &&
+            !details && (
+              <p className="text-sm text-muted-foreground">
+                {t("link.leftOut")}{" "}
+                <Button
+                  variant="link"
+                  size="inline"
+                  onClick={() => onDetails(true)}
+                >
+                  {t("link.seeWhy")}
+                </Button>
+              </p>
+            )}
       </VerdictPanel>
+      {answered ? (
+        <>
+          <LatestQuarter
+            analysis={analysis}
+            window={returnWindow}
+            counts={counts}
+            onOpenQuarter={(periodEnd) => open(ticker, periodEnd)}
+          />
+          <AnalyseButton quiet />
+        </>
+      ) : (
+        <Steps analysis={analysis} counts={counts} steps={steps} />
+      )}
       {view || priced ? (
         <ChartFrame
           title={t("chain.chartTitle", { chain: row.chain })}
@@ -231,39 +385,13 @@ function ChainPane({
           picture={picture}
           table={counted ? table : undefined}
           controls={
-            <>
-              {view && views.length > 1 && (
-                <ToggleGroup
-                  type="single"
-                  variant="outline"
-                  size="sm"
-                  value={view}
-                  aria-label={t("chain.metric")}
-                  onValueChange={(value) => {
-                    if (value) setChosen(value as ChainView);
-                  }}
-                >
-                  {views.map((value) => (
-                    <ToggleGroupItem key={value} value={value} className="px-3">
-                      {t(`chain.view.${value}`)}
-                    </ToggleGroupItem>
-                  ))}
-                </ToggleGroup>
-              )}
-              <SelectField
-                label={t("chain.range")}
-                value={range}
-                className="min-w-28"
-                onChange={setRange}
-                options={YEARS.map((value) => ({
-                  value,
-                  label:
-                    value === "all"
-                      ? t("chain.rangeAll")
-                      : t("chain.rangeYears", { count: Number(value) }),
-                }))}
-              />
-            </>
+            <ChartOptions
+              views={views}
+              view={view}
+              onView={setChosen}
+              range={range}
+              onRange={setRange}
+            />
           }
           legend={
             <>
@@ -342,45 +470,56 @@ function ChainPane({
           </p>
         )
       )}
-      {reactions.length > 0 && (
-        <ChartFrame
-          title={t("scatter.title")}
-          description={t("scatter.text", {
-            window: returnLabel(t, returnWindow, adjusted),
-          })}
-          info={<p>{t("scatter.info")}</p>}
-          picture={picture}
-          table={table}
-          legend={
-            <MarkLegend
-              metric="change"
-              thin={reactions.some((p) => p.thin)}
-              heldOut={reactions.some((p) => p.heldOut)}
-            />
-          }
+      {(view || priced || counts.counted > 0) && (
+        <Details
+          open={details}
+          onOpenChange={onDetails}
+          provenance={provenance}
         >
-          <ReactionScatter
-            quarters={quarters}
-            window={returnWindow}
-            showThin={showThin}
-            names={names}
-            pricesOf={() => moves}
-            onOpenQuarter={open}
-          />
-        </ChartFrame>
+          <Statistics estimate={row.estimate} scope="chain" />
+          {answered && lines}
+          {notice}
+          {reactions.length > 0 && (
+            <ChartFrame
+              title={t("scatter.title")}
+              description={t("scatter.text", {
+                window: returnLabel(t, returnWindow, adjusted),
+              })}
+              info={<p>{t("scatter.info")}</p>}
+              picture={picture}
+              table={table}
+              legend={
+                <MarkLegend
+                  metric="change"
+                  thin={reactions.some((p) => p.thin)}
+                  heldOut={reactions.some((p) => p.heldOut)}
+                />
+              }
+            >
+              <ReactionScatter
+                quarters={quarters}
+                window={returnWindow}
+                showThin={showThin}
+                names={names}
+                pricesOf={() => moves}
+                onOpenQuarter={open}
+              />
+            </ChartFrame>
+          )}
+          {counted && (
+            <section className="rounded-lg border bg-card">
+              <h2 className="px-4 pt-3 text-sm font-semibold">
+                {t("chain.allQuarters")}
+              </h2>
+              <p className="px-4 pb-2 text-xs text-muted-foreground">
+                {t("chain.allQuartersText")}
+              </p>
+              {table}
+            </section>
+          )}
+          <ProvenanceStrip provenance={provenance} prices={row.prices} />
+        </Details>
       )}
-      {counted && (
-        <section className="rounded-lg border bg-card">
-          <h2 className="px-4 pt-3 text-sm font-semibold">
-            {t("chain.allQuarters")}
-          </h2>
-          <p className="px-4 pb-2 text-xs text-muted-foreground">
-            {t("chain.allQuartersText")}
-          </p>
-          {table}
-        </section>
-      )}
-      <ProvenanceStrip provenance={provenance} prices={row.prices} />
     </div>
   );
 }
@@ -391,11 +530,15 @@ function AllChainsPane({
   window: returnWindow,
   onPick,
   notice,
+  details,
+  onDetails,
 }: Readonly<{
   overview: AnalysisOverview;
   window: ReturnWindow;
   onPick: (ticker: string) => void;
   notice: React.ReactNode;
+  details: boolean;
+  onDetails: (open: boolean) => void;
 }>): React.JSX.Element {
   const { t } = useTranslation();
   const { showThin, set } = useViewStore();
@@ -423,7 +566,7 @@ function AllChainsPane({
     knowledge: provenance.knowledge ?? "hindsight",
   };
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       <VerdictPanel
         estimate={pooled}
         scope="pooled"
@@ -433,9 +576,7 @@ function AllChainsPane({
             (q) => q.leftOut == null && q.pairs.known >= MIN_PAIRS,
           ).length
         }
-      >
-        {notice}
-      </VerdictPanel>
+      />
       <ChartFrame
         title={t("screener.title")}
         description={t("screener.text")}
@@ -450,59 +591,63 @@ function AllChainsPane({
           onPick={onPick}
         />
       </ChartFrame>
-      {reactionPoints(quarters, showThin).length > 0 && (
-        <ChartFrame
-          title={t("scatter.title")}
-          description={t("scatter.textAll", {
-            window: returnLabel(
-              t,
-              returnWindow,
-              quarters[0]?.return.marketAdjusted ?? true,
-            ),
-          })}
-          info={<p>{t("scatter.info")}</p>}
-          picture={picture}
-          table={
-            <QuarterTable
-              quarters={quarters.filter(
-                (q) => q.change.value != null && q.return.value != null,
-              )}
+      <Details open={details} onOpenChange={onDetails} provenance={provenance}>
+        <Statistics estimate={pooled} scope="pooled" />
+        {notice}
+        {reactionPoints(quarters, showThin).length > 0 && (
+          <ChartFrame
+            title={t("scatter.title")}
+            description={t("scatter.textAll", {
+              window: returnLabel(
+                t,
+                returnWindow,
+                quarters[0]?.return.marketAdjusted ?? true,
+              ),
+            })}
+            info={<p>{t("scatter.info")}</p>}
+            picture={picture}
+            table={
+              <QuarterTable
+                quarters={quarters.filter(
+                  (q) => q.change.value != null && q.return.value != null,
+                )}
+                window={returnWindow}
+                showThin={showThin}
+                names={names}
+                pricesOf={pricesOf}
+                onOpen={openQuarter}
+              />
+            }
+            legend={
+              <MarkLegend
+                metric="change"
+                thin={showThin}
+                heldOut={quarters.some(
+                  (q) => q.heldOut && q.return.value != null,
+                )}
+              />
+            }
+          >
+            <ReactionScatter
+              quarters={quarters}
               window={returnWindow}
               showThin={showThin}
               names={names}
               pricesOf={pricesOf}
-              onOpen={openQuarter}
+              onOpenQuarter={openQuarter}
             />
-          }
-          legend={
-            <MarkLegend
-              metric="change"
-              thin={showThin}
-              heldOut={quarters.some(
-                (q) => q.heldOut && q.return.value != null,
-              )}
-            />
-          }
-        >
-          <ReactionScatter
-            quarters={quarters}
-            window={returnWindow}
-            showThin={showThin}
-            names={names}
-            pricesOf={pricesOf}
-            onOpenQuarter={openQuarter}
-          />
-        </ChartFrame>
-      )}
-      <ProvenanceStrip provenance={provenance} />
+          </ChartFrame>
+        )}
+        <ProvenanceStrip provenance={provenance} />
+      </Details>
     </div>
   );
 }
 
 /**
  * The question of the app and its answer: are a chain's lots fuller than a
- * year ago, and does its share then rise with the report? One chain step by
- * step, or all chains together.
+ * year ago, and does its share then rise with the report? One chain, or all
+ * chains together as the last entry of the same list.
  */
 export function LinkPage(): React.JSX.Element {
   const { t } = useTranslation();
@@ -510,7 +655,8 @@ export function LinkPage(): React.JSX.Element {
   const settings = useAnalysisSettings();
   const chosen = useViewStore((s) => s.ticker);
   const set = useViewStore((s) => s.set);
-  const [tab, setTab] = useState("chain");
+  const [all, setAll] = useState(false);
+  const [details, setDetails] = useState(false);
 
   const query = { watchlistId: key?.split(" ")[0] ?? "", ...settings };
   const { window: returnWindow, knowledge, includeHeldOut } = settings;
@@ -532,7 +678,7 @@ export function LinkPage(): React.JSX.Element {
     if (ticker && ticker !== chosen) set({ ticker });
   }, [ticker, chosen, set]);
   const chain = useQuery(
-    ticker && tab === "chain" ? `${asked} ${ticker}` : null,
+    ticker && !all ? `${asked} ${ticker}` : null,
     async () => ({
       window: query.window,
       analysis: await window.api.analysisChain({ ...query, ticker: ticker! }),
@@ -540,7 +686,7 @@ export function LinkPage(): React.JSX.Element {
   );
 
   const shown =
-    (tab === "chain"
+    (!all
       ? chain.data?.analysis?.quarters
       : overview.data?.analysis.quarters) ?? [];
   const withheld = withheldQuarters(shown);
@@ -552,7 +698,7 @@ export function LinkPage(): React.JSX.Element {
   const error = overview.error ?? chain.error;
   const busy = overview.loading || chain.loading;
   // The last answer stays while the next one is worked out, but steps back.
-  const pane = cn("mt-4 transition-opacity", busy && "opacity-60 delay-150");
+  const pane = cn("transition-opacity", busy && "opacity-60 delay-150");
 
   const notice = (
     <HeldOutNotice
@@ -564,94 +710,113 @@ export function LinkPage(): React.JSX.Element {
   );
   const name = rows.find((r) => r.ticker === ticker)?.chain ?? "";
 
+  const several = rows.length > 1;
+  const showsThin = useViewStore((s) => s.showThin);
+  const changed =
+    returnWindow !== "announcement" || knowledge !== "hindsight" || !showsThin;
+
   return (
-    <div className="mx-auto max-w-[84rem] px-5 py-4">
-      <Tabs value={tab} onValueChange={setTab}>
-        <div className="flex flex-wrap items-center gap-2">
-          {tab === "chain" && ticker && (
-            <SelectField
-              label={t("table.chain")}
-              value={ticker}
-              className="max-w-60 min-w-44"
-              onChange={(next) => set({ ticker: next })}
-              options={rows.flatMap((r) =>
+    <div className="mx-auto max-w-5xl space-y-4 px-6 py-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2
+          className="text-lg font-semibold text-balance"
+          data-testid="question"
+        >
+          {all
+            ? t("link.questionAll")
+            : ticker && t("link.question", { chain: name })}
+        </h2>
+        {several && (
+          <SelectField
+            label={t("table.chain")}
+            value={all || !ticker ? ALL : ticker}
+            className="max-w-72 min-w-52"
+            onChange={(next) => {
+              setAll(next === ALL);
+              if (next !== ALL) set({ ticker: next });
+            }}
+            options={[
+              ...rows.flatMap((r) =>
                 r.ticker
                   ? [{ value: r.ticker, label: `${r.chain} (${r.ticker})` }]
                   : [],
-              )}
-            />
-          )}
-          <TabsList>
-            <TabsTrigger value="chain">{t("page.oneChain")}</TabsTrigger>
-            <TabsTrigger value="all">{t("page.allChains")}</TabsTrigger>
-          </TabsList>
-          <span role="status" className="sr-only">
-            {busy && t("common.loading")}
-          </span>
-          <div className="ml-auto flex gap-2">
-            <AnalysisControls />
-            <HintButton
-              variant="outline"
-              size="icon-sm"
-              side="left"
-              aria-label={t("export.button")}
-              onClick={() => set({ exportOpen: true })}
-            >
-              <Download />
-            </HintButton>
-          </div>
-        </div>
-        {error != null && (
-          <Alert variant="destructive">
-            <AlertTitle>{t("analysis.failed")}</AlertTitle>
-            <AlertDescription>{errorReason(error)}</AlertDescription>
-          </Alert>
+              ),
+              { value: ALL, label: t("page.allChains") },
+            ]}
+          />
         )}
-
-        <TabsContent value="chain" className={pane}>
-          {chain.data?.analysis ? (
-            <>
-              <Question>{t("link.question", { chain: name })}</Question>
-              <ChainPane
-                key={chain.data.analysis.row.ticker}
-                analysis={chain.data.analysis}
-                window={chain.data.window}
-                notice={notice}
-              />
-            </>
-          ) : (
-            overview.data &&
-            !ticker && (
-              <EmptyState
-                icon={LineChart}
-                title={t("page.noListed")}
-                description={t("page.noListedText")}
-                action={
-                  <Button onClick={() => set({ addStores: "chains" })}>
-                    {t("start.addStores")}
-                  </Button>
-                }
-              />
-            )
-          )}
-        </TabsContent>
-        <TabsContent value="all" className={pane}>
-          {overview.data && (
-            <>
-              <Question>{t("link.questionAll")}</Question>
-              <AllChainsPane
-                overview={overview.data.analysis}
-                window={overview.data.window}
-                notice={notice}
-                onPick={(next) => {
-                  set({ ticker: next });
-                  setTab("chain");
-                }}
-              />
-            </>
-          )}
-        </TabsContent>
-      </Tabs>
+        <span role="status" className="sr-only">
+          {busy && t("common.loading")}
+        </span>
+      </div>
+      {error != null && (
+        <Alert variant="destructive">
+          <AlertTitle>{t("analysis.failed")}</AlertTitle>
+          <AlertDescription>{errorReason(error)}</AlertDescription>
+        </Alert>
+      )}
+      {changed && (
+        <p
+          className="text-sm text-muted-foreground"
+          data-testid="changed-settings"
+        >
+          {t("controls.changed")}{" "}
+          <Button
+            variant="link"
+            size="inline"
+            onClick={() =>
+              set({
+                window: "announcement",
+                knowledge: "hindsight",
+                showThin: true,
+              })
+            }
+          >
+            {t("controls.reset")}
+          </Button>
+        </p>
+      )}
+      <div className={pane}>
+        {all ? (
+          overview.data && (
+            <AllChainsPane
+              overview={overview.data.analysis}
+              window={overview.data.window}
+              notice={notice}
+              details={details}
+              onDetails={setDetails}
+              onPick={(next) => {
+                set({ ticker: next });
+                setAll(false);
+              }}
+            />
+          )
+        ) : chain.data?.analysis ? (
+          <ChainPane
+            key={chain.data.analysis.row.ticker}
+            analysis={chain.data.analysis}
+            window={chain.data.window}
+            notice={notice}
+            withheld={withheld}
+            details={details}
+            onDetails={setDetails}
+          />
+        ) : (
+          overview.data &&
+          !ticker && (
+            <EmptyState
+              icon={LineChart}
+              title={t("page.noListed")}
+              description={t("page.noListedText")}
+              action={
+                <Button onClick={() => set({ addStores: "chains" })}>
+                  {t("start.addStores")}
+                </Button>
+              }
+            />
+          )
+        )}
+      </div>
     </div>
   );
 }

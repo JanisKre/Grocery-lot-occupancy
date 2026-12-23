@@ -17,6 +17,7 @@ import { HintButton } from "@renderer/components/ui/hint-button";
 import { captureDate, num, percent } from "@renderer/lib/format";
 import { errorReason } from "@renderer/lib/notify";
 import { useQuery } from "@renderer/lib/useQuery";
+import { cn } from "@renderer/lib/utils";
 import { useSettingsStore } from "@renderer/store/settingsStore";
 import { useViewStore } from "@renderer/store/viewStore";
 import { useWatchlistStore } from "@renderer/store/watchlistStore";
@@ -45,8 +46,28 @@ function ImageCaption({
       className="tabular absolute bottom-3 left-3 z-[1000] max-w-[70%] rounded-md border bg-card px-3 py-2 text-sm shadow"
       data-testid="shown-image"
     >
+      {point?.count != null && (
+        <>
+          {point.fill != null && (
+            <p className="text-2xl font-semibold">
+              {t("strip.full", { value: percent(point.fill) })}
+            </p>
+          )}
+          <p>
+            {area
+              ? t("strip.countOnly", {
+                  cars: num(point.count),
+                  spaces: num(capacityOf(area)),
+                })
+              : t("strip.count", {
+                  count: point.count,
+                  cars: num(point.count),
+                })}
+          </p>
+        </>
+      )}
       <p>
-        <span className="font-semibold">
+        <span className={cn(point?.count == null && "font-semibold")}>
           {captureDate(image.capturedAt, capturePrecision(image))}
         </span>{" "}
         <span className="text-xs text-muted-foreground">
@@ -59,17 +80,6 @@ function ImageCaption({
             .join(", ")}
         </span>
       </p>
-      {point?.count != null && (
-        <p>
-          {area
-            ? t("strip.countOf", {
-                cars: num(point.count),
-                spaces: num(capacityOf(area)),
-                fill: percent(point.fill),
-              })
-            : t("strip.count", { cars: num(point.count) })}
-        </p>
-      )}
       {point?.count != null && point.ownExcluded && (
         <p className="text-xs text-muted-foreground">
           {t("strip.notUsed", {
@@ -179,7 +189,6 @@ export function StoreView({
               .join(" · ")}
           </p>
         </div>
-        {synthetic && <Badge variant="warning">{t("example.badge")}</Badge>}
         <Button size="sm" variant="outline" onClick={() => openStore(store.id)}>
           <PanelRight />
           {t("store.details")}
@@ -196,7 +205,7 @@ export function StoreView({
             />
             <Badge
               variant="secondary"
-              className="absolute right-3 bottom-3 shadow"
+              className="absolute top-3 right-3 shadow"
             >
               {t("strip.drawing")}
             </Badge>

@@ -21,7 +21,7 @@
   "add": {
     "about": "environ {{value}} comparables par trimestre",
     "allStores": "Tous les magasins",
-    "andAnalyse": "Ajouter et analyser",
+    "andAnalyse": "Ajouter et compter les voitures",
     "asOf": "Emplacements : OpenStreetMap et All The Places, état au {{date}}",
     "cutDensest": "{{chain}} n’aurait que {{part}} de ses {{all}} magasins. Les images gratuites ne suffisent sans doute qu’avec tous.",
     "cutText": "Chaque enseigne reçoit le même nombre de magasins, au plus tous les siens ; le tirage est aléatoire. Pour des enseignes entières, choisissez-en moins.",
@@ -31,6 +31,7 @@
     "duplicates_one": "{{formatted}} n’a pas été ajouté, car le même magasin y est déjà.",
     "duplicates_other": "{{formatted}} n’ont pas été ajoutés, car les mêmes magasins y sont déjà.",
     "effort": {
+      "days": "Durée : environ {{from}} à {{to}} jours. Vous pouvez arrêter et reprendre à tout moment.",
       "hours": "Durée : environ {{from}} à {{to}} heures. Vous pouvez arrêter et reprendre à tout moment.",
       "minutes": "Durée : environ {{from}} à {{to}} minutes. Vous pouvez arrêter et reprendre à tout moment."
     },
@@ -40,7 +41,9 @@
     "expectTitle": "Une réponse demande 30 magasins comparables par trimestre. Les images gratuites n’y suffisent sans doute qu’avec tous les Walmart.",
     "failed": "Les magasins n’ont pas pu être ajoutés",
     "full": "Cette liste est pleine ({{max}} magasins). Créez-en une autre pour en ajouter.",
+    "noAnswer": "Une réponse demande 30 magasins avec des images de deux années. Ce choix en a sans doute moins : vous verrez des images et des voitures, mais pas de réponse.",
     "onlyDensest": "Seulement {{chain}}",
+    "options": "Options",
     "partOf": "{{part}} magasins sur {{all}}",
     "perChain": "Magasins par enseigne",
     "perChainHelp": "Une enseigne nécessite au moins {{count}} magasins photographiés au même trimestre de deux années. Peu de magasins ont de telles images ; un échantillon suffit donc rarement.",
@@ -48,6 +51,8 @@
     "pickFirst": "Choisissez au moins une enseigne.",
     "pickNone": "Effacer la sélection",
     "random": "{{value}}, au hasard",
+    "recommended": "{{chain}} a les meilleures chances de donner une réponse.",
+    "recommendedText": "Les autres enseignes donnent surtout des images et des comptages.",
     "search": "Chercher une enseigne, par exemple Walmart",
     "seedHelp": "Le tirage est aléatoire avec une graine fixe ({{seed}}) : un même choix donne toujours les mêmes magasins.",
     "states": "États",
@@ -59,8 +64,8 @@
       "file": "Depuis un fichier"
     },
     "text": "Choisissez des distributeurs américains cotés, chargez votre liste ou cherchez des adresses.",
-    "toNew_one": "{{formatted}} magasin dans une nouvelle liste de suivi",
-    "toNew_other": "{{formatted}} magasins dans une nouvelle liste de suivi",
+    "toNew_one": "{{formatted}} magasin dans une nouvelle liste de magasins",
+    "toNew_other": "{{formatted}} magasins dans une nouvelle liste de magasins",
     "toWatchlist_one": "{{formatted}} magasin pour « {{name}} »",
     "toWatchlist_other": "{{formatted}} magasins pour « {{name}} »",
     "withoutState_one": "{{formatted}} magasin sans État, absent si vous filtrez par État",
@@ -73,7 +78,7 @@
     "proxy": "Le proxy demande une connexion. Réessayez et saisissez les identifiants.",
     "search": "Chercher un magasin ou une adresse",
     "to": "Sera ajouté à « {{name}} »",
-    "toNew": "Sera ajouté à une nouvelle liste de suivi",
+    "toNew": "Sera ajouté à une nouvelle liste de magasins",
     "unavailable": "La recherche d’adresses ne répond pas pour le moment."
   },
   "ai": {
@@ -162,10 +167,10 @@
     "again_one": "Réessayer {{count}} magasin",
     "again_other": "Réessayer {{count}} magasins",
     "offline": "Vous êtes hors ligne ; les images viennent d’internet.",
-    "resume": "Poursuivre l’analyse",
+    "resume": "Continuer le comptage",
     "scope_one": "{{formatted}} magasin de la liste.",
     "scope_other": "Les {{formatted}} magasins restants de la liste.",
-    "start": "Lancer l’analyse"
+    "start": "Compter les voitures"
   },
   "analysis": {
     "announcement": {
@@ -276,15 +281,16 @@
     "storesCounted": "Magasins comptés",
     "verdict": {
       "fewChains": "Pas encore de réponse : {{chains}} des {{neededChains}} enseignes nécessaires.",
-      "knownOf": "Les chiffres étaient connus avant le rapport pour {{known}} d’entre eux.",
+      "knownNone": "Pour aucun trimestre, on n’en savait assez avant le rapport : les images paraissent souvent plus tard.",
+      "knownOf": "Les images paraissent souvent après le rapport ; {{known}} de ces trimestres pouvaient être connus avant.",
       "limit": {
         "images-left-out": "Pas encore de réponse : aucune des images comptées de {{ticker}} n’est utilisable.",
         "no-fiscal-calendar": "Pas de réponse : l’application ne connaît pas les trimestres fiscaux de {{ticker}}.",
-        "no-outlines": "Pas encore de réponse : aucun parking de {{ticker}} n’est encore analysé.",
+        "no-outlines": "Pas encore de réponse : aucune voiture n’est comptée chez {{ticker}}.",
         "no-prices": "Pas encore de réponse : les cours de {{ticker}} manquent.",
         "no-report": "Pas encore de réponse : pour trop de trimestres, le jour du rapport n’est pas connu.",
         "no-ticker": "Pas de réponse : l’enseigne n’est pas cotée.",
-        "not-counted": "Pas encore de réponse : aucun parking de {{ticker}} n’est encore analysé.",
+        "not-counted": "Pas encore de réponse : aucune voiture n’est comptée chez {{ticker}}.",
         "not-known-in-time": "Pas de réponse : assez d’éléments n’étaient connus avant le rapport que pour {{n}} des {{needed}} trimestres nécessaires.",
         "prices-incomplete": "Pas encore de réponse : les cours de {{ticker}} ne couvrent pas assez de trimestres.",
         "too-few-pairs": "Pas encore de réponse : {{n}} des {{needed}} trimestres nécessaires ont assez de magasins à comparer à l’année précédente."
@@ -417,6 +423,7 @@
   "chart": {
     "asChart": "Afficher en graphique",
     "asTable": "Afficher en tableau",
+    "options": "Options du graphique",
     "save": "Enregistrer comme image",
     "saveFailed": "L’image n’a pas pu être enregistrée",
     "saved": "Image enregistrée : {{name}}"
@@ -468,6 +475,7 @@
     "loading": "Chargement…",
     "name": "Nom",
     "next": "Suivant",
+    "noConnection": "Le serveur est injoignable. Vérifiez la connexion internet.",
     "noResults": "Aucun résultat",
     "notText": "{{name}} n’est pas un fichier texte lisible",
     "operationFailed": "Cela n’a pas fonctionné",
@@ -485,6 +493,7 @@
     "test": "Tester la connexion"
   },
   "controls": {
+    "changed": "Vous avez modifié le calcul.",
     "hindsight": "Toutes les images",
     "hindsightBadge": "Rétrospectif",
     "hindsightHelp": "Toutes les images : chaque image prise pendant le trimestre, même publiée plus tard. Utile pour savoir si le lien existe, pas s’il pouvait être connu.",
@@ -497,6 +506,7 @@
     },
     "knownHelp": "Connues : seulement les images déjà publiées au début de la fenêtre, soit avant le rapport, à la fin du trimestre ou le lendemain du rapport, selon la fenêtre. Les archives gratuites publient environ un an après la prise de vue (médiane 374 jours) ; il reste donc peu de comparaisons.",
     "knownOff": "« Connues avant » ne s’applique pas au trimestre fiscal : aucune de ses images n’est publiée avant qu’il commence.",
+    "reset": "Revenir au réglage par défaut",
     "showThin": "Afficher les trimestres avec peu de magasins",
     "showThinHelp": "Trimestres avec 5 à 29 des 30 magasins requis, dessinés en creux. Ils ne font jamais partie du résultat. En dessous de 5 magasins, seul le nombre est donné.",
     "title": "Calcul",
@@ -537,18 +547,19 @@
     "SCAN_BUSY": "Ce parking est déjà en cours de comptage.",
     "SCAN_NEEDS_MODEL": "Installez d’abord la détection des véhicules.",
     "SCAN_NO_IMAGES": "Aucune image datée trouvée pour ce parking.",
-    "SYNTHETIC_READONLY": "L’exemple ne peut pas être modifié. Créez votre propre liste de suivi.",
-    "WATCHLIST_FILE_INVALID": "Le fichier n’est pas une liste de suivi ou est endommagé.",
-    "WATCHLIST_FULL": "La liste de suivi est pleine."
+    "SYNTHETIC_READONLY": "L’exemple ne peut pas être modifié. Créez votre propre liste de magasins.",
+    "WATCHLIST_FILE_INVALID": "Le fichier n’est pas une liste de magasins ou est endommagé.",
+    "WATCHLIST_FULL": "La liste de magasins est pleine."
   },
   "example": {
     "badge": "Données d’exemple",
     "help": "Enseignes, magasins, comptages et cours sont inventés. Ils ont été construits exprès avec un lien faible entre parkings et cours, pour que les graphiques montrent quelque chose. Ils ne disent rien d’une entreprise réelle.",
-    "helpLink": "Pour de vrais chiffres, créez votre liste avec « Ajouter des magasins ».",
-    "name": "Exemple synthétique",
+    "helpLink": "Pour de vrais chiffres, cliquez sur « Commencer avec de vrais magasins ».",
+    "name": "Exemple",
+    "start": "Commencer avec de vrais magasins",
     "synthetic": "Données synthétiques, enseignes fictives",
-    "text": "Données synthétiques, enseignes fictives. Rien n’est mesuré ici.",
-    "title": "Données d’exemple"
+    "text": "Enseignes et chiffres sont inventés.",
+    "title": "Exemple"
   },
   "exclusion": {
     "duplicate": "Même prise de vue qu’une autre image",
@@ -722,7 +733,7 @@
   "hint": {
     "absent_one": "{{formatted}} image presque vide : le magasin existait-il déjà ?",
     "absent_other": "{{formatted}} images presque vides : le magasin existait-il déjà ?",
-    "analyse": "Analyser ce magasin",
+    "analyse": "Compter les voitures ici",
     "answer": "Répondre",
     "askMap": "Réinterroger la carte",
     "change": "Modifier",
@@ -784,10 +795,10 @@
   },
   "jobs": {
     "analyse": {
-      "cancelled": "Analyse arrêtée ; ce qui est fait est conservé",
-      "done": "Analyse terminée",
-      "failed": "L’analyse n’a pas abouti",
-      "title": "Analyse des magasins"
+      "cancelled": "Comptage arrêté ; ce qui est fait reste",
+      "done": "Comptage terminé",
+      "failed": "Le comptage n’a pas fonctionné",
+      "title": "Comptage des voitures"
     },
     "awaitingMap_one": "La carte n’a pas répondu pour {{formatted}} magasin ; la prochaine analyse s’en chargera",
     "awaitingMap_other": "La carte n’a pas répondu pour {{formatted}} magasins ; la prochaine analyse s’en chargera",
@@ -843,7 +854,26 @@
     "title": "Forts mouvements de {{symbol}}"
   },
   "latest": {
-    "open": "Détails"
+    "ahead": "{{value}} points de mieux que le marché",
+    "basis": "Compté : {{cars}} voitures sur {{images}} images de {{stores}} magasins.",
+    "behind": "{{value}} points de moins que le marché",
+    "emptier": "{{value}} points moins pleins",
+    "fuller": "{{value}} points plus pleins",
+    "level": "Comme le marché",
+    "lots": "Parkings, par rapport à l’année précédente",
+    "moves": "Action {{share}}, marché {{market}} les mêmes jours.",
+    "notUsed": "Ne fait pas partie de la réponse : {{reason}}.",
+    "open": "Détails",
+    "point": "{{stores}} magasins comparés. Un point, c’est une voiture de plus ou de moins pour 100 places.",
+    "same": "Aussi pleins",
+    "share": {
+      "announcement": "Action autour du rapport",
+      "drift": "Action après le rapport",
+      "quarter": "Action pendant le trimestre",
+      "runup": "Action avant le rapport"
+    },
+    "title": "Dernier trimestre, au {{date}}",
+    "usual": "D’habitude, {{usual}} des places sont occupées."
   },
   "leftOut": {
     "held-out": "période réservée",
@@ -898,8 +928,13 @@
     "synthetic-example": "Données synthétiques, enseignes fictives"
   },
   "link": {
-    "question": "Les parkings de {{chain}} sont-ils plus remplis qu’il y a un an, et l’action monte-t-elle ensuite quand l’enseigne publie ses résultats ?",
-    "questionAll": "Quand les parkings d’une enseigne sont plus remplis qu’il y a un an, son action monte-t-elle à la publication des résultats ?"
+    "details": "Détails et calcul",
+    "detailsSummary": "Statistiques, tous les trimestres, sources et limites",
+    "leftOut": "Certaines données ne sont pas prises en compte.",
+    "question": "{{chain}} : parkings plus pleins, action en hausse ?",
+    "questionAll": "Toutes les enseignes : parkings plus pleins, action en hausse ?",
+    "seeWhy": "Voir pourquoi",
+    "statistics": "Statistiques"
   },
   "lot": {
     "addCorner": "Ajouter un sommet ici",
@@ -994,7 +1029,6 @@
   "map": {
     "aerial": "Aérien",
     "base": "Fond de carte",
-    "fictional": "Lieux fictifs : sans carte",
     "fillOn": "occupé à {{fill}} le {{date}}",
     "imageLoading": "Chargement de l’image",
     "legend": "Taux d’occupation, dernière image",
@@ -1032,12 +1066,13 @@
     "unavailable": "Aucun modèle n’est encore téléchargeable. Placez votre modèle ONNX dans ce dossier ; l’application le trouvera."
   },
   "nav": {
-    "link": "Lien",
+    "link": "Résultat",
     "settings": "Réglages",
     "stores": "Magasins"
   },
   "next": {
     "images-left-out": "Voir pourquoi",
+    "lot-unanswered": "Vérifier le parking",
     "no-prices": "Charger les cours",
     "no-ticker": "Saisir le symbole",
     "not-known-in-time": "Utiliser toutes les images, rétrospectivement",
@@ -1083,8 +1118,7 @@
   "page": {
     "allChains": "Toutes",
     "noListed": "Aucune enseigne cotée dans cette liste",
-    "noListedText": "Ajoutez des magasins d’une enseigne cotée ou saisissez le symbole dans la fiche d’un magasin.",
-    "oneChain": "Une enseigne"
+    "noListedText": "Ajoutez des magasins d’une enseigne cotée ou saisissez le symbole dans la fiche d’un magasin."
   },
   "prices": {
     "column": {
@@ -1122,6 +1156,7 @@
     "kindRaw": "Non ajustées",
     "market": "Série du marché",
     "noColumn": "Aucune",
+    "noFile": "Pas de fichier ? L’application peut récupérer les cours auprès d’un fournisseur avec votre propre clé.",
     "noneStored": "Aucun cours enregistré",
     "otherFile": "Autre fichier",
     "problem": {
@@ -1162,7 +1197,8 @@
       "ok": "La clé fonctionne.",
       "rejected": "Le fournisseur a refusé la clé.",
       "unreachable": "Le fournisseur est injoignable."
-    }
+    },
+    "toProviders": "Choisir un fournisseur"
   },
   "provenance": {
     "capacity": "Capacité",
@@ -1266,7 +1302,7 @@
     "xAxis": "Variation de l’occupation sur un an, points de pourcentage"
   },
   "screener": {
-    "text": "Trimestres sans rapport en premier. Cliquez une ligne pour voir magasins et images.",
+    "text": "Cliquez sur une ligne pour voir ses magasins et ses images.",
     "title": "Toutes les enseignes, dernier trimestre"
   },
   "secret": {
@@ -1342,34 +1378,30 @@
     "assistant": "Assistant",
     "ctrlK": "Ctrl K",
     "offline": "Hors ligne",
-    "search": "Chercher",
     "version": "Version {{version}}"
   },
   "start": {
     "addStores": "Ajouter des magasins",
     "example": "Voir l’exemple",
-    "exampleAction": "Ouvrir l’exemple",
-    "exampleText": "Tout d’un coup d’œil, avec des enseignes et des chiffres inventés.",
-    "how": "Cette application l’examine pour des enseignes américaines, avec des images vues du ciel. « Aucun lien » est aussi une réponse.",
+    "exampleText": "L’exemple montre tout de suite un résultat complet, avec des enseignes et des chiffres inventés.",
+    "how": "L’application compte vues du ciel les voitures devant des enseignes américaines, compare avec l’année précédente et regarde ce que fait l’action quand l’enseigne publie son trimestre. « Aucun lien » est aussi une réponse.",
     "lastYear": "an dernier",
     "note": "Le comptage se fait sur cet ordinateur ; les cours sont à fournir par vous.",
     "openFile": "Ouvrir un fichier de liste",
-    "own": "Choisir vos magasins",
-    "ownAction": "Choisir des magasins",
-    "ownText": "Parmi 38 enseignes américaines cotées, depuis un fichier ou par adresse.",
-    "question": "Les parkings d’une enseigne sont-ils plus remplis qu’il y a un an, et son action monte-t-elle ensuite à la publication des résultats ?",
-    "report": "rapport",
+    "own": "Choisir de vrais magasins",
+    "question": "Parkings plus pleins, action en hausse ?",
+    "report": "résultats",
     "step": {
       "cars": "L’application compte les voitures",
       "change": "Plus remplis qu’il y a un an ?",
       "images": "Images datées des parkings",
-      "share": "Que fait l’action au rapport ?"
+      "share": "Que fait alors l’action ?"
     },
+    "steps": "Comment naît la réponse",
     "thisYear": "cette année",
-    "trial": "Essayer avec Walmart",
-    "trialAction": "Charger et analyser",
+    "trial": "Ou essayer avec 30 magasins Walmart",
     "trialName": "Walmart, essai",
-    "trialText": "{{stores}} vrais magasins, environ {{from}} à {{to}} minutes. Montre de vraies images et voitures ; une réponse demande bien plus de magasins."
+    "trialText": "environ {{from}} à {{to}} minutes. Montre de vraies images et voitures ; une réponse demande bien plus de magasins."
   },
   "store": {
     "about": "Magasin",
@@ -1419,8 +1451,8 @@
   },
   "stores": {
     "backToAll": "Retour à tous les magasins",
-    "counted_one": "{{done}} magasin sur {{formatted}} analysé",
-    "counted_other": "{{done}} magasins sur {{formatted}} analysés",
+    "counted_one": "{{done}} magasin compté sur {{formatted}}",
+    "counted_other": "{{done}} magasins comptés sur {{formatted}}",
     "map": "Carte",
     "mapSilent_one": "La carte n’a pas répondu pour {{formatted}} magasin ; il n’est pas terminé.",
     "mapSilent_other": "La carte n’a pas répondu pour {{formatted}} magasins ; ils ne sont pas terminés.",
@@ -1434,8 +1466,9 @@
       "orthophoto": "Avion",
       "satellite": "Satellite"
     },
-    "count": "{{cars}} voitures",
-    "countOf": "{{cars}} voitures sur environ {{spaces}} places : {{fill}} rempli",
+    "countOnly": "{{cars}} voitures pour environ {{spaces}} places",
+    "count_one": "{{cars}} voiture",
+    "count_other": "{{cars}} voitures",
     "datesFollow": "dates à venir",
     "dating": "Date à venir",
     "drawing": "Un dessin, pas une image : l’exemple est inventé",
@@ -1455,19 +1488,16 @@
   "table": {
     "chain": "Enseigne",
     "delisted": "cotée jusqu’en {{year}}",
-    "fewChainsInSegment": "Moins de 3 enseignes",
     "knownPairs": "{{n}} connus {{when}}",
     "nextReportInside": "Le rapport suivant tombe dedans",
     "noImages": "Aucune image",
     "notUsed": "hors du résultat : {{reason}}",
     "pairs": "Magasins comparés à un an plus tôt",
-    "pairsKnown": "Magasins comparés / connus {{when}}",
     "quarterAndReport": "Trimestre au, rapport",
     "quarterEnd": "Trimestre au",
     "quarters": "Trimestres dans le résultat",
     "report": "Rapport",
     "reported": "Publié le {{date}}",
-    "segmentGap": "Par rapport au segment",
     "status": "État",
     "thinMark": "(5 à 29 magasins, hors du résultat)",
     "ticker": "Symbole"
@@ -1480,51 +1510,33 @@
   },
   "tile": {
     "cars": {
+      "images_one": "{{cars}} voitures sur {{images}} image",
+      "images_other": "{{cars}} voitures sur {{images}} images",
       "none": "Rien de compté encore",
       "noneNote": "L’application compte les voitures sur chaque image.",
-      "note_one": "sur {{formatted}} image. D’habitude, {{usual}} des places sont occupées.",
-      "note_other": "sur {{formatted}} images. D’habitude, {{usual}} des places sont occupées.",
-      "title": "2. Voitures comptées",
-      "unusableNote_one": "sur {{formatted}} image. Pas encore comparable ; la raison figure auprès du magasin.",
-      "unusableNote_other": "sur {{formatted}} images. Pas encore comparables ; les raisons figurent auprès des magasins."
+      "soon": "Les premières apparaissent ici dans quelques minutes.",
+      "title": "Compter les voitures",
+      "unusableNote_one": "Pas encore comparable ; la raison figure auprès du magasin.",
+      "unusableNote_other": "Pas encore comparables ; les raisons figurent auprès des magasins."
     },
     "change": {
-      "emptier": "moins remplis au trimestre clos le {{date}}, {{stores}} magasins comparés.",
       "fewStores_one": "comparables. La liste compte {{formatted}} magasin de cette enseigne ; il en faut au moins {{needed}}.",
       "fewStores_other": "comparables. La liste compte {{formatted}} magasins de cette enseigne ; il en faut au moins {{needed}}.",
-      "fuller": "plus remplis au trimestre clos le {{date}}, {{stores}} magasins comparés.",
+      "later": "Vient après le comptage.",
       "none": "{{n}} magasins sur {{needed}}",
       "noneNote": "ont des images du même trimestre de deux années, au meilleur trimestre à ce jour.",
-      "same": "aussi remplis au trimestre clos le {{date}}, {{stores}} magasins comparés.",
-      "title": "3. Plus remplis qu’il y a un an ?"
+      "some_one": "Possible pour {{formatted}} trimestre.",
+      "some_other": "Possible pour {{formatted}} trimestres.",
+      "title": "Comparer avec l’année précédente"
     },
-    "images": {
-      "none": "Pas encore d’images",
-      "noneNote_one": "{{formatted}} magasin attend.",
-      "noneNote_other": "{{formatted}} magasins attendent.",
-      "note_one": "images datées, de {{n}} magasin sur {{formatted}}",
-      "note_other": "images datées, de {{n}} magasins sur {{formatted}}",
-      "soon": "Les premières apparaissent ici dans quelques minutes.",
-      "title": "1. Images vues du ciel"
-    },
-    "label": "Comment on arrive à la réponse",
+    "label": "Ce qui manque encore",
     "share": {
-      "ahead": "{{value}} points de mieux que le marché ({{market}}) sur les mêmes jours.",
       "alone": "sans le marché comme comparaison",
-      "behind": "{{value}} points de moins que le marché ({{market}}) sur les mêmes jours.",
-      "level": "comme le marché ({{market}}) sur les mêmes jours.",
       "noMove": "Pas de valeur",
       "none": "Pas encore de cours",
       "noneNote": "Cours de clôture de {{chain}}, d’un fichier ou de votre fournisseur.",
-      "ofQuarter": "Trimestre clos le {{date}} : {{text}}",
-      "ready": "Les cours sont là",
-      "readyNote": "Ils seront comparés dès qu’un trimestre comptera {{needed}} magasins.",
-      "title": {
-        "announcement": "4. Action autour du rapport",
-        "drift": "4. Action après le rapport",
-        "quarter": "4. Action pendant le trimestre",
-        "runup": "4. Action avant le rapport"
-      }
+      "ready": "Les cours sont là.",
+      "title": "Ajouter les cours de l’action"
     }
   },
   "ui": {
@@ -1561,7 +1573,7 @@
       "chain": "suppose des trimestres indépendants",
       "pooled": "en retirant une enseigne à la fois"
     },
-    "byChance": "Prises une à une, environ 1 enseigne sur 20 montre un lien par simple hasard ; sur 38 enseignes, cela en fait environ deux.",
+    "byChance": "Prises une à une, environ 1 enseigne sur 20 montre un lien par le seul hasard.",
     "caveat": "Évoluer ensemble n’est pas cause et effet.",
     "infoAdjusted": "La variation du marché sur les mêmes jours est retranchée de celle de l’action.",
     "infoImages": "Une image est un instant, souvent en fin de matinée ; les commandes en ligne manquent.",
@@ -1580,14 +1592,14 @@
   },
   "watchlist": {
     "create": "Créer la liste",
-    "defaultName": "Ma liste de suivi",
+    "defaultName": "Mes magasins",
     "delete": "Supprimer la liste",
     "deleteText": "Ses magasins, contours et images comptées sont supprimés de cet ordinateur. Les cours restent.",
     "deleteTitle": "Supprimer « {{name}} » ?",
     "export": "Enregistrer dans un fichier",
     "exported": "Liste enregistrée : {{name}}",
-    "heading": "Listes de suivi",
-    "new": "Nouvelle liste de suivi",
+    "heading": "Listes de magasins",
+    "new": "Nouvelle liste de magasins",
     "none": "Aucune liste",
     "openFailed": "{{name}} n’a pas pu être ouvert",
     "opened": "{{name}} ouvert",

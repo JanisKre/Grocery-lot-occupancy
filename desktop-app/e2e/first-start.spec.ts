@@ -8,12 +8,12 @@ test("a fresh start asks the app's question and offers three ways on", async ({
   const { page } = await launch();
 
   // Both pages of an empty app say what it is for and what to do next.
-  for (const name of ["Link", "Stores"] as const) {
+  for (const name of ["Result", "Stores"] as const) {
     await openPage(page, name);
     const main = mainOf(page);
     await expect(
       main.getByRole("heading", {
-        name: "Are a retailer’s parking lots fuller than a year ago, and does its share then rise when it reports the quarter?",
+        name: "Fuller parking lots, rising share?",
       }),
     ).toBeVisible();
     await expect(
@@ -24,17 +24,13 @@ test("a fresh start asks the app's question and offers three ways on", async ({
       /Dated images of the lots/,
       /The app counts the cars/,
       /Fuller than a year ago\?/,
-      /What does the share do on the report\?/,
+      /What does the share do then\?/,
     ]);
-    await expect(main.getByRole("heading", { level: 3 })).toHaveText([
-      "See the example",
-      "Try it with Walmart",
-      "Choose your own stores",
-    ]);
+    // One main button; the example needs nothing to be set up.
     await expect(main.getByRole("button")).toHaveText([
-      "Open example",
-      "Load and analyse",
-      "Choose stores",
+      "See the example",
+      "Choose real stores",
+      "Or try 30 Walmart stores",
     ]);
     await expect(main).toContainText("Not investment advice");
   }
@@ -46,16 +42,29 @@ test("a fresh start asks the app's question and offers three ways on", async ({
   ).toEqual([]);
 
   // A double click opens the example once.
-  await openPage(page, "Link");
-  await mainOf(page).getByRole("button", { name: "Open example" }).dblclick();
+  await openPage(page, "Result");
+  await mainOf(page)
+    .getByRole("button", { name: "See the example" })
+    .dblclick();
   await expect(page.getByTestId("example-bar")).toBeVisible();
   await openPage(page, "Stores");
-  await expect(mainOf(page).getByRole("status")).toHaveText(
-    "451 of 451 stores analysed",
-  );
+  await mainOf(page)
+    .getByRole("button", { name: "Back to all stores" })
+    .click();
+  await expect(
+    mainOf(page)
+      .getByRole("status")
+      .filter({ hasText: "451 of 451 stores counted" }),
+  ).toBeVisible();
   const lists = await page.evaluate(() => window.api.listWatchlists());
   expect(lists).toHaveLength(1);
   expect(lists[0].synthetic).toBe(true);
+  // The way from the example to real stores is on every page.
+  await page
+    .getByTestId("example-bar")
+    .getByRole("button", { name: "Start with real stores" })
+    .click();
+  await expect(page.getByRole("dialog", { name: "Add stores" })).toBeVisible();
 });
 
 test("the Walmart trial adds 30 stores and analyses them at once", async ({
@@ -65,7 +74,9 @@ test("the Walmart trial adds 30 stores and analyses them at once", async ({
   installDetector(folder);
   const { app, page } = await launch({ userData: folder });
   await answerRequests(app);
-  await mainOf(page).getByRole("button", { name: "Load and analyse" }).click();
+  await mainOf(page)
+    .getByRole("button", { name: "Or try 30 Walmart stores" })
+    .click();
   await expect(page.getByTestId("question")).toContainText("Walmart");
   const bar = page.getByTestId("job-bar");
   await expect(bar).toContainText(/Store \d+ of 30/);
@@ -77,7 +88,7 @@ test("the Walmart trial adds 30 stores and analyses them at once", async ({
     .toBeGreaterThan(0);
   await bar.getByRole("button", { name: "Stop" }).click();
   await expect(
-    page.getByText("Analysis stopped; what is done stays"),
+    page.getByText("Counting stopped; what is done stays"),
   ).toBeVisible();
   await expect(bar).toBeHidden();
   const { stores, counted } = await page.evaluate(async () => {
@@ -91,9 +102,7 @@ test("the Walmart trial adds 30 stores and analyses them at once", async ({
   expect(stores).toBe(30);
   expect(counted).toBeGreaterThan(0);
   await expect(
-    mainOf(page)
-      .getByRole("button", { name: /analysis/i })
-      .first(),
+    mainOf(page).getByRole("button", { name: /count/i }).first(),
   ).toBeEnabled();
 });
 

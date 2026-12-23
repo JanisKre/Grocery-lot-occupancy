@@ -133,7 +133,7 @@ describe("StoreView", () => {
     useSettingsStore.setState({ model: { available: false } as never });
     const { api } = mount(plain);
     expect(await screen.findByText(/loads the car detection/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Analyse this store" }));
+    fireEvent.click(screen.getByRole("button", { name: "Count cars here" }));
     await waitFor(() =>
       expect(api.startJob).toHaveBeenCalledWith(
         expect.objectContaining({ kind: "analyse", storeIds: [plain.id] }),
@@ -235,7 +235,7 @@ describe("StoreHint", () => {
   });
 
   it.each<[string, Store, Partial<StoreOccupancy>, RegExp, string]>([
-    ["found", outlined, {}, /lot is found/, "Analyse this store"],
+    ["found", outlined, {}, /lot is found/, "Count cars here"],
     [
       "unmapped",
       { ...plain, lotLookup: { date: "2026-12-22", found: false } },
@@ -296,7 +296,7 @@ describe("StoreHint", () => {
     const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     mount(plain);
     expect(await screen.findByText(/^You are offline/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Analyse/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Count cars/ })).toBeNull();
     online.mockRestore();
   });
 

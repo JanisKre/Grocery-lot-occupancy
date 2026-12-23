@@ -47,13 +47,15 @@ export interface NextStep {
 
 /**
  * The way out of each thing a chain lacks, apart from the analysis itself,
- * at the tile it belongs to, the more useful of two first; and what keeps
+ * at the step it belongs to, the more useful of two first; and what keeps
  * single quarters or stores out beside it.
  */
 export function useNextSteps(
   row: ChainRow,
   quarters: readonly ChainQuarter[],
   market: PriceSeriesInfo | null,
+  /** With an answer there are no steps: every way out goes beside its line. */
+  answered: boolean,
 ): {
   steps: { cars: NextStep[]; change: NextStep[]; share: NextStep[] };
   leftOut: Array<{ text: string; steps: NextStep[] }>;
@@ -72,7 +74,7 @@ export function useNextSteps(
   const unmapped = own.filter((s) => estimateReasonOf(s) === "not-mapped");
   const unanswered = own.find(lotUnanswered);
   const answer: NextStep | undefined = unanswered && {
-    label: t("hint.answer"),
+    label: t("next.lot-unanswered"),
     run: () => openStore(unanswered.id, "lot"),
   };
   const askMap = (of: typeof own): NextStep => ({
@@ -177,24 +179,27 @@ export function useNextSteps(
   });
   return {
     steps,
-    // The way out stands at its tile; here only where another one does.
+    // The way out stands at its step; here only where another one does.
     leftOut: [
       row.jumpQuarters > 0 && {
         text: t("jumps.quarters", count(row.jumpQuarters)),
         steps:
-          checkJumps && !steps.share.includes(checkJumps) ? [checkJumps] : [],
+          checkJumps && (answered || !steps.share.includes(checkJumps))
+            ? [checkJumps]
+            : [],
       },
       silent.length > 0 && {
         text: t("stores.mapSilent", count(silent.length)),
-        steps: [],
+        steps: answered ? [askMap(silent)] : [],
       },
       unmapped.length > 0 && {
         text: t("lot.estimatedStores", count(unmapped.length)),
-        steps: silent.length > 0 || answer ? ofUnmapped : [],
+        steps: answered || silent.length > 0 || answer ? ofUnmapped : [],
       },
       row.stores.lotUnanswered > 0 && {
         text: t("lot.unanswered", count(row.stores.lotUnanswered)),
-        steps: answer && !steps.cars.includes(answer) ? [answer] : [],
+        steps:
+          answer && (answered || !steps.cars.includes(answer)) ? [answer] : [],
       },
     ].filter((line) => line !== false),
   };

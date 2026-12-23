@@ -3,8 +3,10 @@ import {
   choose,
   expectAtMostOneMainButton,
   mainOf,
+  openDetails,
   openExample,
   openPage,
+  showAllChains,
 } from "./app";
 import { expect, test } from "./test";
 
@@ -17,29 +19,31 @@ import { expect, test } from "./test";
 const answer = (page: Page): Locator =>
   page.getByRole("region", { name: "Answer" });
 
-test("link: the reasoning from images to the answer, step by step", async ({
+test("result: the answer first, then what it is made of", async ({
   launch,
 }) => {
   const { page } = await launch();
   await openExample(page);
   const main = mainOf(page);
   await expect(page.getByTestId("question")).toHaveText(
-    "Are the parking lots of Northfield Market fuller than a year ago, and does the share then rise when the chain reports its quarter?",
+    "Northfield Market: fuller parking lots, rising share?",
   );
-  const steps = main
-    .getByRole("list", { name: "How the answer comes about" })
-    .getByRole("listitem");
-  // All images of the 46 stores, with those the result leaves out: 47 % is
-  // the median of the stores' own medians.
-  await expect(steps.nth(0)).toContainText("1,910");
-  await expect(steps.nth(1)).toContainText("201,716");
-  await expect(steps.nth(1)).toContainText("Usually 47%");
+  await expect(
+    answer(page).getByRole("heading", { name: "No clear link" }),
+  ).toBeVisible();
   // The newest quarter: +1.00 points over 37 stores; the share −0.73 %,
   // which is 2.38 points less than the market.
-  await expect(steps.nth(2)).toContainText("+1.0 pp");
-  await expect(steps.nth(2)).toContainText("37 stores compared");
-  await expect(steps.nth(3)).toContainText("−0.7%");
-  await expect(steps.nth(3)).toContainText("2.4 points worse than the market");
+  const latest = page.getByTestId("latest");
+  await expect(latest).toContainText("1.0 points fuller");
+  await expect(latest).toContainText("37 stores compared");
+  await expect(latest).toContainText("Share −0.7%");
+  await expect(latest).toContainText("2.4 points worse than the market");
+  // One quarter is not the answer, and this one is not even part of it.
+  await expect(latest).toContainText("outside the study period");
+  // All images of the 46 stores, with those the result leaves out: 47 % is
+  // the median of the stores' own medians.
+  await expect(latest).toContainText("201,716 cars in 1,910 images");
+  await expect(latest).toContainText("Usually 47%");
 
   await expect(page.getByTestId("exploratory")).toContainText(
     "Not investment advice",
@@ -49,8 +53,9 @@ test("link: the reasoning from images to the answer, step by step", async ({
   // image to the last that ended inside the study period (nine years of
   // four and three more). r is 0.185, the interval Fisher's.
   await expect(answer(page)).toContainText("(39 quarters)");
-  await expect(answer(page)).toContainText("+0.18");
-  await expect(answer(page)).toContainText("−0.14 to +0.47");
+  await openDetails(page);
+  await expect(main).toContainText("+0.18");
+  await expect(main).toContainText("−0.14 to +0.47");
   // Invented data have no held-out period to open.
   await expect(page.getByTestId("held-out-count")).toHaveCount(0);
 
@@ -64,12 +69,13 @@ test("link: the reasoning from images to the answer, step by step", async ({
   );
 });
 
-test("link: share moves, hindsight and quarters with few stores", async ({
+test("result: share moves, hindsight and quarters with few stores", async ({
   launch,
 }) => {
   const { page } = await launch();
   await openExample(page);
   const main = mainOf(page);
+  await openDetails(page);
   const settings = main.getByRole("button", { name: "How it is calculated" });
 
   // Any other share move shows values and says nothing about a link.
@@ -108,18 +114,19 @@ test("link: share moves, hindsight and quarters with few stores", async ({
   await expect(answer(page)).toContainText("0 of 12 quarters");
 });
 
-test("link: all chains lead to a chain and to a quarter's images", async ({
+test("result: all chains lead to a chain and to a quarter's images", async ({
   launch,
 }) => {
   const { page } = await launch();
   await openExample(page);
   const main = mainOf(page);
-  await main.getByRole("tab", { name: "All chains" }).click();
+  await showAllChains(page);
   // Three of the twelve chains have no prices or too few stores. r is 0.280,
   // the interval from leaving out one chain at a time.
   await expect(answer(page)).toContainText("(326 quarters of 9 chains)");
-  await expect(answer(page)).toContainText("+0.28");
-  await expect(answer(page)).toContainText("+0.11 to +0.43");
+  await openDetails(page);
+  await expect(main).toContainText("+0.28");
+  await expect(main).toContainText("+0.11 to +0.43");
   await expect(main.getByRole("table").getByRole("row")).toHaveCount(13);
   // 17,644 images; left out are 435 on shared lots, 180 by the review, 167
   // too coarse and 150 with gaps.
@@ -151,14 +158,10 @@ test("link: all chains lead to a chain and to a quarter's images", async ({
   await expect(quarter).toBeHidden();
 
   await main.getByRole("button", { name: "EX10", exact: true }).click();
-  await expect(main.getByRole("tab", { name: "One chain" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
   await expect(page.getByTestId("question")).toContainText("Millrace Tools");
 });
 
-test("link: a share that is no longer traded is said to be one", async ({
+test("result: a share that is no longer traded is said to be one", async ({
   launch,
 }) => {
   const { page } = await launch();
@@ -179,7 +182,8 @@ test("stores: filter the list, open one and step through its images", async ({
   const { page } = await launch();
   await openExample(page);
   await openPage(page, "Stores");
-  const main = mainOf(page);
+  // The example has no map: its places are invented. A store shows at once.
+  await expect(page.getByTestId("store-view")).toBeVisible();
   const list = page.getByRole("complementary");
   const entries = list.getByRole("button", { name: /%$/ });
   const chain = list.getByRole("combobox", { name: "Chain" });
@@ -196,10 +200,10 @@ test("stores: filter the list, open one and step through its images", async ({
   // One click shows the store with the newest of its images.
   await list.getByRole("button", { name: /^Northfield Market 1 / }).click();
   const store = page.getByTestId("store-view");
-  await expect(store).toContainText("124 cars on about 291 spaces: 43% full");
+  await expect(store).toContainText("43% full");
+  await expect(store).toContainText("124 cars on about 291 spaces");
   const images = store.getByRole("radiogroup").getByRole("radio");
   await expect(images).toHaveCount(41);
-  await expect(main.getByRole("radio", { name: "Map" })).toBeChecked();
   await expect(images.last()).toBeChecked();
   // The arrow keys go from image to image at once, held as long as a
   // finger does; one left out says why.
@@ -232,7 +236,7 @@ test("stores: the table sorts, filters and opens a store", async ({
   await openExample(page);
   await openPage(page, "Stores");
   const main = mainOf(page);
-  await main.getByRole("radio", { name: "Table" }).click();
+  await main.getByRole("button", { name: "Back to all stores" }).click();
   const stores = main.getByRole("table");
   // The list beside an opened store shows it, hundreds of rows down.
   await stores
@@ -243,7 +247,7 @@ test("stores: the table sorts, filters and opens a store", async ({
       .getByRole("complementary")
       .getByRole("button", { name: /^Brightwater Outfitters 1\b/ }),
   ).toBeInViewport();
-  await main.getByRole("radio", { name: "Table" }).click();
+  await main.getByRole("button", { name: "Back to all stores" }).click();
   await choose(
     page,
     main.getByRole("combobox", { name: "Chain" }),
@@ -268,5 +272,4 @@ test("stores: the table sorts, filters and opens a store", async ({
     .getByRole("button", { name: "Northfield Market 1", exact: true })
     .click();
   await expect(page.getByTestId("store-view")).toContainText("43% full");
-  await expect(main.getByRole("radio", { name: "Map" })).toBeChecked();
 });

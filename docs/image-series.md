@@ -78,7 +78,7 @@ parking area mapped later replaces an estimate where nobody has drawn the lot.
 The app keeps why it estimated an area (`estimateReason`):
 
 - `not-mapped`: the map answered and has no lot there. It is asked again after
-  30 days, or when you analyse this one store.
+  30 days, or when you count this one store.
 - `no-map-answer`: neither Overpass nor the tiles answered. The area is then a
   circle of 80 m around the store's point.
 

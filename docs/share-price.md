@@ -1,6 +1,6 @@
 # Lots and share price: how the figures are made
 
-The page "Link" sets the change in how full a chain's parking
+The page "Result" sets the change in how full a chain's parking
 lots are against what its share did. This note gives every rule behind it.
 The app describes; the tests of the study are in `research/` and follow
 [research/SPECIFICATION.md](../research/SPECIFICATION.md).
@@ -128,7 +128,7 @@ use a provider with your own key. A series is always replaced as a whole.
 Source, retrieval date, file hash and whether it is adjusted are kept with
 it. Exports contain returns, not prices.
 
-## Example watchlist
+## Example data
 
 Ten years of invented quarters of fictional chains with tickers such as EX1.
 It is built with a weak link on purpose: half a percent of return per point

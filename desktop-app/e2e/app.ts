@@ -126,15 +126,37 @@ export const mainOf = (page: Page): Locator => page.getByRole("main").last();
 /** Opens a page of the sidebar. */
 export async function openPage(
   page: Page,
-  name: "Link" | "Stores" | "Settings",
+  name: "Result" | "Stores" | "Settings",
 ): Promise<void> {
   await page.getByRole("link", { name, exact: true }).click();
 }
 
 /** Opens the synthetic example from the start screen. */
 export async function openExample(page: Page): Promise<void> {
-  await mainOf(page).getByRole("button", { name: "Open example" }).click();
+  await mainOf(page).getByRole("button", { name: "See the example" }).click();
   await expect(page.getByTestId("example-bar")).toBeVisible();
+}
+
+/**
+ * Opens what the Result page keeps folded: statistics, every quarter, the
+ * settings, the export and the sources.
+ */
+export async function openDetails(page: Page): Promise<void> {
+  const fold = mainOf(page).getByRole("button", {
+    name: /^Details and calculation/,
+  });
+  await expect(fold).toBeVisible();
+  if ((await fold.getAttribute("aria-expanded")) !== "true") await fold.click();
+  await expect(fold).toHaveAttribute("aria-expanded", "true");
+}
+
+/** Shows every chain of the store list side by side. */
+export async function showAllChains(page: Page): Promise<void> {
+  await choose(
+    page,
+    mainOf(page).getByRole("combobox", { name: "Chain" }),
+    "All chains",
+  );
 }
 
 /** Opens a watchlist file through the watchlist menu and the system's dialog. */
@@ -143,8 +165,8 @@ export async function openWatchlistFile(
   path: string,
 ): Promise<void> {
   await answerOpenDialog(app, path);
-  await page.getByRole("button", { name: /switch watchlist/ }).click();
-  await page.getByRole("option", { name: "Open watchlist file" }).click();
+  await page.getByRole("button", { name: /switch store list/ }).click();
+  await page.getByRole("option", { name: "Open store list file" }).click();
 }
 
 /** Picks an entry of a `SelectField`. */
@@ -183,7 +205,7 @@ export async function answerOpenDialog(
   }, path);
 }
 
-/** The Link page never offers two next steps of the same weight. */
+/** The Result page never offers two next steps of the same weight. */
 export async function expectAtMostOneMainButton(page: Page): Promise<void> {
   await expect(page.getByTestId("question")).toBeVisible();
   await expect(page.getByRole("region", { name: "Answer" })).toBeVisible();

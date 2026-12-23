@@ -11,6 +11,7 @@ import {
   type CatalogueChain,
   type Segment,
 } from "@shared/types";
+import { Disclosure } from "@renderer/components/common/Disclosure";
 import { InfoButton } from "@renderer/components/common/InfoButton";
 import { SelectField } from "@renderer/components/common/SelectField";
 import {
@@ -145,6 +146,12 @@ export function AddChains(): React.JSX.Element {
     storesOf(densest) === densest.stores &&
     densest.stores <= room &&
     (drawn.get(densest.ticker) ?? Infinity) < densest.stores;
+  /** Whether any chosen chain is likely to get the stores a quarter needs. */
+  const mayAnswer = chosen.some(
+    (c) =>
+      (expectedPairs(c.ticker, (drawn.get(c.ticker) ?? 0) / c.stores) ?? 0) >=
+      MIN_PAIRS,
+  );
   const stateless =
     states.size > 0 ? chosen.reduce((sum, c) => sum + c.withoutState, 0) : 0;
 
@@ -153,6 +160,8 @@ export function AddChains(): React.JSX.Element {
     if (on) next.add(ticker);
     else next.delete(ticker);
     setPicked(next);
+    // "All stores" was chosen for that one chain, not for the next one.
+    if (!on && ticker === DENSEST_CHAIN && next.size === 0) setSize("200");
   }
 
   /** All stores of the one chain that may be enough, and nothing else. */
@@ -233,27 +242,30 @@ export function AddChains(): React.JSX.Element {
           onChange={(event) => setSearch(event.target.value)}
         />
       </div>
-      <div
-        className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground"
-        data-testid="expectation"
-      >
-        {t("add.expectTitle")}
-        <InfoButton label={t("add.expectTitle")} align="end">
-          <p>{t("add.expectText")}</p>
-          <p>{t("add.expectSource")}</p>
-          <p>{t("add.expectKnown")}</p>
-        </InfoButton>
-        {picked.size === 0 && densest && (
-          <Button
-            size="inline"
-            variant="link"
-            className="text-xs"
-            onClick={pickDensest}
-          >
+      {densest && (
+        <div
+          className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-primary/40 bg-accent/40 px-3 py-2 text-sm"
+          data-testid="expectation"
+        >
+          <p className="min-w-0 flex-1">
+            <span className="font-medium">
+              {t("add.recommended", { chain: densest.chain })}
+            </span>{" "}
+            <span className="text-muted-foreground">
+              {t("add.recommendedText")}{" "}
+              {total === 0 && countingTimeText(t, densest.stores)}
+            </span>
+          </p>
+          <InfoButton label={t("add.expectTitle")} align="end">
+            <p>{t("add.expectText")}</p>
+            <p>{t("add.expectSource")}</p>
+            <p>{t("add.expectKnown")}</p>
+          </InfoButton>
+          <Button size="sm" variant="outline" onClick={pickDensest}>
             {t("add.pickDensest", { chain: densest.chain })}
           </Button>
-        )}
-      </div>
+        </div>
+      )}
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto rounded-lg border p-3">
         {SEGMENTS.map((segment: Segment) => {
           const rows = found
@@ -300,40 +312,52 @@ export function AddChains(): React.JSX.Element {
           </p>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-        <div className="flex items-center gap-2">
-          <Label htmlFor="sample-size" className="text-xs">
-            {t("add.perChain")}
-          </Label>
-          <SelectField
-            id="sample-size"
-            className="min-w-32"
-            value={size}
-            onChange={setSize}
-            options={SAMPLE_SIZES.map((value) => ({
-              value,
-              label:
-                value === ALL
-                  ? t("add.allStores")
-                  : t("add.random", { value: num(Number(value)) }),
-            }))}
-          />
-          <InfoButton label={t("add.perChain")}>
-            <p>{t("add.perChainHelp", { count: MIN_PAIRS })}</p>
-            <p>{t("add.seedHelp", { seed: STUDY_SEED })}</p>
-          </InfoButton>
+      <Disclosure
+        title={t("add.options")}
+        summary={[
+          size === ALL
+            ? t("add.allStores")
+            : t("add.random", { value: num(Number(size)) }),
+          states.size === 0
+            ? t("filter.allStates")
+            : t("add.statesChosen", { count: states.size }),
+        ].join(", ")}
+      >
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+          <div className="flex items-center gap-2">
+            <Label htmlFor="sample-size" className="text-xs">
+              {t("add.perChain")}
+            </Label>
+            <SelectField
+              id="sample-size"
+              className="min-w-32"
+              value={size}
+              onChange={setSize}
+              options={SAMPLE_SIZES.map((value) => ({
+                value,
+                label:
+                  value === ALL
+                    ? t("add.allStores")
+                    : t("add.random", { value: num(Number(value)) }),
+              }))}
+            />
+            <InfoButton label={t("add.perChain")}>
+              <p>{t("add.perChainHelp", { count: MIN_PAIRS })}</p>
+              <p>{t("add.seedHelp", { seed: STUDY_SEED })}</p>
+            </InfoButton>
+          </div>
+          <StateFilter chains={chains} states={states} onChange={setStates} />
+          <Button
+            variant="ghost"
+            size="xs"
+            className="ml-auto"
+            disabled={picked.size === 0}
+            onClick={() => setPicked(new Set())}
+          >
+            {t("add.pickNone")}
+          </Button>
         </div>
-        <StateFilter chains={chains} states={states} onChange={setStates} />
-        <Button
-          variant="ghost"
-          size="xs"
-          className="ml-auto"
-          disabled={picked.size === 0}
-          onClick={() => setPicked(new Set())}
-        >
-          {t("add.pickNone")}
-        </Button>
-      </div>
+      </Disclosure>
       <p className="text-xs text-muted-foreground">
         {data.attribution} ·{" "}
         {t("add.asOf", { date: isoDate(data.retrievedOn) })}
@@ -382,6 +406,14 @@ export function AddChains(): React.JSX.Element {
           {total > 0 && (
             <span className="block text-xs text-muted-foreground">
               {countingTimeText(t, total)}
+            </span>
+          )}
+          {total > 0 && !mayAnswer && (
+            <span
+              className="block text-xs font-medium"
+              data-testid="no-answer-expected"
+            >
+              {t("add.noAnswer")}
             </span>
           )}
         </p>

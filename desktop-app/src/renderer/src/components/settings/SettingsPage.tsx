@@ -28,7 +28,6 @@ export function SettingsPage(): React.JSX.Element | null {
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4 p-6">
-      <h1 className="text-xl font-semibold">{t("nav.settings")}</h1>
       <Tabs
         value={section}
         onValueChange={(next) =>

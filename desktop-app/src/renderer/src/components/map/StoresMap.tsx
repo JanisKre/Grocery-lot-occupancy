@@ -1,9 +1,7 @@
 import "@renderer/styles/map.css";
 import { useMemo, useState } from "react";
-import { MapPinned } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Store, StoreOccupancy } from "@shared/types";
-import { Badge } from "@renderer/components/ui/badge";
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -103,14 +101,12 @@ export function StoresMap({
   stores,
   byStore,
   place,
-  synthetic,
   onSelect,
 }: Readonly<{
   stores: readonly Store[];
   byStore: ReadonlyMap<string, StoreOccupancy>;
   /** Names what is shown; only a new name moves the map. */
   place: string;
-  synthetic: boolean;
   onSelect: (id: string) => void;
 }>): React.JSX.Element {
   const { t } = useTranslation();
@@ -122,11 +118,7 @@ export function StoresMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
     [place],
   );
-  const layer = synthetic
-    ? null
-    : base === "streets"
-      ? STREETS
-      : aerialLayer(settings);
+  const layer = base === "streets" ? STREETS : aerialLayer(settings);
 
   return (
     <section
@@ -149,34 +141,24 @@ export function StoresMap({
         <Outlines stores={stores} />
         <ZoomControl />
       </MapContainer>
-      {synthetic ? (
-        <Badge
-          variant="secondary"
-          className="absolute top-3 right-3 z-[1000] gap-1 shadow"
-        >
-          <MapPinned className="size-3.5" />
-          {t("map.fictional")}
-        </Badge>
-      ) : (
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          size="sm"
-          value={base}
-          aria-label={t("map.base")}
-          className="absolute top-3 right-3 z-[1000] rounded-md bg-card shadow-lg"
-          onValueChange={(value) => {
-            if (value === "streets" || value === "aerial") setBase(value);
-          }}
-        >
-          <ToggleGroupItem value="streets" className="px-3">
-            {t("map.streets")}
-          </ToggleGroupItem>
-          <ToggleGroupItem value="aerial" className="px-3">
-            {t("map.aerial")}
-          </ToggleGroupItem>
-        </ToggleGroup>
-      )}
+      <ToggleGroup
+        type="single"
+        variant="outline"
+        size="sm"
+        value={base}
+        aria-label={t("map.base")}
+        className="absolute top-3 right-3 z-[1000] rounded-md bg-card shadow-lg"
+        onValueChange={(value) => {
+          if (value === "streets" || value === "aerial") setBase(value);
+        }}
+      >
+        <ToggleGroupItem value="streets" className="px-3">
+          {t("map.streets")}
+        </ToggleGroupItem>
+        <ToggleGroupItem value="aerial" className="px-3">
+          {t("map.aerial")}
+        </ToggleGroupItem>
+      </ToggleGroup>
       <Legend />
     </section>
   );

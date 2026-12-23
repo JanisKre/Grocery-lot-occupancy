@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@renderer/components/ui/table";
-import { isoDate, num, points } from "@renderer/lib/format";
+import { isoDate, num } from "@renderer/lib/format";
 import {
   leftOutText,
   measureCount,
@@ -73,20 +73,12 @@ export function QuarterTable({
             {t("analysis.metric.change")}
           </TableHead>
           <TableHead className="text-right text-xs">
-            {t("table.segmentGap")}
-          </TableHead>
-          <TableHead className="text-right text-xs">
             {t("table.pairs")}
           </TableHead>
           <TableHead className="text-xs">{t("table.report")}</TableHead>
           <TableHead className="text-right text-xs">
             {returnLabel(t, window, adjusted)}
           </TableHead>
-          {window !== "quarter" && (
-            <TableHead className="text-right text-xs">
-              {returnLabel(t, "quarter", adjusted)}
-            </TableHead>
-          )}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -125,7 +117,6 @@ export function QuarterTable({
                 showThin={showThin}
               />
             </TableCell>
-            <TableCell className="text-right">{points(q.segmentGap)}</TableCell>
             <TableCell className="min-w-24 text-right">
               {q.change.status === "ok"
                 ? num(q.change.n)
@@ -167,14 +158,6 @@ export function QuarterTable({
                 </span>
               )}
             </TableCell>
-            {window !== "quarter" && (
-              <TableCell className="min-w-28 text-right">
-                <ReturnValue
-                  measure={q.quarterReturn}
-                  prices={pricesOf(q.ticker)}
-                />
-              </TableCell>
-            )}
           </TableRow>
         ))}
       </TableBody>

@@ -202,8 +202,6 @@ export const SCREENER_SORTS = [
   "ticker",
   "chain",
   "change",
-  "gap",
-  "pairs",
   "return",
   "quarters",
 ] as const;
@@ -228,10 +226,6 @@ function sortValue(row: ChainRow, sort: ScreenerSort): number | string | null {
       return row.chain.toLowerCase();
     case "change":
       return latest?.change.value ?? null;
-    case "gap":
-      return latest?.segmentGap ?? null;
-    case "pairs":
-      return latest?.pairs.all ?? null;
     case "return":
       return latest?.return.value ?? null;
     case "quarters":

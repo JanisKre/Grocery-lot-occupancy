@@ -37,7 +37,7 @@ describe("ProvenanceStrip", () => {
     expect(container.textContent).toContain("none, the counts are invented");
     await act(() => i18n.changeLanguage("de"));
     expect(container.textContent).toContain("keine, die Zahlen sind erfunden");
-    expect(container.textContent).toContain("Synthetisches Beispiel");
+    expect(container.textContent).toContain("Beispiel");
     expect(container.textContent).not.toMatch(/synthetic/i);
     await act(() => i18n.changeLanguage("en"));
   });

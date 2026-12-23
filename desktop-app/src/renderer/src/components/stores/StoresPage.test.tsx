@@ -61,7 +61,8 @@ describe("StoresPage", () => {
     // Beyond the first 200 rows the list draws.
     const far = useWatchlistStore.getState().active!.stores[400];
     act(() => useViewStore.getState().showStore(far.id));
-    expect(isOn("Map")).toBe(true);
+    // The store has the page to itself, with its own way back.
+    expect(screen.queryByRole("radio", { name: "Map" })).toBeNull();
     const row = await screen.findByRole("button", {
       name: new RegExp(`^${far.name}`),
       current: true,
@@ -70,7 +71,8 @@ describe("StoresPage", () => {
     expect(scrolled.some((text) => text?.startsWith(far.name))).toBe(true);
     scroll.mockRestore();
 
-    // Pressed again, the switch leads to all stores on the map.
+    fireEvent.click(screen.getByRole("button", { name: "Back to all stores" }));
+    expect(isOn("Table")).toBe(true);
     fireEvent.click(screen.getByRole("radio", { name: "Map" }));
     expect(screen.getByTestId("all-stores")).toBeTruthy();
   });

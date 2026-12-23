@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { choose, mainOf, openPage } from "./app";
+import { choose, mainOf, openDetails, openPage } from "./app";
 import { heldOutQuarters, LAST_CLOSE, QUARTERS_USED, TICKER } from "./measured";
 import { expect, launchMeasured, test } from "./test";
 
@@ -42,6 +42,7 @@ test("the held-out period stays closed until confirmed, and that is recorded", a
   });
   const heldOut = heldOutQuarters();
   const main = mainOf(page);
+  await openDetails(page);
   const count = page.getByTestId("held-out-count");
   const newest = main.getByRole("table").getByRole("row").nth(1);
   await expect(count).toContainText(
@@ -87,7 +88,7 @@ test("the held-out period stays closed until confirmed, and that is recorded", a
 
   // The record is permanent.
   const again = await launch({ userData });
-  await openPage(again.page, "Link");
+  await openPage(again.page, "Result");
   const { events } = await again.page.evaluate(() => window.api.studyStatus());
   expect(
     events
@@ -102,11 +103,12 @@ test("a share move of 2024 that runs into 2025 is withheld as well", async ({
 }) => {
   const { page } = await launchMeasured(launch, folder, { prices: true });
   const main = mainOf(page);
+  await openDetails(page);
   const move = (quarter: string): Locator =>
     main
       .getByRole("row", { name: new RegExp(`^${quarter}`) })
       .getByRole("cell")
-      .nth(6);
+      .nth(5);
   // Reported on December 5, 2024: the days around it lie in 2024, but 60
   // trading days later it is March 2025.
   await expect(move("Nov 9, 2024")).toContainText(/[+−]\d+\.\d%/);

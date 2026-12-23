@@ -92,7 +92,7 @@ describe("stores that are there already", () => {
     });
     fireEvent.click(await screen.findByRole("button", { name: "Which ones?" }));
     expect(screen.getByText("row 4 repeats row 2")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Add and analyse" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add and count cars" }));
     return api;
   };
 
@@ -167,13 +167,20 @@ describe("AddChains", () => {
     fireEvent.change(search, { target: { value: "aaa" } });
     expect(screen.queryByRole("checkbox", { name: /Chain WMT/ })).toBeNull();
     fireEvent.change(search, { target: { value: "" } });
+    // A sample of a chain is counted without giving an answer: said before.
+    const walmart = await screen.findByRole("checkbox", { name: /Chain WMT/ });
+    fireEvent.click(walmart);
+    expect(screen.getByTestId("no-answer-expected")).toBeTruthy();
+    fireEvent.click(walmart);
     // Nothing is chosen for the user; the one that may be enough is offered.
     fireEvent.click(
       await screen.findByRole("button", {
         name: "Choose all Chain WMT stores",
       }),
     );
-    expect(screen.getByText(/about 75 to 288 hours/)).toBeTruthy();
+    expect(screen.getByText(/Takes about 3 to 12 days/)).toBeTruthy();
+    // All stores of a large chain may give an answer; a sample does not.
+    expect(screen.queryByTestId("no-answer-expected")).toBeNull();
     expect(screen.queryByTestId("cut")).toBeNull();
     fireEvent.click(screen.getByRole("checkbox", { name: /Chain AAA/ }));
     expect(
@@ -184,7 +191,7 @@ describe("AddChains", () => {
     fireEvent.click(screen.getByRole("button", { name: "Only Chain WMT" }));
     expect(screen.queryByTestId("cut")).toBeNull();
     fireEvent.click(screen.getByRole("checkbox", { name: /Chain AAA/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Add and analyse" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add and count cars" }));
     expect(api.sampleCatalogue).toHaveBeenCalledWith(
       expect.objectContaining({ perChain: null, room: 10_000 }),
     );

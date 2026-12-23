@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { MessageSquare, Search, WifiOff } from "lucide-react";
+import { MessageSquare, WifiOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { APP_NAME } from "@shared/constants";
+import { isLlmConfigured } from "@shared/llm-config";
 import { AppLogo } from "@renderer/components/common/AppLogo";
 import { PageErrorBoundary } from "@renderer/components/common/PageErrorBoundary";
 import { AppDialogs } from "@renderer/components/layout/AppDialogs";
@@ -19,9 +20,7 @@ import {
   JobBars,
 } from "@renderer/components/layout/StatusBars";
 import { WatchlistSwitcher } from "@renderer/components/layout/WatchlistSwitcher";
-import { ThemeToggle } from "@renderer/components/theme/ThemeToggle";
 import { Badge } from "@renderer/components/ui/badge";
-import { Button } from "@renderer/components/ui/button";
 import { Separator } from "@renderer/components/ui/separator";
 import {
   Sidebar,
@@ -45,10 +44,8 @@ import {
   TooltipTrigger,
 } from "@renderer/components/ui/tooltip";
 import { useOnline } from "@renderer/hooks/use-online";
+import { useSettingsStore } from "@renderer/store/settingsStore";
 import { useViewStore } from "@renderer/store/viewStore";
-
-const IS_MAC =
-  typeof navigator !== "undefined" && /Mac/i.test(navigator.platform);
 
 /** Below this width the sidebar starts folded to its icons. */
 const WIDE_WINDOW_PX = 1180;
@@ -82,7 +79,10 @@ export function AppShell(): React.JSX.Element {
   const page =
     [...NAV_ITEMS, SETTINGS_ITEM].find((item) => isActive(pathname, item)) ??
     NAV_ITEMS[0];
-  const shortcut = IS_MAC ? "⌘K" : t("shell.ctrlK");
+  // Without a provider the assistant cannot answer; settings lead to it.
+  const assistant = useSettingsStore(
+    (s) => s.settings != null && isLlmConfigured(s.settings.llm),
+  );
 
   // ⌘K / Ctrl+K opens the command palette everywhere.
   useEffect(() => {
@@ -147,7 +147,8 @@ export function AppShell(): React.JSX.Element {
             orientation="vertical"
             className="mr-1 data-[orientation=vertical]:h-4"
           />
-          <h1 className="truncate text-sm font-semibold">{t(page.labelKey)}</h1>
+          {/* The sidebar marks the page already. */}
+          <h1 className="sr-only">{t(page.labelKey)}</h1>
           {page !== SETTINGS_ITEM && <WatchlistSwitcher />}
           <div className="ml-auto flex shrink-0 items-center gap-1">
             {!online && (
@@ -156,36 +157,23 @@ export function AppShell(): React.JSX.Element {
                 {t("shell.offline")}
               </Badge>
             )}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-muted-foreground"
-              onClick={() => setView({ paletteOpen: true })}
-            >
-              <Search />
-              <span className="sr-only lg:not-sr-only">
-                {t("shell.search")}
-              </span>
-              <kbd className="hidden rounded border bg-muted px-1 font-sans text-xs lg:inline">
-                {shortcut}
-              </kbd>
-            </Button>
-            <ThemeToggle />
-            <Tooltip delayDuration={150}>
-              <TooltipTrigger asChild>
-                <Toggle
-                  size="sm"
-                  pressed={chatOpen}
-                  onPressedChange={(next) => setView({ chatOpen: next })}
-                  aria-label={t("shell.assistant")}
-                >
-                  <MessageSquare />
-                </Toggle>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">
-                {t("shell.assistant")}
-              </TooltipContent>
-            </Tooltip>
+            {(assistant || chatOpen) && (
+              <Tooltip delayDuration={150}>
+                <TooltipTrigger asChild>
+                  <Toggle
+                    size="sm"
+                    pressed={chatOpen}
+                    onPressedChange={(next) => setView({ chatOpen: next })}
+                    aria-label={t("shell.assistant")}
+                  >
+                    <MessageSquare />
+                  </Toggle>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  {t("shell.assistant")}
+                </TooltipContent>
+              </Tooltip>
+            )}
           </div>
         </header>
         <ExampleBar />

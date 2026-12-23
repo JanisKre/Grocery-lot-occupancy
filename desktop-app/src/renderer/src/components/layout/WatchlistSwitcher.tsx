@@ -7,6 +7,7 @@ import {
   FolderOpen,
   ListPlus,
   Pencil,
+  Search,
   Trash2,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -31,14 +32,19 @@ import { uiLanguage } from "@renderer/i18n";
 import { num } from "@renderer/lib/format";
 import { notify } from "@renderer/lib/notify";
 import { cn } from "@renderer/lib/utils";
+import { useViewStore } from "@renderer/store/viewStore";
 import {
   useWatchlistStore,
   watchlistName,
 } from "@renderer/store/watchlistStore";
 
+const IS_MAC =
+  typeof navigator !== "undefined" && /Mac/i.test(navigator.platform);
+
 /** The open watchlist in the header, with every other one a click away. */
-export function WatchlistSwitcher(): React.JSX.Element {
+export function WatchlistSwitcher(): React.JSX.Element | null {
   const { t } = useTranslation();
+  const setView = useViewStore((s) => s.set);
   const list = useWatchlistStore((s) => s.list) ?? [];
   const active = useWatchlistStore((s) => s.active);
   const {
@@ -159,6 +165,20 @@ export function WatchlistSwitcher(): React.JSX.Element {
                 </CommandGroup>
               )}
               <CommandGroup className="border-t">
+                {active && (
+                  <CommandItem
+                    onSelect={() => {
+                      setOpen(false);
+                      setView({ paletteOpen: true });
+                    }}
+                  >
+                    <Search />
+                    <span className="flex-1">{t("command.title")}</span>
+                    <kbd className="text-xs text-muted-foreground">
+                      {IS_MAC ? "⌘K" : t("shell.ctrlK")}
+                    </kbd>
+                  </CommandItem>
+                )}
                 <CommandItem
                   onSelect={() => {
                     setOpen(false);
@@ -187,7 +207,11 @@ export function WatchlistSwitcher(): React.JSX.Element {
           title={t("watchlist.new")}
           initial={t("watchlist.defaultName")}
           action={t("watchlist.create")}
-          onSubmit={(name) => create(name)}
+          onSubmit={async (name) => {
+            await create(name);
+            // An empty list has only one next step.
+            setView({ addStores: "chains" });
+          }}
           onClose={() => setCreating(false)}
         />
       )}

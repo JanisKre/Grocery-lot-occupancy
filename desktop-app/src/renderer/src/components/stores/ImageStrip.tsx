@@ -104,7 +104,10 @@ export function ImageStrip({
               )}
               {counted
                 ? point.fill == null
-                  ? t("strip.count", { cars: num(point.count!) })
+                  ? t("strip.count", {
+                      count: point.count!,
+                      cars: num(point.count!),
+                    })
                   : t("strip.full", { value: percent(point.fill) })
                 : t(
                     point?.scene.status === "failed"

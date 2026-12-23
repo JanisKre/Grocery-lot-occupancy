@@ -13,7 +13,7 @@ describe("expectedPairs", () => {
 
 describe("countingTime", () => {
   it("spans the two test runs, in minutes for a few stores", () => {
-    expect(countingTime(5208)).toEqual({ unit: "hours", from: 65, to: 250 });
+    expect(countingTime(5208)).toEqual({ unit: "days", from: 3, to: 10 });
     expect(countingTime(60)).toEqual({ unit: "hours", from: 1, to: 3 });
     expect(countingTime(2)).toEqual({ unit: "minutes", from: 2, to: 6 });
   });

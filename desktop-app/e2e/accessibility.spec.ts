@@ -1,5 +1,12 @@
 import type { Page } from "@playwright/test";
-import { mainOf, openExample, openPage, openWatchlistFile } from "./app";
+import {
+  mainOf,
+  openDetails,
+  openExample,
+  openPage,
+  openWatchlistFile,
+  showAllChains,
+} from "./app";
 import { seriousViolations } from "./axe";
 import { CHAIN, writeWatchlistFile } from "./measured";
 import { answerRequests, ARCHIVE, installDetector } from "./offline";
@@ -31,7 +38,9 @@ for (const theme of ["light", "dark"] as const) {
     };
 
     await check("start");
-    await mainOf(page).getByRole("button", { name: "Choose stores" }).click();
+    await mainOf(page)
+      .getByRole("button", { name: "Choose real stores" })
+      .click();
     await expect(
       page.getByRole("dialog").getByRole("checkbox"),
     ).not.toHaveCount(0);
@@ -42,6 +51,8 @@ for (const theme of ["light", "dark"] as const) {
     const main = mainOf(page);
     await expect(page.getByTestId("verdict")).toBeVisible();
     await check("one chain");
+    await openDetails(page);
+    await check("details");
     await main.getByRole("button", { name: "How it is calculated" }).click();
     await expect(
       page.getByRole("combobox", { name: "Share move" }),
@@ -54,7 +65,8 @@ for (const theme of ["light", "dark"] as const) {
     );
     await check("quarter");
     await page.keyboard.press("Escape");
-    await main.getByRole("tab", { name: "All chains" }).click();
+    await showAllChains(page);
+    await openDetails(page);
     await expect(main.getByRole("table")).toBeVisible();
     await check("all chains");
     await page.getByRole("button", { name: "Export" }).click();
@@ -63,8 +75,9 @@ for (const theme of ["light", "dark"] as const) {
     await page.keyboard.press("Escape");
 
     await openPage(page, "Stores");
-    await expect(page.locator(".leaflet-container")).toBeVisible();
-    await check("map");
+    await expect(page.getByTestId("store-view")).toBeVisible();
+    await check("first store");
+    await main.getByRole("button", { name: "Back to all stores" }).click();
     await main.getByRole("radio", { name: "Table" }).click();
     await expect(main.getByRole("table")).toBeVisible();
     await check("table");
@@ -114,6 +127,8 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.getByTestId("question")).toContainText(CHAIN);
     await check("nothing analysed");
     await openPage(page, "Stores");
+    await expect(page.locator(".leaflet-container")).toBeVisible();
+    await check("map");
     await page
       .getByRole("complementary")
       .getByRole("button", { name: /^Invented store 1/ })
@@ -121,7 +136,7 @@ for (const theme of ["light", "dark"] as const) {
     const store = page.getByTestId("store-view");
     await expect(store.getByRole("radio")).toHaveCount(ARCHIVE.length);
     await check("dated images");
-    await store.getByRole("button", { name: "Analyse this store" }).click();
+    await store.getByRole("button", { name: "Count cars here" }).click();
     await expect(page.getByTestId("store-hint")).toContainText("assumed area");
     await check("assumed area");
     await store.getByRole("button", { name: "Draw the lot" }).click();
@@ -132,9 +147,9 @@ for (const theme of ["light", "dark"] as const) {
     await details.getByRole("button", { name: "Cancel" }).click();
     await page.keyboard.press("Escape");
     await expect(details).toBeHidden();
-    await openPage(page, "Link");
+    await openPage(page, "Result");
     await expect(
-      main.getByRole("list", { name: "How the answer comes about" }),
+      main.getByRole("list", { name: "What is still missing" }),
     ).toContainText("0 of 30 stores");
     await check("nothing to compare");
     expect(found, found.join("\n")).toEqual([]);
@@ -158,7 +173,7 @@ test("the way to a result works with the keyboard alone", async ({
     }
     throw new Error(`Tab never reaches ${name}`);
   };
-  await tabTo(/^Open example$/);
+  await tabTo(/^See the example$/);
   await press("Enter");
   await expect(page.getByTestId("example-bar")).toBeVisible();
   await expect(page.getByTestId("verdict")).toBeVisible();

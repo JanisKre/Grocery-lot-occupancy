@@ -3,6 +3,7 @@ import { testProfile } from "../profile.test-setup";
 
 const mocks = vi.hoisted(() => ({
   key: "made-up-key" as string | null,
+  provider: "eodhd" as "eodhd" | "twelvedata",
   allowed: true,
 }));
 vi.mock("electron", () => ({
@@ -14,7 +15,7 @@ vi.mock("electron", () => ({
 }));
 vi.mock("../core/settings.service", () => ({
   getPriceApiKey: () => mocks.key,
-  hasPriceApiKey: () => mocks.key != null,
+  priceProvider: () => (mocks.key ? mocks.provider : null),
 }));
 vi.mock("../core/policy.service", () => ({
   priceProviderAllowed: () => mocks.allowed,
@@ -291,7 +292,7 @@ describe("storing imported prices", () => {
   });
 });
 
-describe("the price provider", () => {
+describe("EODHD", () => {
   const fetchMock = vi.fn<typeof fetch>();
   const answer = (body: unknown, status = 200): Response =>
     new Response(JSON.stringify(body), { status });
@@ -300,6 +301,7 @@ describe("the price provider", () => {
     vi.stubGlobal("fetch", fetchMock);
     mocks.key = "made-up-key";
     mocks.allowed = true;
+    mocks.provider = "eodhd";
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -378,5 +380,145 @@ describe("the price provider", () => {
     expect(String(fetchMock.mock.calls[0][0])).toContain("/api/user?");
     fetchMock.mockResolvedValueOnce(answer({}, 401));
     await expect(testPriceKey()).resolves.toMatchObject({ code: "rejected" });
+  });
+});
+
+describe("Twelve Data", () => {
+  const fetchMock = vi.fn<typeof fetch>();
+  const answer = (body: unknown, status = 200): Response =>
+    new Response(JSON.stringify(body), { status });
+  const series = (symbol: string, days: Record<string, string>): unknown => ({
+    meta: { symbol, currency: "USD" },
+    values: Object.entries(days).map(([datetime, close]) => ({
+      datetime,
+      close,
+    })),
+    status: "ok",
+  });
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    // Every test starts in a minute of its own. 15:00 in New York.
+    vi.setSystemTime(new Date("2026-12-22T20:00:00Z"));
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+    mocks.key = "made-up-key";
+    mocks.allowed = true;
+    mocks.provider = "twelvedata";
+  });
+  afterEach(async () => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  /** Lets the pauses between requests pass. */
+  async function settle<T>(work: Promise<T>): Promise<T> {
+    const done = work.then(
+      (value) => ({ value }),
+      (error: unknown) => ({ error }),
+    );
+    await vi.advanceTimersByTimeAsync(5 * 61_000);
+    const result = await done;
+    if ("error" in result) throw result.error;
+    return result.value;
+  }
+
+  it("stores adjusted closes, without the day that is not over", async () => {
+    fetchMock.mockResolvedValueOnce(
+      answer(
+        series("KR", {
+          "2026-12-18": "60.10",
+          "2026-12-21": "61.5",
+          "2026-12-22": "70",
+        }),
+      ),
+    );
+    const info = await settle(fetchPrices("KR", "chain"));
+    expect(info).toMatchObject({
+      source: "twelvedata",
+      adjusted: true,
+      days: 2,
+      to: "2026-12-21",
+    });
+    const [input, init] = fetchMock.mock.calls[0];
+    const url = new URL(String(input));
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({
+      symbol: "KR",
+      adjust: "all",
+      country: "United States",
+    });
+    // The key is in a header, never in the address.
+    expect(url.href).not.toContain("made-up-key");
+    expect(new Headers(init?.headers).get("Authorization")).toBe(
+      "apikey made-up-key",
+    );
+    removePrices("KR", "chain");
+  });
+
+  it.each([
+    [401, "bad key", "PRICE_KEY_REJECTED"],
+    [404, "no symbol", "PRICE_SYMBOL_UNKNOWN"],
+    [403, "another plan", "PRICE_SYMBOL_UNKNOWN"],
+    [429, "out of credits for the day", "PRICE_LIMIT_REACHED"],
+    [500, "broken", "PRICE_UNAVAILABLE"],
+  ])("names what a refusal %i means", async (code, message, expected) => {
+    // Refusals also come with the status 200.
+    fetchMock.mockImplementation(async () =>
+      answer({ status: "error", code, message }),
+    );
+    await expect(settle(fetchPrices("KR", "chain"))).rejects.toThrow(expected);
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("refuses the prices of another firm", async () => {
+    fetchMock.mockResolvedValueOnce(
+      answer({
+        ...(series("HOME", { "2024-01-02": "1" }) as object),
+        meta: { symbol: "HOME", currency: "EUR" },
+      }),
+    );
+    await expect(settle(fetchPrices("HOME", "chain"))).rejects.toThrow(
+      "PRICE_SYMBOL_UNKNOWN",
+    );
+  });
+
+  it("waits a minute when the key was used elsewhere", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        answer(
+          { status: "error", code: 429, message: "for the current minute" },
+          429,
+        ),
+      )
+      .mockResolvedValueOnce(answer(series("KR", { "2024-01-02": "1" })));
+    expect((await settle(fetchPrices("KR", "chain"))).days).toBe(1);
+    removePrices("KR", "chain");
+  });
+
+  it("sends no more than 8 requests a minute", async () => {
+    vi.setSystemTime(new Date("2026-12-22T21:00:00Z"));
+    fetchMock.mockImplementation(async () =>
+      answer(series("KR", { "2024-01-02": "1" })),
+    );
+    const all = Promise.all(
+      Array.from({ length: 9 }, () => fetchPrices("KR", "chain")),
+    );
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(fetchMock).toHaveBeenCalledTimes(8);
+    await settle(all);
+    expect(fetchMock).toHaveBeenCalledTimes(9);
+    removePrices("KR", "chain");
+  });
+
+  it("tests a key without loading a price", async () => {
+    fetchMock.mockResolvedValueOnce(answer({ current_usage: 0 }));
+    await expect(settle(testPriceKey())).resolves.toEqual({
+      ok: true,
+      code: "ok",
+    });
+    expect(String(fetchMock.mock.calls[0][0])).toContain("/api_usage");
+    fetchMock.mockResolvedValueOnce(answer({}, 401));
+    await expect(settle(testPriceKey())).resolves.toMatchObject({
+      code: "rejected",
+    });
   });
 });

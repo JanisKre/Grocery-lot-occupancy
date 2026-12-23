@@ -73,7 +73,7 @@ settings or in the policy file:
 | Map background | `*.tile.openstreetmap.org`, `*.tile.opentopomap.org` |
 | Parking areas and buildings | `overpass-api.de`, `lz4.overpass-api.de`, `overpass.kumi.systems`, `overpass.private.coffee`; if none answers, `vector.openstreetmap.org` |
 | Address search | `photon.komoot.io`, `nominatim.openstreetmap.org` |
-| Share prices, only with the user's key | `eodhd.com` |
+| Share prices, only with the user's key | `api.twelvedata.com` or `eodhd.com` |
 | Assistant, only if set up | `api.openai.com`, `api.anthropic.com` or the address in the settings; `huggingface.co` to find local models |
 | Updates | `api.github.com`, `github.com` |
 | Detector download | `huggingface.co` and the storage it redirects to (`*.hf.co`) |

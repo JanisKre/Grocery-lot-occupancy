@@ -95,7 +95,7 @@ export function StoreTable({
   const { openStore, showStore } = useViewStore();
   const running = useRunningJob("analyse") != null;
   const [query, setQuery] = useState("");
-  const [chain, setChain] = useState(ALL);
+  const [chosenChain, setChain] = useState(ALL);
   const [state, setState] = useState(ALL);
   const [sort, setSort] = useState<Sort>("name");
   const [descending, setDescending] = useState(false);
@@ -111,6 +111,8 @@ export function StoreTable({
       states: unique(stores.map((s) => s.state)),
     };
   }, [stores]);
+  // The chosen chain may have been removed from the list.
+  const chain = options.chains.includes(chosenChain) ? chosenChain : ALL;
   const rows = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     return stores

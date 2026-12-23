@@ -420,6 +420,20 @@
     },
     "withheld": "Withheld"
   },
+  "chains": {
+    "counted": "Counted images",
+    "none": "No chain in this list yet",
+    "pricesTo": "Prices until",
+    "remove": "Remove chain",
+    "removeOf": "Remove {{chain}}",
+    "removeText_one": "{{formatted}} store, its lot outline and {{images}} counted images are deleted from this list. This cannot be undone.",
+    "removeText_other": "{{formatted}} stores, their lot outlines and {{images}} counted images are deleted from this list. This cannot be undone.",
+    "removeTitle": "Remove {{chain}}?",
+    "removed": "{{chain}} removed",
+    "text": "Every chain in this list. Removing one deletes its stores and counts from this list only.",
+    "title": "Manage chains",
+    "withPrices": "Also delete its share prices, for every list"
+  },
   "chart": {
     "asChart": "Show as chart",
     "asTable": "Show as table",
@@ -1128,7 +1142,7 @@
     },
     "dropHint": "With a column for the date and one for the close or adjusted close",
     "dropTitle": "Drop a CSV file with daily closes here",
-    "fetchAll": "Fetch all",
+    "fetchAll": "Update all",
     "fetchFailed": "{{symbol}} could not be fetched",
     "fetchedBefore_one": "{{count}} series before it was stored.",
     "fetchedBefore_other": "{{count}} series before it were stored.",
@@ -1136,6 +1150,7 @@
     "fetched_other": "{{count}} price series fetched",
     "found_one": "{{formatted}} trading day, {{from}}",
     "found_other": "{{formatted}} trading days, {{from}} to {{to}}",
+    "getKey": "Get a key from {{provider}}",
     "import": "Import file",
     "importAction": "Import prices",
     "importFailed": "The prices were not imported",
@@ -1151,13 +1166,20 @@
     "jumpsText": "On {{dates}}. After the import the app asks for each day whether the share really moved like that.",
     "jumpsTitle": "Moves above 25% in a day",
     "key": "{{provider}} API key",
+    "keyOnce": "You need a free key from Twelve Data, once. Paste it here and the app loads everything by itself.",
     "kind": "Closes",
     "kindAdjusted": "Adjusted",
     "kindRaw": "Not adjusted",
+    "loadAction": "Load now",
+    "loadFrom": "From {{provider}}. Only the tickers are sent.",
+    "loadText": "The app gets the daily closes of every chain in this list that has none yet, and of the market.",
+    "loadTitle": "Load share prices",
+    "loading": "Loading prices: {{symbol}} ({{at}} of {{total}})",
+    "loadingSlow": "A free key allows 8 a minute. You can keep working.",
     "market": "Market series",
     "noColumn": "None",
-    "noFile": "No file? The app can fetch closing prices with your own key from a provider.",
     "noneStored": "No prices stored",
+    "notListed": "Not available there: {{symbols}}. The share may no longer be traded.",
     "otherFile": "Other file",
     "problem": {
       "ambiguous-date": "Dates like 03/04 can be read two ways",
@@ -1172,8 +1194,12 @@
     },
     "problemRows": "from row {{row}}, {{rows}} in all",
     "problemsTitle": "The file cannot be imported yet",
-    "provider": "Fetch from {{provider}}",
-    "providerText": "With your own key the app fetches adjusted closes from {{provider}}. Only the ticker is sent. The provider’s terms apply to you; the prices are for your own use.",
+    "provider": "Load prices directly",
+    "providerHint": {
+      "eodhd": "For a paid plan. The free key covers one year only, too little for a result.",
+      "twelvedata": "Recommended. The free key is enough: up to 19 years, 8 requests a minute."
+    },
+    "providerText": "With your own key the app loads adjusted closes from one of these providers. Only the ticker is sent. The provider’s terms apply to you; the prices are for your own use.",
     "range": "Period",
     "readFailed": "The file could not be read",
     "remove": "Delete prices",
@@ -1198,7 +1224,8 @@
       "rejected": "The provider rejected the key.",
       "unreachable": "The provider cannot be reached."
     },
-    "toProviders": "Choose a provider"
+    "toProviders": "Use another provider",
+    "useFile": "Use a file instead"
   },
   "provenance": {
     "capacity": "Capacity",
@@ -1534,7 +1561,7 @@
       "alone": "without the market to compare with",
       "noMove": "No figure",
       "none": "No prices yet",
-      "noneNote": "Closing prices of {{chain}}, from a file or a provider of yours.",
+      "noneNote": "Closes of {{chain}}, loaded directly from a provider.",
       "ready": "Prices are there.",
       "title": "Add share prices"
     }

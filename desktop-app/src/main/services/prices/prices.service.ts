@@ -6,6 +6,7 @@ import type { IpcRequest, PriceKeyTest } from "@shared/ipc-schema";
 import {
   HELD_OUT_FROM,
   type PricePreview,
+  type PriceProvider,
   type PriceRole,
   type PriceSeriesInfo,
   type PriceSource,
@@ -14,11 +15,30 @@ import { getDb } from "../../db/database";
 import * as repo from "../../db/prices.repo";
 import { addStudyEvent, tickersWith } from "../../db/study.repo";
 import { priceProviderAllowed } from "../core/policy.service";
-import { getPriceApiKey, hasPriceApiKey } from "../core/settings.service";
+import { getPriceApiKey, priceProvider } from "../core/settings.service";
 import { EODHD_NAME, fetchEodhdCloses, testEodhdKey } from "./eodhd";
 import { priceJumps, readPriceFile, type PricePoint } from "./price-file";
+import {
+  fetchTwelveDataCloses,
+  testTwelveDataKey,
+  TWELVE_DATA_NAME,
+} from "./twelvedata";
 
-/** Share prices the user brings: a file, or the provider with a key. */
+/** Share prices the user brings: a provider with a key, or a file. */
+
+const PROVIDERS = {
+  twelvedata: {
+    name: TWELVE_DATA_NAME,
+    fetchCloses: (symbol: string, key: string) =>
+      fetchTwelveDataCloses(symbol, key),
+    testKey: testTwelveDataKey,
+  },
+  eodhd: {
+    name: EODHD_NAME,
+    fetchCloses: fetchEodhdCloses,
+    testKey: testEodhdKey,
+  },
+};
 
 const today = (): string => new Date().toISOString().slice(0, 10);
 
@@ -64,12 +84,12 @@ export function readPrices(): ReturnType<typeof repo.readPrices> {
 
 export function priceStatus(): {
   series: PriceSeriesInfo[];
-  hasApiKey: boolean;
+  provider: PriceProvider | null;
   providerAllowed: boolean;
 } {
   return {
     series: repo.listPriceSeries().map(visible),
-    hasApiKey: hasPriceApiKey(),
+    provider: priceProvider(),
     providerAllowed: priceProviderAllowed(),
   };
 }
@@ -137,35 +157,39 @@ export function importPrices(
   });
 }
 
-/** The key, if the provider may be asked at all. */
-function providerKey(): string {
+/** The provider and its key, if one may be asked at all. */
+function providerInUse(): { provider: PriceProvider; key: string } {
   if (!priceProviderAllowed())
     throw appError(
       "PRICE_BLOCKED_BY_POLICY",
       "the administrator switched the price provider off.",
     );
-  const key = getPriceApiKey();
-  if (!key) throw appError("PRICE_KEY_MISSING", "no EODHD key is stored.");
-  return key;
+  const provider = priceProvider();
+  const key = provider && getPriceApiKey(provider);
+  if (!provider || !key)
+    throw appError("PRICE_KEY_MISSING", "no provider's key is stored.");
+  return { provider, key };
 }
 
 export async function fetchPrices(
   symbol: string,
   role: PriceRole,
 ): Promise<PriceSeriesInfo> {
-  const { points, text } = await fetchEodhdCloses(symbol, providerKey());
+  const { provider, key } = providerInUse();
+  const { name, fetchCloses } = PROVIDERS[provider];
+  const { points, text } = await fetchCloses(symbol, key);
   const last = today();
   // The same rules as for a file: one odd row and nothing is stored.
   points.forEach(([day, close], i) => {
     if (close <= 0 || day > last || (i > 0 && day <= points[i - 1][0]))
       throw appError(
         "PRICE_UNAVAILABLE",
-        `EODHD's row of ${day} is not usable.`,
+        `the row of ${day} from ${name} is not usable.`,
       );
   });
   return store(symbol, role, points, {
-    source: "eodhd",
-    sourceName: EODHD_NAME,
+    source: provider,
+    sourceName: name,
     text,
     adjusted: true,
   });
@@ -215,7 +239,8 @@ export function removePrices(symbol: string, role: PriceRole): void {
 
 export async function testPriceKey(): Promise<PriceKeyTest> {
   try {
-    const code = await testEodhdKey(providerKey());
+    const { provider, key } = providerInUse();
+    const code = await PROVIDERS[provider].testKey(key);
     return { ok: code === "ok", code };
   } catch (error) {
     const detail = (

@@ -1,5 +1,10 @@
 import { useEffect, useId, useMemo, useState } from "react";
-import { Download, LineChart, SlidersHorizontal } from "lucide-react";
+import {
+  Download,
+  LineChart,
+  ListChecks,
+  SlidersHorizontal,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { MIN_PAIRS } from "@shared/analysis/fill";
@@ -655,6 +660,7 @@ export function LinkPage(): React.JSX.Element {
   const settings = useAnalysisSettings();
   const chosen = useViewStore((s) => s.ticker);
   const set = useViewStore((s) => s.set);
+  const synthetic = useWatchlistStore((s) => s.active?.synthetic);
   const [all, setAll] = useState(false);
   const [details, setDetails] = useState(false);
 
@@ -726,25 +732,37 @@ export function LinkPage(): React.JSX.Element {
             ? t("link.questionAll")
             : ticker && t("link.question", { chain: name })}
         </h2>
-        {several && (
-          <SelectField
-            label={t("table.chain")}
-            value={all || !ticker ? ALL : ticker}
-            className="max-w-72 min-w-52"
-            onChange={(next) => {
-              setAll(next === ALL);
-              if (next !== ALL) set({ ticker: next });
-            }}
-            options={[
-              ...rows.flatMap((r) =>
-                r.ticker
-                  ? [{ value: r.ticker, label: `${r.chain} (${r.ticker})` }]
-                  : [],
-              ),
-              { value: ALL, label: t("page.allChains") },
-            ]}
-          />
-        )}
+        <div className="flex items-center gap-2">
+          {several && (
+            <SelectField
+              label={t("table.chain")}
+              value={all || !ticker ? ALL : ticker}
+              className="max-w-72 min-w-52"
+              onChange={(next) => {
+                setAll(next === ALL);
+                if (next !== ALL) set({ ticker: next });
+              }}
+              options={[
+                ...rows.flatMap((r) =>
+                  r.ticker
+                    ? [{ value: r.ticker, label: `${r.chain} (${r.ticker})` }]
+                    : [],
+                ),
+                { value: ALL, label: t("page.allChains") },
+              ]}
+            />
+          )}
+          {rows.length > 0 && !synthetic && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => set({ chains: true })}
+            >
+              <ListChecks />
+              {t("chains.title")}
+            </Button>
+          )}
+        </div>
         <span role="status" className="sr-only">
           {busy && t("common.loading")}
         </span>

@@ -420,6 +420,20 @@
     },
     "withheld": "Retenu"
   },
+  "chains": {
+    "counted": "Images comptées",
+    "none": "Aucune enseigne dans cette liste",
+    "pricesTo": "Cours jusqu’au",
+    "remove": "Retirer l’enseigne",
+    "removeOf": "Retirer {{chain}}",
+    "removeText_one": "{{formatted}} magasin, son contour et {{images}} images comptées sont supprimés de cette liste. C’est irréversible.",
+    "removeText_other": "{{formatted}} magasins, leurs contours et {{images}} images comptées sont supprimés de cette liste. C’est irréversible.",
+    "removeTitle": "Retirer {{chain}} ?",
+    "removed": "{{chain}} retirée",
+    "text": "Toutes les enseignes de cette liste. En retirer une supprime ses magasins et ses comptages de cette liste seulement.",
+    "title": "Gérer les enseignes",
+    "withPrices": "Supprimer aussi ses cours, pour toutes les listes"
+  },
   "chart": {
     "asChart": "Afficher en graphique",
     "asTable": "Afficher en tableau",
@@ -1128,7 +1142,7 @@
     },
     "dropHint": "Avec une colonne pour la date et une pour la clôture (ajustée)",
     "dropTitle": "Déposez un fichier CSV de clôtures quotidiennes",
-    "fetchAll": "Tout récupérer",
+    "fetchAll": "Tout actualiser",
     "fetchFailed": "{{symbol}} n’a pas pu être récupéré",
     "fetchedBefore_one": "{{count}} série précédente a été enregistrée.",
     "fetchedBefore_other": "{{count}} séries précédentes ont été enregistrées.",
@@ -1136,6 +1150,7 @@
     "fetched_other": "{{count}} séries de cours récupérées",
     "found_one": "{{formatted}} jour de bourse, {{from}}",
     "found_other": "{{formatted}} jours de bourse, du {{from}} au {{to}}",
+    "getKey": "Obtenir une clé chez {{provider}}",
     "import": "Importer un fichier",
     "importAction": "Importer les cours",
     "importFailed": "Les cours n’ont pas été importés",
@@ -1151,13 +1166,20 @@
     "jumpsText": "Le {{dates}}. Après l’import, l’application demande pour chaque jour si l’action a vraiment bougé ainsi.",
     "jumpsTitle": "Variations de plus de 25 % en un jour",
     "key": "Clé d’API {{provider}}",
+    "keyOnce": "Il vous faut une seule fois une clé gratuite de Twelve Data. Collez-la ici et l’application charge tout elle-même.",
     "kind": "Clôtures",
     "kindAdjusted": "Ajustées",
     "kindRaw": "Non ajustées",
+    "loadAction": "Charger maintenant",
+    "loadFrom": "Depuis {{provider}}. Seuls les symboles sont envoyés.",
+    "loadText": "L’application récupère les cours de clôture de chaque enseigne de cette liste qui n’en a pas encore, et ceux du marché.",
+    "loadTitle": "Charger les cours",
+    "loading": "Chargement des cours : {{symbol}} ({{at}} sur {{total}})",
+    "loadingSlow": "Une clé gratuite permet 8 requêtes par minute. Vous pouvez continuer à travailler.",
     "market": "Série du marché",
     "noColumn": "Aucune",
-    "noFile": "Pas de fichier ? L’application peut récupérer les cours auprès d’un fournisseur avec votre propre clé.",
     "noneStored": "Aucun cours enregistré",
+    "notListed": "Indisponible chez ce fournisseur : {{symbols}}. L’action n’est peut-être plus cotée.",
     "otherFile": "Autre fichier",
     "problem": {
       "ambiguous-date": "Des dates comme 03/04 sont ambiguës",
@@ -1172,8 +1194,12 @@
     },
     "problemRows": "à partir de la ligne {{row}}, {{rows}} au total",
     "problemsTitle": "Le fichier ne peut pas encore être importé",
-    "provider": "Récupérer chez {{provider}}",
-    "providerText": "Avec votre clé, l’application récupère les clôtures ajustées chez {{provider}}. Seul le symbole est envoyé. Les conditions du fournisseur s’appliquent ; les cours sont réservés à votre usage.",
+    "provider": "Charger les cours directement",
+    "providerHint": {
+      "eodhd": "Pour un abonnement payant. La clé gratuite ne couvre qu’un an, trop peu pour un résultat.",
+      "twelvedata": "Recommandé. La clé gratuite suffit : jusqu’à 19 ans, 8 requêtes par minute."
+    },
+    "providerText": "Avec votre propre clé, l’application charge les cours ajustés chez l’un de ces fournisseurs. Seul le symbole est envoyé. Les conditions du fournisseur s’appliquent à vous ; les cours sont pour votre usage personnel.",
     "range": "Période",
     "readFailed": "Le fichier n’a pas pu être lu",
     "remove": "Supprimer les cours",
@@ -1198,7 +1224,8 @@
       "rejected": "Le fournisseur a refusé la clé.",
       "unreachable": "Le fournisseur est injoignable."
     },
-    "toProviders": "Choisir un fournisseur"
+    "toProviders": "Utiliser un autre fournisseur",
+    "useFile": "Utiliser plutôt un fichier"
   },
   "provenance": {
     "capacity": "Capacité",
@@ -1534,7 +1561,7 @@
       "alone": "sans le marché comme comparaison",
       "noMove": "Pas de valeur",
       "none": "Pas encore de cours",
-      "noneNote": "Cours de clôture de {{chain}}, d’un fichier ou de votre fournisseur.",
+      "noneNote": "Cours de clôture de {{chain}}, chargés directement chez un fournisseur.",
       "ready": "Les cours sont là.",
       "title": "Ajouter les cours de l’action"
     }

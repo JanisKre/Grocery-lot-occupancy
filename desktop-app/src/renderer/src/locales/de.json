@@ -420,6 +420,20 @@
     },
     "withheld": "Zurückgehalten"
   },
+  "chains": {
+    "counted": "Gezählte Bilder",
+    "none": "Noch keine Kette in dieser Liste",
+    "pricesTo": "Kurse bis",
+    "remove": "Kette entfernen",
+    "removeOf": "{{chain}} entfernen",
+    "removeText_one": "{{formatted}} Filiale, ihr Umriss und {{images}} gezählte Bilder werden aus dieser Liste gelöscht. Das lässt sich nicht rückgängig machen.",
+    "removeText_other": "{{formatted}} Filialen, ihre Umrisse und {{images}} gezählte Bilder werden aus dieser Liste gelöscht. Das lässt sich nicht rückgängig machen.",
+    "removeTitle": "{{chain}} entfernen?",
+    "removed": "{{chain}} entfernt",
+    "text": "Alle Ketten dieser Liste. Entfernst du eine, werden ihre Filialen und Zählungen nur aus dieser Liste gelöscht.",
+    "title": "Ketten verwalten",
+    "withPrices": "Auch die Aktienkurse löschen, für alle Listen"
+  },
   "chart": {
     "asChart": "Als Diagramm zeigen",
     "asTable": "Als Tabelle zeigen",
@@ -1128,7 +1142,7 @@
     },
     "dropHint": "Mit einer Spalte für das Datum und einer für den (bereinigten) Schlusskurs",
     "dropTitle": "CSV-Datei mit Tagesschlusskursen hierher ziehen",
-    "fetchAll": "Alle abrufen",
+    "fetchAll": "Alle aktualisieren",
     "fetchFailed": "{{symbol}} konnte nicht abgerufen werden",
     "fetchedBefore_one": "{{count}} Reihe davor wurde gespeichert.",
     "fetchedBefore_other": "{{count}} Reihen davor wurden gespeichert.",
@@ -1136,6 +1150,7 @@
     "fetched_other": "{{count}} Kursreihen abgerufen",
     "found_one": "{{formatted}} Handelstag, {{from}}",
     "found_other": "{{formatted}} Handelstage, {{from}} bis {{to}}",
+    "getKey": "Schlüssel bei {{provider}} holen",
     "import": "Datei importieren",
     "importAction": "Kurse importieren",
     "importFailed": "Die Kurse wurden nicht importiert",
@@ -1151,13 +1166,20 @@
     "jumpsText": "Am {{dates}}. Nach dem Import fragt die App für jeden Tag, ob die Aktie sich wirklich so bewegt hat.",
     "jumpsTitle": "Bewegungen über 25 % an einem Tag",
     "key": "API-Schlüssel für {{provider}}",
+    "keyOnce": "Du brauchst einmal einen kostenlosen Schlüssel von Twelve Data. Füge ihn hier ein, dann lädt die App alles selbst.",
     "kind": "Kurse",
     "kindAdjusted": "Bereinigt",
     "kindRaw": "Nicht bereinigt",
+    "loadAction": "Jetzt laden",
+    "loadFrom": "Von {{provider}}. Gesendet werden nur die Ticker.",
+    "loadText": "Die App holt die Tagesschlusskurse aller Ketten dieser Liste, die noch keine haben, und die des Markts.",
+    "loadTitle": "Aktienkurse laden",
+    "loading": "Kurse werden geladen: {{symbol}} ({{at}} von {{total}})",
+    "loadingSlow": "Ein kostenloser Schlüssel erlaubt 8 pro Minute. Du kannst weiterarbeiten.",
     "market": "Marktreihe",
     "noColumn": "Keine",
-    "noFile": "Keine Datei? Die App kann Schlusskurse mit deinem eigenen Schlüssel bei einem Anbieter abrufen.",
     "noneStored": "Keine Kurse gespeichert",
+    "notListed": "Dort nicht verfügbar: {{symbols}}. Vielleicht wird die Aktie nicht mehr gehandelt.",
     "otherFile": "Andere Datei",
     "problem": {
       "ambiguous-date": "Daten wie 03/04 sind zweideutig",
@@ -1172,8 +1194,12 @@
     },
     "problemRows": "ab Zeile {{row}}, insgesamt {{rows}}",
     "problemsTitle": "Die Datei lässt sich noch nicht importieren",
-    "provider": "Abrufen bei {{provider}}",
-    "providerText": "Mit deinem eigenen Schlüssel ruft die App bereinigte Schlusskurse bei {{provider}} ab. Gesendet wird nur der Ticker. Für dich gelten die Bedingungen des Anbieters; die Kurse sind für deinen eigenen Gebrauch.",
+    "provider": "Kurse direkt laden",
+    "providerHint": {
+      "eodhd": "Für ein bezahltes Abo. Der kostenlose Schlüssel deckt nur ein Jahr ab, zu wenig für ein Ergebnis.",
+      "twelvedata": "Empfohlen. Der kostenlose Schlüssel reicht: bis zu 19 Jahre, 8 Abfragen pro Minute."
+    },
+    "providerText": "Mit deinem eigenen Schlüssel lädt die App bereinigte Schlusskurse bei einem dieser Anbieter. Gesendet wird nur der Ticker. Für dich gelten die Bedingungen des Anbieters; die Kurse sind für deinen eigenen Gebrauch.",
     "range": "Zeitraum",
     "readFailed": "Die Datei konnte nicht gelesen werden",
     "remove": "Kurse löschen",
@@ -1198,7 +1224,8 @@
       "rejected": "Der Anbieter hat den Schlüssel abgelehnt.",
       "unreachable": "Der Anbieter ist nicht erreichbar."
     },
-    "toProviders": "Anbieter wählen"
+    "toProviders": "Anderen Anbieter verwenden",
+    "useFile": "Stattdessen eine Datei verwenden"
   },
   "provenance": {
     "capacity": "Kapazität",
@@ -1534,7 +1561,7 @@
       "alone": "ohne den Markt als Vergleich",
       "noMove": "Kein Wert",
       "none": "Noch keine Kurse",
-      "noneNote": "Schlusskurse von {{chain}}, aus einer Datei oder von deinem Anbieter.",
+      "noneNote": "Schlusskurse von {{chain}}, direkt von einem Anbieter geladen.",
       "ready": "Kurse sind da.",
       "title": "Aktienkurse laden"
     }

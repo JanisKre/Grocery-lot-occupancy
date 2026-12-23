@@ -1,8 +1,10 @@
 import { app, safeStorage } from "electron";
 import {
+  PriceProviderSchema,
   SettingsSchema,
   type Language,
   type LlmProvider,
+  type PriceProvider,
   type Settings,
   type SettingsUpdate,
 } from "@shared/types";
@@ -128,7 +130,7 @@ function assertLlmBaseUrl(baseUrl: string): void {
 function withKeyPresence(settings: Settings): Settings {
   return {
     ...settings,
-    hasPriceApiKey: hasSecret(PRICE_KEY),
+    hasPriceApiKey: priceProvider() != null,
     ...(settings.llm
       ? {
           llm: {
@@ -206,22 +208,30 @@ function deleteSecret(key: string): void {
 
 // --- Key of the price provider -----------------------------------------------
 
-const PRICE_KEY = `${PRICE_KEY_PREFIX}eodhd`;
+const priceKeyName = (provider: PriceProvider): string =>
+  `${PRICE_KEY_PREFIX}${provider}`;
 
-export function setPriceApiKey(apiKey: string): void {
-  setSecret(PRICE_KEY, apiKey.trim());
+/** One provider at a time: its key replaces that of the other. */
+export function setPriceApiKey(provider: PriceProvider, apiKey: string): void {
+  setSecret(priceKeyName(provider), apiKey.trim());
+  for (const other of PriceProviderSchema.options)
+    if (other !== provider) deleteSecret(priceKeyName(other));
 }
 
 export function deletePriceApiKey(): void {
-  deleteSecret(PRICE_KEY);
+  for (const provider of PriceProviderSchema.options)
+    deleteSecret(priceKeyName(provider));
 }
 
-export function hasPriceApiKey(): boolean {
-  return hasSecret(PRICE_KEY);
+/** The provider whose key is stored. */
+export function priceProvider(): PriceProvider | null {
+  return (
+    PriceProviderSchema.options.find((p) => hasSecret(priceKeyName(p))) ?? null
+  );
 }
 
-export function getPriceApiKey(): string | null {
-  return getSecret(PRICE_KEY);
+export function getPriceApiKey(provider: PriceProvider): string | null {
+  return getSecret(priceKeyName(provider));
 }
 
 /**

@@ -52,6 +52,7 @@ export const BUILT_IN_EGRESS_HOSTS: readonly string[] = [
   "api.anthropic.com",
   "huggingface.co",
   // Share prices, with the user's own key.
+  "api.twelvedata.com",
   "eodhd.com",
 ];
 

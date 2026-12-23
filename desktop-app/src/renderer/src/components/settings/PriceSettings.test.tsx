@@ -26,7 +26,7 @@ describe("PriceSettings", () => {
         api: {
           priceStatus: async () => ({
             series: [],
-            hasApiKey: false,
+            provider: null,
             providerAllowed: true,
           }),
         } as never,
@@ -49,7 +49,7 @@ describe("PriceSettings", () => {
         api: {
           priceStatus: async () => ({
             series: [],
-            hasApiKey: false,
+            provider: null,
             providerAllowed: true,
           }),
         } as never,
@@ -59,7 +59,12 @@ describe("PriceSettings", () => {
     expect(field.type).toBe("password");
     fireEvent.change(field, { target: { value: "test-value" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(api.setPriceApiKey).toHaveBeenCalledOnce());
+    await waitFor(() =>
+      expect(api.setPriceApiKey).toHaveBeenCalledWith({
+        provider: "twelvedata",
+        apiKey: "test-value",
+      }),
+    );
     await waitFor(() => expect(field.value).toBe(""));
   });
 });
@@ -114,7 +119,7 @@ describe("large moves in the held-out period", () => {
               { ...info, symbol: "EX1", role: "chain" },
               { ...info, symbol: "SPY", role: "market" },
             ],
-            hasApiKey: false,
+            provider: null,
             providerAllowed: true,
           }),
         } as never,

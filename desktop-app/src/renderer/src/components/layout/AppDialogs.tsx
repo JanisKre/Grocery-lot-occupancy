@@ -19,6 +19,10 @@ const AddStoresDialog = lazy(async () => ({
   default: (await import("@renderer/components/stores/AddStoresDialog"))
     .AddStoresDialog,
 }));
+const ChainsDialog = lazy(async () => ({
+  default: (await import("@renderer/components/stores/ChainsDialog"))
+    .ChainsDialog,
+}));
 const MergedStoresDialog = lazy(async () => ({
   default: (await import("@renderer/components/stores/MergedStoresDialog"))
     .MergedStoresDialog,
@@ -59,6 +63,7 @@ export function AppDialogs(): React.JSX.Element {
         {view.chatOpen && <ChatPanel />}
         {view.paletteOpen && <CommandPalette />}
         {view.addStores && <AddStoresDialog tab={view.addStores} />}
+        {view.chains && watchlist && <ChainsDialog />}
         {view.merged && <MergedStoresDialog {...view.merged} />}
         {view.quarter && watchlist && (
           <QuarterDialog

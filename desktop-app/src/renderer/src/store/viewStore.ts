@@ -26,8 +26,10 @@ interface ViewState {
   addStores: AddStoresTab | null;
   /** Stores that were not added because they are there already. */
   merged: { stores: MergedStore[]; total: number } | null;
-  /** The price import, for a chain's ticker or the market series. */
-  priceImport: { symbol: string; role: PriceRole } | null;
+  /** The list of chains, to remove one. */
+  chains: boolean;
+  /** Loading prices, for a chain or the market; `file`: from a file. */
+  priceImport: { symbol: string; role: PriceRole; file?: boolean } | null;
   /** The large moves of a stored series, to be confirmed or not. */
   priceJumps: { symbol: string; role: PriceRole } | null;
   /** The store whose details are open. */
@@ -65,6 +67,7 @@ export const useViewStore = create<ViewState>((set) => ({
   exportOpen: false,
   addStores: null,
   merged: null,
+  chains: false,
   priceImport: null,
   priceJumps: null,
   store: null,

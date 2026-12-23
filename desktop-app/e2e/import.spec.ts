@@ -87,7 +87,12 @@ test("a price file: wrong files are refused, a good one gives a result", async (
   await expectAtMostOneMainButton(page);
 
   await main.getByRole("button", { name: "Load prices" }).click();
-  const dialog = page.getByRole("dialog", { name: "Import share prices" });
+  const dialog = page.getByRole("dialog", { name: "Load share prices" });
+  // Without a key the way to one comes first, the file is folded away.
+  await expect(
+    dialog.getByRole("link", { name: "Get a key from Twelve Data" }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Use a file instead" }).click();
   const submit = dialog.getByRole("button", { name: "Import prices" });
   const wrong: [name: string, content: string, problem: RegExp][] = [
     ["days.csv", "Date,Close\n03/04/2024,10\n05/06/2024,11\n", /two ways/],
@@ -185,4 +190,30 @@ test("a watchlist file opened from the file manager is added", async ({
     [basename(path), folder],
   );
   await expect.poll(async () => (await watchlists()).length).toBe(2);
+});
+
+test("a chain is removed with its stores, its prices on request", async ({
+  launch,
+  folder,
+}) => {
+  const { page } = await launchMeasured(launch, folder, { prices: true });
+  await page.getByRole("button", { name: "Manage chains" }).click();
+  const dialog = page.getByRole("dialog", { name: "Manage chains" });
+  await expect(dialog.getByRole("row", { name: /KR/ })).toContainText(
+    `${STORES}`,
+  );
+  await dialog.getByRole("button", { name: `Remove ${CHAIN}` }).click();
+  const confirm = page.getByRole("dialog", { name: `Remove ${CHAIN}?` });
+  await expect(confirm).toContainText(`${STORES} stores`);
+  await confirm.getByRole("checkbox").click();
+  await confirm.getByRole("button", { name: "Remove chain" }).click();
+  await expect(confirm).toBeHidden();
+  await expect(dialog).toContainText("No chain in this list yet");
+  await dialog.getByRole("button", { name: "Done" }).click();
+  expect(
+    await page.evaluate(async () => ({
+      stores: (await window.api.listWatchlists()).map((w) => w.stores),
+      series: (await window.api.priceStatus()).series.length,
+    })),
+  ).toEqual({ stores: [0], series: 0 });
 });

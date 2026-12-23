@@ -13,6 +13,9 @@ describe("isBuiltInEgressUrl", () => {
       isBuiltInEgressUrl("https://nominatim.openstreetmap.org/search?q=a"),
     ).toBe(true);
     expect(isBuiltInEgressUrl("https://EODHD.com/api/eod/SPY.US")).toBe(true);
+    expect(isBuiltInEgressUrl("https://api.twelvedata.com/time_series")).toBe(
+      true,
+    );
     expect(
       isBuiltInEgressUrl("https://wayback.maptiles.arcgis.com/arcgis/rest"),
     ).toBe(true);

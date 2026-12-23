@@ -196,7 +196,8 @@ const HOST_POLICIES: Record<string, HostPolicy> = {
   // keeps parallel captures from stacking up on the archive.
   "wayback.maptiles.arcgis.com": { maxConcurrent: 10 },
   "metadata.maptiles.arcgis.com": { maxConcurrent: 8 },
-  // The price provider limits requests per minute and day.
+  // The price providers limit requests per minute and day.
+  "api.twelvedata.com": { maxConcurrent: 1 },
   "eodhd.com": { maxConcurrent: 1 },
 };
 

@@ -56,6 +56,16 @@ The arrow keys step through the images. An open store has the page to itself;
 "Back to all stores" leads to the map or table. The example has no real
 places, so it opens with a store instead of an empty map.
 
+**Chains** are managed in one dialog, reached from both pages
+(`stores/ChainsDialog`): what is stored of each, and removing one with all its
+stores after a question that names what is lost. Its share prices stay unless
+the box is ticked, since every list uses them.
+
+**Share prices** are loaded with one button for every chain that has none, and
+the market (`prices/PriceImportDialog`, `lib/loadPrices`). Without a key the
+dialog asks for one and then loads; a file is folded away below. A toast
+follows the run on every page.
+
 A chain-quarter and the details of a store open as dialogs over the page
 (`prices/QuarterDialog`, `stores/StoreDialog`). `layout/AppDialogs` holds every
 dialog that more than one page can open; `store/viewStore` says which one is

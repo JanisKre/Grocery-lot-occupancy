@@ -30,8 +30,8 @@ stay on your computer. It describes data and gives no investment advice.
 
 What it does not do:
 
-- **It ships no share prices.** You import a CSV file or connect a provider
-  with your own key.
+- **It ships no share prices.** The app loads them from a provider with your
+  own free key, or from a CSV file.
 - **It is not a trading signal.** Archived images appear a median of about
   a year after they were taken, and there are few of them: about 0.3 usable
   images per store and year. For many chains the honest answer is "too few

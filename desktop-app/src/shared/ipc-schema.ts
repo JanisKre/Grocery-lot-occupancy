@@ -69,6 +69,7 @@ import {
   PRICE_FILE_MAX_CHARS,
   PriceColumnsSchema,
   PricePreviewSchema,
+  PriceProviderSchema,
   PriceRoleSchema,
   PriceSeriesInfoSchema,
   QuarterAnalysisSchema,
@@ -125,7 +126,8 @@ const PriceFileSchema = z.object({
 const PriceStatusSchema = z.object({
   /** Stored series without their prices. */
   series: z.array(PriceSeriesInfoSchema).max(1_000),
-  hasApiKey: z.boolean(),
+  /** The provider whose key is stored; there is one at a time. */
+  provider: PriceProviderSchema.nullable(),
   /** False: the administrator switched the provider off. */
   providerAllowed: z.boolean(),
 });
@@ -256,7 +258,11 @@ export const ipcRequest = {
     confirmed: z.boolean(),
   }),
   "prices:remove": z.object({ symbol: TickerSchema, role: PriceRoleSchema }),
-  "prices:setKey": z.object({ apiKey: ApiKeySchema }),
+  /** Replaces the key of the other provider. */
+  "prices:setKey": z.object({
+    provider: PriceProviderSchema,
+    apiKey: ApiKeySchema,
+  }),
   "prices:deleteKey": z.void(),
   "prices:testKey": z.void(),
 

@@ -123,8 +123,29 @@ says so before the first import.
 
 ## Prices
 
-The app ships none. You import a CSV file (date, close, adjusted close) or
-use a provider with your own key. A series is always replaced as a whole.
+The app ships none. It loads them for every chain of the list and the market
+with your own key from one provider:
+
+| Provider | What it needs | Reach |
+| --- | --- | --- |
+| Twelve Data (suggested) | a free key; 8 requests a minute, 800 a day | up to 19 years are asked for |
+| EODHD | a paid plan; the free key covers one year | everything it has |
+
+Both give closes adjusted for splits and dividends. From Twelve Data only US
+listings in US dollars are taken, since a ticker that is no longer used in the
+US can be another firm's elsewhere, and the current day is left out, because
+its close is not final. The shares of chains that are no longer listed are
+usually missing there. A CSV file (date, close, adjusted close) is the other
+way. A series is always replaced as a whole.
+
+Looked at on 23 December 2026 and not used: Tiingo (its free plan forbids
+storing the data), Alpha Vantage (adjusted closes only in paid plans), Yahoo
+Finance (its terms forbid automated access) and Stooq (reported to ask for a
+key behind a captcha). Twelve Data allows storing for one's own use but refers
+to time limits in its documentation, where none was found; read its
+[terms](https://twelvedata.com/terms) before you use the prices for more than
+your own work.
+
 Source, retrieval date, file hash and whether it is adjusted are kept with
 it. Exports contain returns, not prices.
 

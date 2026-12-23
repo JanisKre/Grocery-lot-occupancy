@@ -1,4 +1,4 @@
-/** Share prices the user brings: imported files or one data provider. */
+/** Share prices the user brings: loaded from a data provider, or files. */
 import { z } from "zod";
 import { IsoDaySchema, TimestampSchema } from "./geometry";
 import { TickerSchema } from "./store";
@@ -13,7 +13,15 @@ export type PriceRole = z.infer<typeof PriceRoleSchema>;
 /** Suggested symbol of the market series: a fund on the S&P 500. */
 export const DEFAULT_MARKET_SYMBOL = "SPY";
 
-export const PriceSourceSchema = z.enum(["file", "eodhd", "synthetic"]);
+/** The data providers, the suggested one first. */
+export const PriceProviderSchema = z.enum(["twelvedata", "eodhd"]);
+export type PriceProvider = z.infer<typeof PriceProviderSchema>;
+
+export const PriceSourceSchema = z.enum([
+  "file",
+  ...PriceProviderSchema.options,
+  "synthetic",
+]);
 export type PriceSource = z.infer<typeof PriceSourceSchema>;
 
 /** A larger move from one close to the next, up or down, is a jump. */

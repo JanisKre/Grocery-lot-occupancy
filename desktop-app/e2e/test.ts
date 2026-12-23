@@ -84,7 +84,8 @@ export async function launchMeasured(
 /** Imports a price file from the page of a chain without prices. */
 export async function importPrices(page: Page, path: string): Promise<void> {
   await mainOf(page).getByRole("button", { name: "Load prices" }).click();
-  const dialog = page.getByRole("dialog", { name: "Import share prices" });
+  const dialog = page.getByRole("dialog", { name: "Load share prices" });
+  await dialog.getByRole("button", { name: "Use a file instead" }).click();
   await dialog.locator("input[type=file]").setInputFiles(path);
   await dialog.getByRole("button", { name: "Import prices" }).click();
   await expect(dialog).toBeHidden();

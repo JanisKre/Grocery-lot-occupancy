@@ -15,7 +15,7 @@ without side effects live in `src/shared/` (`analysis/`, `image-series.ts`).
 | `imagery/`      | Tiles, capture dates, Esri Wayback versions, the user's own tile source, the detector and its download       |
 | `image-series/` | Counts a store's images, stores the vehicles found, derives the count on the lot, reviews ([docs][series])   |
 | `jobs/`         | Model, outline, images and counts for many stores in the background, one job at a time                       |
-| `prices/`       | Price files and EODHD; stores each series with source, date and hash                                         |
+| `prices/`       | Prices from Twelve Data or EODHD, or files; stores each series with source, date and hash                    |
 | `analysis/`     | Collects the input for `shared/analysis/`, records pairings and held-out openings ([docs][method])           |
 | `export/`       | Tables (CSV, Excel) and pictures with sources and limits, without Esri counts unless asked                   |
 | `ai/`           | Optional assistant over the open watchlist, connection test, local models, log of every request              |

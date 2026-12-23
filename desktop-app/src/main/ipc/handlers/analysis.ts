@@ -48,7 +48,9 @@ export function registerAnalysisHandlers(): void {
   handle(IPC.confirmPriceJump, (request) => confirmPriceJump(request));
   handle(IPC.removePrices, ({ symbol, role }) => removePrices(symbol, role));
   // Keys go in, never out.
-  handle(IPC.setPriceApiKey, ({ apiKey }) => setPriceApiKey(apiKey));
+  handle(IPC.setPriceApiKey, ({ provider, apiKey }) =>
+    setPriceApiKey(provider, apiKey),
+  );
   handle(IPC.deletePriceApiKey, () => deletePriceApiKey());
   handle(IPC.testPriceApiKey, () => testPriceKey());
 }

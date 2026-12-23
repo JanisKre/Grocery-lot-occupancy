@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { List, Map as MapIcon, Plus, Search } from "lucide-react";
+import { List, ListChecks, Map as MapIcon, Plus, Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { AnalyseButton } from "@renderer/components/layout/AnalyseButton";
 import { StoresMap } from "@renderer/components/map/StoresMap";
@@ -39,7 +39,7 @@ export function StoresPage(): React.JSX.Element {
   const { byStore } = useOccupancy();
   const { counted, total, silent, running } = useAnalyse();
   const [query, setQuery] = useState("");
-  const [chain, setChain] = useState(ALL);
+  const [chosenChain, setChain] = useState(ALL);
   const { stores: all, synthetic } = watchlist;
 
   const chains = useMemo(
@@ -47,6 +47,8 @@ export function StoresPage(): React.JSX.Element {
       [...new Set(all.map((s) => s.chain))].sort((a, b) => a.localeCompare(b)),
     [all],
   );
+  // The chosen chain may have been removed from the list.
+  const chain = chains.includes(chosenChain) ? chosenChain : ALL;
   const stores = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     return all.filter((s) => {
@@ -114,15 +116,26 @@ export function StoresPage(): React.JSX.Element {
           </p>
           <AnalyseButton compact />
           {!synthetic && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="ml-auto"
-              onClick={() => set({ addStores: "chains" })}
-            >
-              <Plus />
-              {t("start.addStores")}
-            </Button>
+            <div className="ml-auto flex gap-2">
+              {all.length > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => set({ chains: true })}
+                >
+                  <ListChecks />
+                  {t("chains.title")}
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => set({ addStores: "chains" })}
+              >
+                <Plus />
+                {t("start.addStores")}
+              </Button>
+            </div>
           )}
           {silent.length > 0 && (
             <p className="basis-full text-xs text-muted-foreground">

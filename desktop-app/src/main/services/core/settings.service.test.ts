@@ -32,6 +32,7 @@ import {
   getLlmApiKey,
   getPriceApiKey,
   setLlmApiKey,
+  priceProvider,
   setPriceApiKey,
   setSettings,
 } from "./settings.service";
@@ -326,7 +327,7 @@ describe("settings persistence", () => {
       const store = useStore({ "app.settings": settingsJson({}) });
       mocks.safeStorage.getSelectedStorageBackend.mockReturnValue("basic_text");
       expect(() => setLlmApiKey("openai", "k")).toThrow(KEYCHAIN_WEAK);
-      expect(() => setPriceApiKey("k")).toThrow(KEYCHAIN_WEAK);
+      expect(() => setPriceApiKey("eodhd", "k")).toThrow(KEYCHAIN_WEAK);
       expect(store.has("llm.apikey.openai")).toBe(false);
       mocks.safeStorage.getSelectedStorageBackend.mockReturnValue(
         "gnome_libsecret",
@@ -341,11 +342,15 @@ describe("settings persistence", () => {
 
   it("keeps the price provider's key encrypted and removes it", () => {
     const store = useStore({});
-    setPriceApiKey(" api-key ");
+    setPriceApiKey("eodhd", " api-key ");
     expect(store.get("prices.apikey.eodhd")).not.toContain("api-key");
-    expect(getPriceApiKey()).toBe("api-key");
+    expect(getPriceApiKey("eodhd")).toBe("api-key");
+    // One provider at a time.
+    setPriceApiKey("twelvedata", "other-key");
+    expect(priceProvider()).toBe("twelvedata");
+    expect(getPriceApiKey("eodhd")).toBeNull();
     deletePriceApiKey();
-    expect(getPriceApiKey()).toBeNull();
+    expect(priceProvider()).toBeNull();
     expect(getSettings().hasPriceApiKey).toBe(false);
   });
 });

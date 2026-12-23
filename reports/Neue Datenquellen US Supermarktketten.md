@@ -23,19 +23,19 @@ Die Reihenfolge ist mein Urteil. Sie gewichtet, ob eine Quelle eine bekannte Lü
 
 ## Die Filialliste hat große Lücken bei Billigketten
 
-Das **SNAP-Register** führt alle Händler, die in den vergangenen 20 Jahren zugelassen waren ([USDA](https://fns-prod.azureedge.us/snap/retailer-locator/data)). Die Datei ist 24 MB groß und stammt vom 19. Februar 2026. Sie enthält je Eintrag Adresse, Koordinaten, Zulassungs- und Enddatum. In einer Stichprobe für Alabama wurden die offenen SNAP-Filialen mit unserer OSM-Liste verglichen. Als Treffer zählte ein Punkt derselben Kette im Umkreis von 500 m ([SNAP-Datei](https://fns-prod.azureedge.us/sites/default/files/resource-files/snap-retailer-locator-data2005-2025.zip)).
+Das **SNAP-Register** führt alle Händler, die in den vergangenen 20 Jahren zugelassen waren ([USDA](https://fns-prod.azureedge.us/snap/retailer-locator/data)). Die Datei ist 24 MB groß und stammt vom 19. Februar 2026. Sie enthält je Eintrag Adresse, Koordinaten, Zulassungs- und Enddatum. Der landesweite Abgleich vom 22. Dezember 2026 vergleicht unsere OSM-Liste mit SNAP und mit All The Places. Als Treffer zählt eine Filiale derselben Kette im Umkreis von 500 m. Die Tabelle zeigt, wie viele Filialen von All The Places in OSM gefunden wurden.
 
-| Kette in Alabama | In OSM gefunden | Anteil |
+| Kette | In OSM gefunden | Anteil |
 | --- | --- | --- |
-| Family Dollar | 48 von 169 | 28 % |
-| Dollar General | 398 von 993 | **40 %** |
-| Dollar Tree | 74 von 144 | 51 % |
-| CVS | 95 von 137 | 69 % |
-| Walgreens | 87 von 119 | 73 % |
-| Walmart | 127 von 130 | 98 % |
-| Target | 23 von 23 | 100 % |
+| Family Dollar | 3.514 von 7.080 | 50 % |
+| Dollar General | 10.937 von 20.532 | **53 %** |
+| Dollar Tree | 5.232 von 9.129 | 57 % |
+| CVS | 5.436 von 8.985 | 61 % |
+| Walgreens | 6.212 von 7.848 | 79 % |
+| Target | 2.001 von 2.027 | 99 % |
+| Walmart | 4.432 von 4.435 | 100 % |
 
-Die Lücken hängen also stark von der Kette ab. Das ist nur ein Bundesstaat; landesweite Zahlen fehlen noch. SNAP hilft zudem nur bei Händlern mit Lebensmitteln. Gesehen wurden 14 der 38 Firmen, bis zu vier weitere sind zu erwarten. Baumärkte und Bekleidungsketten fehlen.
+Die Lücken hängen also stark von der Kette ab. Über alle 39 Ketten mit Koordinaten sind es 67 %. 17.785 Filialen stehen in beiden anderen Quellen, aber nicht in OSM, davon 8.763 von Dollar General. Methode, alle Ketten und Grenzen stehen in [datasets/README.md](../datasets/README.md). SNAP hilft nur bei Händlern mit Lebensmitteln: 18 der 38 Firmen sind enthalten. Baumärkte und Bekleidungsketten fehlen.
 
 Die Datumsangaben sind Hinweise, keine Belege. Eine Filiale kann vor ihrer Zulassung geöffnet haben, und ein Enddatum beweist keine Schließung. Außerdem sind etwa 23 % der Einträge nicht verknüpfte Dubletten ([Nathan 2025](https://scholarsjunction.msstate.edu/td/6675)). Einträge müssen deshalb vor dem Zählen über Filialnummer und Adresse zusammengeführt werden.
 
@@ -103,7 +103,7 @@ Bei den Ergebnisgrößen ist die Lage besser. **Y3 lässt sich aus den XBRL-Date
 | Abschnitt 6, Mindestgröße | Kaufbilder kosten dafür nach meiner Rechnung voraussichtlich einen sechsstelligen Betrag | Budgetgrenze setzen, bevor die Bildquelle bestimmt wird |
 | Abschnitt 1, bisher Gesehenes | Bei der Recherche tauchten Zahlen von Stichprobenfirmen auf, siehe unten | Entscheiden, ob das protokolliert wird |
 
-**Zum letzten Punkt:** Die Notizdatei `visits_transactions.md` enthält einige Besuchs- und Kartenzahlen einzelner Ketten aus 2026. Suchauszüge zeigten den Recherchierenden außerdem wenige Zahlen zu Costco, Walgreens und Grocery Outlet. Ein Teil davon liegt im zurückgehaltenen Zeitraum ab 2025. Dieser Bericht gibt keine dieser Zahlen wieder. Wer später Parkplatzumrisse festlegt, sollte die Datei vorsichtshalber nicht lesen.
+**Zum letzten Punkt:** Die ursprüngliche Notizdatei `visits_transactions.md` enthielt Besuchs- und Kartenzahlen einzelner Ketten, überwiegend aus 2026. In der veröffentlichten Fassung sind sie entfernt. Suchauszüge zeigten den Recherchierenden außerdem wenige Zahlen zu Costco, Walgreens und Grocery Outlet. Ein Teil davon liegt im zurückgehaltenen Zeitraum ab 2025. Dieser Bericht gibt keine dieser Zahlen wieder. Wer später Parkplatzumrisse festlegt, sollte die ursprüngliche Fassung vorsichtshalber nicht lesen.
 
 ## Was du zurückstellen oder weglassen kannst
 
@@ -125,4 +125,4 @@ Bei den Ergebnisgrößen ist die Lage besser. **Y3 lässt sich aus den XBRL-Date
 
 Der Engpass liegt weniger bei weiteren Datenquellen als bei Nutzungsrechten und beim Umfang der Bilder. Die freien Register und Wetterdaten machen die Studie sauberer, liefern aber keine zusätzliche Zählung. Mit dem Wegfall von Dewey fehlt zudem die Prüfung, die einen teuren Bildkauf rechtfertigen sollte. Sentinel-1 bleibt damit die einzige geprüfte Bildquelle mit dichter Zeitreihe ohne Kaufpreis. Ob das Radar Änderungen von wenigen Prozentpunkten auflöst, ist aber nicht gezeigt.
 
-Ich würde deshalb zuerst SNAP und All The Places mit der Filialliste abgleichen und die Wetterregel festschreiben. Parallel können drei Anfragen hinausgehen: an SkyWatch zu Mindestfläche und Archivdichte, an Vantor zur Veröffentlichung von Zählungen mit Aufnahmetag und an Sharadar zu den Renditen. Erst mit diesen Antworten lässt sich entscheiden, ob die bestätigende Studie in der geplanten Größe machbar ist.
+Der Abgleich von SNAP und All The Places mit der Filialliste ist erledigt. Als Nächstes würde ich entscheiden, ob All The Places die Lücken füllen soll, und die Wetterregel festschreiben. Parallel können drei Anfragen hinausgehen: an SkyWatch zu Mindestfläche und Archivdichte, an Vantor zur Veröffentlichung von Zählungen mit Aufnahmetag und an Sharadar zu den Renditen. Erst mit diesen Antworten lässt sich entscheiden, ob die bestätigende Studie in der geplanten Größe machbar ist.

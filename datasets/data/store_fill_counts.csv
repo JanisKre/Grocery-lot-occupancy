@@ -1,0 +1,43 @@
+ticker,chain,osm,atp,median_m,added,why_not
+WMT,Walmart,4607,4435,8,3,
+WMT,Sam's Club,601,596,9,2,
+KR,Kroger banners,2581,2403,7,168,
+COST,Costco,642,655,75,19,
+TGT,Target,2008,2027,65,24,
+ACI,Albertsons banners,2205,2213,7,66,
+BJ,BJ's Wholesale Club,239,270,209,0,points too far off
+SFM,Sprouts,422,519,18,104,
+GO,Grocery Outlet,467,531,49,145,
+DG,Dollar General,11389,20532,22,9534,
+DLTR,Dollar Tree,5516,9129,12,3756,
+DLTR,Family Dollar,4269,7080,7,3414,
+WMK,Weis,171,,,0,no spider
+IMKTA,Ingles,166,187,181,0,points too far off
+NGVC,Natural Grocers,146,177,14,32,
+SFS,Smart & Final,195,253,58,63,
+BIG,Big Lots,682,209,19,58,
+OLLI,Ollie's,318,719,32,412,
+FIVE,Five Below,1126,2068,15,959,
+CVS,CVS,5901,7079,6,1176,
+WBA,Walgreens,6772,7848,11,1323,
+RAD,Rite Aid,992,,,0,no spider
+KSS,Kohl's,1088,1148,17,85,
+M,Macy's,452,426,52,47,
+DDS,Dillard's,265,272,70,43,
+JCP,JCPenney,624,622,10,63,
+TJX,TJ Maxx,1035,1285,204,0,points too far off
+TJX,Marshalls,941,1203,182,0,points too far off
+TJX,HomeGoods,498,942,150,0,points too far off
+TJX,Sierra,63,162,80,66,
+ROST,Ross,1446,1984,23,549,
+BURL,Burlington,835,1287,32,538,
+HD,Home Depot,2019,2020,22,54,
+LOW,Lowe's,1746,,,0,no locations
+TSCO,Tractor Supply,1608,2478,25,896,
+FND,Floor & Decor,158,287,25,135,
+BBY,Best Buy,932,944,7,63,
+DKS,Dick's Sporting Goods,678,783,22,131,
+DKS,Golf Galaxy,63,114,18,45,
+ASO,Academy,275,349,9,76,
+MIK,Michaels,1035,1213,29,219,
+WOOF,Petco,1169,1372,9,261,

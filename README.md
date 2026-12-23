@@ -19,7 +19,7 @@ stay on your computer. It describes data and gives no investment advice.
   ago, and does its share then rise when it reports the quarter? The page
   leads from the images over the counted vehicles and the change in fill to
   the share price, and says in a plain sentence whether the data show a link.
-- **Stores.** Pick stores from 68,932 US locations of 38 listed chains, a
+- **Stores.** Pick stores from 93,461 US locations of 38 listed chains, a
   file or an address. A click on a store shows every dated image of it. The
   outline of each parking lot comes from OpenStreetMap and can be redrawn.
 - **One analysis.** "Start analysis" finds the lots, loads every archived
@@ -69,7 +69,7 @@ data are loaded (draft, not yet frozen).
 | --- | --- |
 | `desktop-app/` | The app (Electron): stores, lot outlines, imagery, vehicle detection, occupancy, share prices |
 | `training/` | Training studio and pipeline of the vehicle detector |
-| `datasets/` | Candidate firms, their banners and store locations from OpenStreetMap; sample store lists for the app |
+| `datasets/` | Candidate firms, their banners and store locations from OpenStreetMap and All The Places; sample store lists for the app |
 | `research/SPECIFICATION.md` | Study specification: hypotheses, sample, measurement, outcomes, tests, placebos |
 | `research/imagery_density/` | Feasibility measurement: how many dated images the Esri Wayback archive holds per store |
 | `research/sentinel1_density/` | Feasibility measurement: how often and at what local time Sentinel-1 passes a store |
@@ -102,7 +102,7 @@ vehicle counted:
 | Question | Result | Write-up |
 | --- | --- | --- |
 | Does Sentinel-1 radar pass often enough? | A median of 7 passes per store and quarter in one viewing geometry, against 0.3 usable Wayback images per year. Every pass is at about 06:00 or 18:00 local solar time; whether backscatter tracks fill is untested | [research/sentinel1_density/README.md](./research/sentinel1_density/README.md) |
-| Is another firm's store in the same image? | 75 % of 68,932 stores have one within 1 km, 97 % within 15 km; at 60 sampled stores the nearest one is in the same image for 182 of 185 usable images | [research/scene_pairs/README.md](./research/scene_pairs/README.md) |
+| Is another firm's store in the same image? | 75 % of the 68,932 OpenStreetMap stores have one within 1 km, 97 % within 15 km; at 60 sampled stores the nearest one is in the same image for 182 of 185 usable images | [research/scene_pairs/README.md](./research/scene_pairs/README.md) |
 | Does the radar see a closed store? | Yes: at 60 Costco stores the lot's backscatter is 1.3 dB lower on weekday closing days than on neighbouring open weekdays (95 % interval 1.0 to 1.6 dB); roofs and other days show nothing. The whole closed-to-open difference is 1.2 times the noise of one pass | [research/sentinel1_pilot/README.md](./research/sentinel1_pilot/README.md) |
 | Do images exist on closing days and during the King Soopers strikes? | Wayback: a few for Costco, none for the strikes. Sentinel-1: for every chain and for the strike of February 2025, not for January 2022 | [research/validation/README.md](./research/validation/README.md) |
 
@@ -124,7 +124,8 @@ security baseline.
 AGPL-3.0-only (see [LICENSE](./LICENSE)).
 The detector weights are AGPL-3.0; their training data includes sources
 released for research only (training/README.md, "Licences").
-Store data © OpenStreetMap contributors, ODbL 1.0.
+Store data © OpenStreetMap contributors, ODbL 1.0; stores missing there from
+[All The Places](https://www.alltheplaces.xyz/), CC0.
 
 Esri's terms for automated counting on World Imagery are not settled
 (docs/wayback-archive.md). Wayback imagery is used here for

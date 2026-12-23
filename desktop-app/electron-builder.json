@@ -13,7 +13,11 @@
     {
       "from": "../datasets/data",
       "to": "data",
-      "filter": ["retail_stores_us_all.csv", "firms.csv"]
+      "filter": [
+        "retail_stores_us_all.csv",
+        "retail_stores_us_atp.csv",
+        "firms.csv"
+      ]
     },
     {
       "from": "../research/outcomes/data",

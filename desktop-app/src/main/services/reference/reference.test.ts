@@ -22,7 +22,7 @@ describe("bundled data", () => {
   it("lists every firm of the study with its stores", () => {
     const catalogue = CatalogueSchema.parse(readCatalogue());
     expect(catalogue.chains).toHaveLength(38);
-    expect(catalogue.chains.reduce((s, c) => s + c.stores, 0)).toBe(68_932);
+    expect(catalogue.chains.reduce((s, c) => s + c.stores, 0)).toBe(93_461);
     const kroger = catalogue.chains.find((c) => c.ticker === "KR")!;
     expect(kroger).toMatchObject({ grocery: true, delistedIn: null });
     expect(
@@ -32,6 +32,23 @@ describe("bundled data", () => {
     expect(catalogue.chains.find((c) => c.ticker === "BIG")!.delistedIn).toBe(
       2024,
     );
+  });
+
+  it("adds the stores OpenStreetMap lacks, without an object of its own", () => {
+    const { stores } = sampleCatalogue({
+      tickers: ["DG"],
+      perChain: null,
+      states: ["AL"],
+      seed: STUDY_SEED,
+    });
+    const added = stores.filter((s) => !s.osm);
+    expect(added.length).toBeGreaterThan(300);
+    expect(added.length).toBeLessThan(stores.length);
+    expect(added[0]).toMatchObject({
+      banner: "Dollar General",
+      source: "catalogue",
+      retrievedOn: "2026-12-05",
+    });
   });
 
   it("knows firms by name and by the brand on the building", () => {
@@ -149,7 +166,7 @@ describe("the whole catalogue", () => {
   }).stores;
 
   it("loses no store when it is added", () => {
-    expect(stores).toHaveLength(68_932);
+    expect(stores).toHaveLength(93_461);
     expect(dedupeStores([], stores).duplicates).toEqual([]);
   });
 
@@ -162,9 +179,14 @@ describe("the whole catalogue", () => {
       lon,
     }));
     const { duplicates } = dedupeStores([], rows);
-    // The same brand twice within 150 m: mostly one store mapped twice.
-    expect(duplicates.length).toBeLessThan(35);
-    for (const { row, of } of duplicates) expect(row.chain).toBe(of.chain);
+    // The same brand twice within 150 m: mostly one store mapped twice. Some
+    // are a store in the building of another chain that has left it, where
+    // OpenStreetMap has the new name but still the old brand.
+    expect(duplicates.length).toBeLessThan(45);
+    const added = (row: unknown): boolean =>
+      !stores[rows.indexOf(row as (typeof rows)[number])].osm;
+    for (const { row, of } of duplicates)
+      if (row.chain !== of.chain) expect(added(row) !== added(of)).toBe(true);
   });
 });
 

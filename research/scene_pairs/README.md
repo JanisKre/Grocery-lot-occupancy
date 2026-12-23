@@ -102,6 +102,8 @@ vendor; the other 73 come from aerial surveys and regional sources.
 ## Limits
 
 - Distances are between mapped points (store building or node), not lots.
+- The 24,529 stores added from All The Places on 23 December 2026 are not in
+  these figures.
 - Stores missing in OpenStreetMap lower the shares (`datasets/README.md`,
   "Limits"); stores closed but still mapped raise them.
 - "Same capture date and vendor family" is taken as the same image. Two

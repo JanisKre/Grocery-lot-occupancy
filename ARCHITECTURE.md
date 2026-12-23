@@ -51,7 +51,7 @@ Consequences worth knowing:
 
 ## From store to figure
 
-1. `reference/` reads the bundled lists: 68,932 stores, 38 firms, fiscal
+1. `reference/` reads the bundled lists: 93,461 stores, 38 firms, fiscal
    quarters, times of the earnings reports.
 2. `lots/` proposes a lot outline from OpenStreetMap: from an Overpass server
    or, if none answers within ten seconds, from the vector tiles of the

@@ -22,7 +22,7 @@
     "about": "etwa {{value}} je Quartal vergleichbar",
     "allStores": "Alle Filialen",
     "andAnalyse": "Hinzufügen und auswerten",
-    "asOf": "Standorte: OpenStreetMap, Stand {{date}}",
+    "asOf": "Standorte: OpenStreetMap und All The Places, Stand {{date}}",
     "cutDensest": "{{chain}} käme nur auf {{part}} von {{all}} Filialen. Freie Bilder reichen voraussichtlich nur mit allen.",
     "cutText": "Jede Kette bekommt gleich viele Filialen, höchstens so viele, wie sie hat; gezogen wird zufällig. Für ganze Ketten wähle weniger.",
     "cutTitle": "Nur {{room}} der {{asked}} gewählten Filialen haben Platz",
@@ -1402,7 +1402,7 @@
     "retrieved": "Standort vom",
     "saveFailed": "Die Änderung wurde nicht gespeichert",
     "sourceOf": {
-      "catalogue": "Filialliste der App (OpenStreetMap)",
+      "catalogue": "Filialliste der App (OpenStreetMap, All The Places)",
       "import": "Importierte Datei",
       "manual": "Von dir eingetragen",
       "synthetic": "Beispiel, erfunden"

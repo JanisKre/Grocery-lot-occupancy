@@ -77,6 +77,13 @@ class Atp(unittest.TestCase):
         self.assertEqual((len(rows), unlocated), (1, 1))
         self.assertEqual(len(atp_rows([pharmacy], "CVS", "Q1")[0]), 1)
 
+    def test_counters_and_closed_stores_are_dropped(self):
+        features = [self.feature(), self.feature(located_in="Target"),
+                    self.feature(end_date="yes"), self.feature(name="Vons - CLOSED"),
+                    self.feature(opening_hours="Mo-Su closed"),
+                    self.feature(opening_hours="Mo-Sa 08:00-20:00; Su closed")]
+        self.assertEqual(len(atp_rows(features, "CVS", "Q1")[0]), 2)
+
     def test_run_override(self):
         chain = {"atp_run": "r1", "atp_spiders": "a|b@r2"}
         self.assertEqual(atp_runs(chain), [("r1", "a"), ("r2", "b")])

@@ -22,7 +22,7 @@
     "about": "environ {{value}} comparables par trimestre",
     "allStores": "Tous les magasins",
     "andAnalyse": "Ajouter et analyser",
-    "asOf": "Emplacements : OpenStreetMap, état au {{date}}",
+    "asOf": "Emplacements : OpenStreetMap et All The Places, état au {{date}}",
     "cutDensest": "{{chain}} n’aurait que {{part}} de ses {{all}} magasins. Les images gratuites ne suffisent sans doute qu’avec tous.",
     "cutText": "Chaque enseigne reçoit le même nombre de magasins, au plus tous les siens ; le tirage est aléatoire. Pour des enseignes entières, choisissez-en moins.",
     "cutTitle": "Seuls {{room}} des {{asked}} magasins choisis tiennent",
@@ -1402,7 +1402,7 @@
     "retrieved": "Emplacement au",
     "saveFailed": "La modification n’a pas été enregistrée",
     "sourceOf": {
-      "catalogue": "Liste de l’application (OpenStreetMap)",
+      "catalogue": "Liste de l’application (OpenStreetMap, All The Places)",
       "import": "Fichier importé",
       "manual": "Saisi par vous",
       "synthetic": "Exemple, inventé"

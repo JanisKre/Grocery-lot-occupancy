@@ -30,12 +30,12 @@ Das **SNAP-Register** führt alle Händler, die in den vergangenen 20 Jahren zug
 | Family Dollar | 3.514 von 7.080 | 50 % |
 | Dollar General | 10.937 von 20.532 | **53 %** |
 | Dollar Tree | 5.232 von 9.129 | 57 % |
-| CVS | 5.436 von 8.985 | 61 % |
+| CVS | 5.402 von 7.079 | 76 % |
 | Walgreens | 6.212 von 7.848 | 79 % |
 | Target | 2.001 von 2.027 | 99 % |
 | Walmart | 4.432 von 4.435 | 100 % |
 
-Die Lücken hängen also stark von der Kette ab. Über alle 39 Ketten mit Koordinaten sind es 67 %. 17.785 Filialen stehen in beiden anderen Quellen, aber nicht in OSM, davon 8.763 von Dollar General. Methode, alle Ketten und Grenzen stehen in [datasets/README.md](../datasets/README.md). SNAP hilft nur bei Händlern mit Lebensmitteln: 18 der 38 Firmen sind enthalten. Baumärkte und Bekleidungsketten fehlen.
+Die Lücken hängen also stark von der Kette ab. Über alle 39 Ketten mit Koordinaten sind es 69 %. 17.775 Filialen stehen in beiden anderen Quellen, aber nicht in OSM, davon 8.763 von Dollar General. Methode, alle Ketten und Grenzen stehen in [datasets/README.md](../datasets/README.md). SNAP hilft nur bei Händlern mit Lebensmitteln: 18 der 38 Firmen sind enthalten. Baumärkte und Bekleidungsketten fehlen.
 
 Die Datumsangaben sind Hinweise, keine Belege. Eine Filiale kann vor ihrer Zulassung geöffnet haben, und ein Enddatum beweist keine Schließung. Außerdem sind etwa 23 % der Einträge nicht verknüpfte Dubletten ([Nathan 2025](https://scholarsjunction.msstate.edu/td/6675)). Einträge müssen deshalb vor dem Zählen über Filialnummer und Adresse zusammengeführt werden.
 
@@ -125,4 +125,4 @@ Bei den Ergebnisgrößen ist die Lage besser. **Y3 lässt sich aus den XBRL-Date
 
 Der Engpass liegt weniger bei weiteren Datenquellen als bei Nutzungsrechten und beim Umfang der Bilder. Die freien Register und Wetterdaten machen die Studie sauberer, liefern aber keine zusätzliche Zählung. Mit dem Wegfall von Dewey fehlt zudem die Prüfung, die einen teuren Bildkauf rechtfertigen sollte. Sentinel-1 bleibt damit die einzige geprüfte Bildquelle mit dichter Zeitreihe ohne Kaufpreis. Ob das Radar Änderungen von wenigen Prozentpunkten auflöst, ist aber nicht gezeigt.
 
-Der Abgleich von SNAP und All The Places mit der Filialliste ist erledigt. Als Nächstes würde ich entscheiden, ob All The Places die Lücken füllen soll, und die Wetterregel festschreiben. Parallel können drei Anfragen hinausgehen: an SkyWatch zu Mindestfläche und Archivdichte, an Vantor zur Veröffentlichung von Zählungen mit Aufnahmetag und an Sharadar zu den Renditen. Erst mit diesen Antworten lässt sich entscheiden, ob die bestätigende Studie in der geplanten Größe machbar ist.
+Der Abgleich von SNAP und All The Places mit der Filialliste ist erledigt. Seit dem 23. Dezember 2026 füllen 24.529 Filialen aus All The Places die Lücken. Als Nächstes würde ich die Wetterregel festschreiben. Parallel können drei Anfragen hinausgehen: an SkyWatch zu Mindestfläche und Archivdichte, an Vantor zur Veröffentlichung von Zählungen mit Aufnahmetag und an Sharadar zu den Renditen. Erst mit diesen Antworten lässt sich entscheiden, ob die bestätigende Studie in der geplanten Größe machbar ist.

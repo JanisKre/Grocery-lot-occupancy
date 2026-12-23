@@ -285,8 +285,17 @@ def atp_runs(chain: dict[str, str]) -> list[tuple[str, str]]:
     return out
 
 
+def not_open(p: dict) -> bool:
+    """Closed for good, or without a single opening hour (closed, not open yet)."""
+    return bool(
+        p.get("end_date")
+        or p.get("opening_hours") == "Mo-Su closed"
+        or "CLOSED" in (p.get("name") or "")
+    )
+
+
 def atp_rows(features: list[dict], ticker: str, wikidata: str) -> tuple[list[dict], int]:
-    """US stores of the wanted brands, and how many of them have no location."""
+    """Open US stores of the wanted brands, and how many have no location."""
     brands = None if wikidata == "*" else set(wikidata.split("|"))
     rows, unlocated = [], 0
     for f in features:
@@ -297,6 +306,9 @@ def atp_rows(features: list[dict], ticker: str, wikidata: str) -> tuple[list[dic
             continue
         # Departments of a store: pharmacy, clinic, fuel station.
         if "shop" not in p and ticker not in DRUG_CHAINS:
+            continue
+        # A counter in another firm's store: CVS inside Target and Schnucks.
+        if p.get("located_in") or not_open(p):
             continue
         geometry = f.get("geometry")
         if not geometry or geometry["type"] != "Point":
@@ -312,6 +324,10 @@ def atp_rows(features: list[dict], ticker: str, wikidata: str) -> tuple[list[dic
                 "lon": lon,
                 "state": p.get("addr:state", ""),
                 "ref": str(p.get("ref", "")),
+                "spider": p.get("@spider", ""),
+                "banner": p.get("brand", ""),
+                "kind": f'shop={p["shop"]}' if "shop" in p else f'amenity={p.get("amenity", "")}',
+                "postcode": (p.get("addr:postcode") or "")[:5],
             }
         )
     return rows, unlocated
@@ -386,36 +402,50 @@ def compare(chain: dict, osm: list[dict], snap: list[dict] | None,
     return count, lists
 
 
-def main() -> int:
-    chains = read_csv(DATA / "source_chains.csv")
-    osm: dict[str, list[dict]] = defaultdict(list)
-    for r in read_csv(DATA / "retail_stores_us_all.csv"):
-        r = {**r, "lat": float(r["lat"]), "lon": float(r["lon"])}
-        for c in chains:
-            if c["ticker"] == r["ticker"] and (
-                c["osm_banners"] == "*" or r["banner"] in c["osm_banners"].split("|")
-            ):
-                osm[c["chain"]].append(r)
+def load_osm() -> list[dict]:
+    rows = read_csv(DATA / "retail_stores_us_all.csv")
+    return [{**r, "lat": float(r["lat"]), "lon": float(r["lon"])} for r in rows]
 
+
+def of_chain(chain: dict[str, str], osm: list[dict]) -> list[dict]:
+    banners = chain["osm_banners"].split("|")
+    return [
+        r
+        for r in osm
+        if r["ticker"] == chain["ticker"] and (banners == ["*"] or r["banner"] in banners)
+    ]
+
+
+def fetch_chains(chains: list[dict[str, str]]) -> None:
     wanted: dict[str, set[str]] = defaultdict(set)
     for c in chains:
         for run, spider in atp_runs(c):
             wanted[run].add(spider)
     fetch_atp(wanted)
+
+
+def load_atp(chain: dict[str, str]) -> tuple[list[dict] | None, int]:
+    """The chain's stores in All The Places; None if it has no spider."""
+    rows: list[dict] | None = None
+    unlocated = 0
+    for run, spider in atp_runs(chain):
+        features = json.loads(atp_path(run, spider).read_text(encoding="utf-8"))["features"]
+        part, lost = atp_rows(features, chain["ticker"], chain["atp_wikidata"])
+        rows = (rows or []) + [{**r, "retrieved_on": run[:10]} for r in part]
+        unlocated += lost
+    return None if rows is None else one_per_site(rows), unlocated
+
+
+def main() -> int:
+    chains = read_csv(DATA / "source_chains.csv")
+    osm = load_osm()
+    fetch_chains(chains)
     snap = load_snap({c["chain"]: re.compile(c["snap_pattern"]) for c in chains if c["snap_pattern"]})
 
     counts, lists = [], defaultdict(list)
     for c in chains:
-        rows: list[dict] | None = None
-        unlocated = 0
-        for run, spider in atp_runs(c):
-            features = json.loads(atp_path(run, spider).read_text(encoding="utf-8"))["features"]
-            part, lost = atp_rows(features, c["ticker"], c["atp_wikidata"])
-            rows = (rows or []) + part
-            unlocated += lost
-        if rows is not None:
-            rows = one_per_site(rows)
-        count, found = compare(c, osm[c["chain"]], snap.get(c["chain"]), rows, unlocated)
+        rows, unlocated = load_atp(c)
+        count, found = compare(c, of_chain(c, osm), snap.get(c["chain"]), rows, unlocated)
         counts.append(count)
         for key, items in found.items():
             lists[key] += [{**i, "ticker": c["ticker"], "chain": c["chain"]} for i in items]

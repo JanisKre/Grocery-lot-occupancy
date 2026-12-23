@@ -117,8 +117,14 @@ of the primary sample that sell groceries in every store.
   22 December 2026: 68,932 stores of the 38 candidates
   (`datasets/data/retail_stores_us_all.csv`); Kroger 2,581 with its
   banners against 1,211 under `brand=Kroger` alone. Coverage is uneven:
-  Dollar General has 11,389 stores mapped of roughly 20,000 **[K]**
-  (`datasets/README.md`, "Limits").
+  Dollar General has 11,389 stores mapped of 20,532 in its own store
+  locator.
+- **Stores missing in OpenStreetMap are added from All The Places [O]**, the
+  chains' own store locators (`datasets/data/retail_stores_us_atp.csv`,
+  decided on 23 December 2026): 24,529 stores, together 93,461. The rules
+  use locations only, no count, sales figure or price (`datasets/README.md`,
+  "Filling the gaps"). TJ Maxx, Marshalls, HomeGoods, BJ's, Ingles, Lowe's,
+  Weis, Rite Aid, Bed Bath & Beyond and At Home stay as mapped.
 - A store enters only with its **own customer lot**: a parking outline
   assigned to this store and to no other retailer. Stores on shared lots
   (strip malls, power centres, enclosed malls) are flagged and excluded
@@ -403,7 +409,7 @@ draft bars (section 7). The next is a year-over-year change against a
 known change in visits; it needs its own protocol and no outcome data.
 
 The scene-adjusted measure needs another firm's store in the same image.
-By location 75 % of the 68,932 stores have one within 1 km, 92 % within
+By location 75 % of the 68,932 OpenStreetMap stores have one within 1 km, 92 % within
 5 km and 97 % within 15 km. In the Wayback metadata of 60 stores and
 their nearest store of another firm, the partner is in the same image for
 182 of 185 usable images; between stores of one chain the share falls to

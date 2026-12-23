@@ -16,25 +16,42 @@ import { headerKey } from "../io/table-text";
 import { readDataFile } from "./data-files";
 import { firmByName, firms, type Firm } from "./firms";
 
-/** The bundled list of US stores of the study's chains. */
+/**
+ * The bundled list of US stores of the study's chains: OpenStreetMap, and
+ * what is missing there from the chains' own locators (All The Places).
+ */
 
-const ATTRIBUTION = "© OpenStreetMap contributors, ODbL 1.0";
+const ATTRIBUTION =
+  "© OpenStreetMap contributors, ODbL 1.0; All The Places, CC0";
 
 /** A few mappers wrote "Ohio" or "ca"; territories such as PR stay. */
 const stateOf = (value: string): string | null =>
   /^[A-Z]{2}$/.test(value) ? value : stateCode(value);
 
-let stores: StoreInput[] | null = null;
+/** A store and its key in the source, which fixes its place in a draw. */
+interface Entry {
+  key: string;
+  store: StoreInput;
+}
+
+let entries: Entry[] | null = null;
 let banners: Map<string, Firm> | null = null;
 
-function allStores(): StoreInput[] {
-  if (stores) return stores;
+function allEntries(): Entry[] {
+  if (entries) return entries;
   const byTicker = new Map(firms().map((f) => [f.ticker, f]));
-  stores = readDataFile("stores").flatMap((row): StoreInput[] => {
-    const firm = byTicker.get(row.ticker);
-    return firm
-      ? [
-          {
+  const read = (
+    file: "stores" | "storesAtp",
+    idOf: (row: Record<string, string>) => { key: string; osm?: string },
+  ): Entry[] =>
+    readDataFile(file).flatMap((row): Entry[] => {
+      const firm = byTicker.get(row.ticker);
+      if (!firm) return [];
+      const { key, osm } = idOf(row);
+      return [
+        {
+          key,
+          store: {
             name: row.name || row.banner,
             chain: firm.name,
             banner: row.banner,
@@ -43,15 +60,28 @@ function allStores(): StoreInput[] {
             ...(row.postcode ? { postcode: row.postcode } : {}),
             lat: Number(row.lat),
             lon: Number(row.lon),
-            osm: `${row.osm_type}/${row.osm_id}`,
+            ...(osm ? { osm } : {}),
             source: "catalogue",
             retrievedOn: row.retrieved_on,
           },
-        ]
-      : [];
-  });
-  return stores;
+        },
+      ];
+    });
+  entries = [
+    ...read("stores", (row) => {
+      const osm = `${row.osm_type}/${row.osm_id}`;
+      return { key: osm, osm };
+    }),
+    ...read("storesAtp", (row) => ({
+      key: `atp/${row.atp_spider}/${row.atp_ref}`,
+    })),
+  ];
+  return entries;
 }
+
+let stores: StoreInput[] | null = null;
+const allStores = (): StoreInput[] =>
+  (stores ??= allEntries().map((e) => e.store));
 
 /** Where the list has other stores within `radiusM` of a store, any chain. */
 export function otherStoresNear(
@@ -123,6 +153,7 @@ export function readCatalogue(): Catalogue {
   });
   catalogue = {
     chains,
+    // The OpenStreetMap part; the locators' runs are pinned per chain.
     retrievedOn: allStores()[0].retrievedOn!,
     attribution: ATTRIBUTION,
   };
@@ -139,12 +170,12 @@ export function sampleCatalogue(
   request: CatalogueSampleRequest,
 ): CatalogueSample {
   const states = request.states && new Set(request.states);
-  const byTicker = Map.groupBy(allStores(), (s) => s.ticker!);
-  const place = (store: StoreInput): string =>
-    createHash("sha256").update(`${request.seed}:${store.osm}`).digest("hex");
+  const byTicker = Map.groupBy(allEntries(), (e) => e.store.ticker!);
+  const place = (key: string): string =>
+    createHash("sha256").update(`${request.seed}:${key}`).digest("hex");
   const asked = [...new Set(request.tickers)].map((ticker) => {
     const matching = (byTicker.get(ticker) ?? []).filter(
-      (s) => !states || (s.state != null && states.has(s.state)),
+      ({ store: s }) => !states || (s.state != null && states.has(s.state)),
     );
     const requested = Math.min(matching.length, request.perChain ?? Infinity);
     return { ticker, matching, requested };
@@ -156,7 +187,7 @@ export function sampleCatalogue(
   return {
     stores: asked.flatMap(({ matching }, i) =>
       matching
-        .map((store) => ({ store, place: place(store) }))
+        .map(({ key, store }) => ({ store, place: place(key) }))
         .sort((a, b) => (a.place < b.place ? -1 : 1))
         .slice(0, sizes[i])
         .map((s) => ({ ...s.store, source: "catalogue" as const })),

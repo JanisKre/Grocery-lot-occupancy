@@ -1,4 +1,7 @@
-/** The bundled list of US stores (datasets/, OpenStreetMap, ODbL 1.0). */
+/**
+ * The bundled list of US stores (datasets/): OpenStreetMap, ODbL 1.0, and the
+ * stores missing there from All The Places, CC0.
+ */
 import { z } from "zod";
 import { IsoDaySchema } from "./geometry";
 import { StoreInputSchema, TickerSchema } from "./store";

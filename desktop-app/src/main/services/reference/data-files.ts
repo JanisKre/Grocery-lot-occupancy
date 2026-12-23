@@ -10,6 +10,7 @@ import { readDelimited } from "../io/table-text";
  */
 const FILES = {
   stores: ["datasets/data", "retail_stores_us_all.csv"],
+  storesAtp: ["datasets/data", "retail_stores_us_atp.csv"],
   firms: ["datasets/data", "firms.csv"],
   announcements: ["research/outcomes/data", "announcements.csv"],
   fiscalPeriods: ["research/outcomes/data", "fiscal_periods.csv"],

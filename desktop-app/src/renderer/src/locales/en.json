@@ -22,7 +22,7 @@
     "about": "about {{value}} comparable per quarter",
     "allStores": "All stores",
     "andAnalyse": "Add and analyse",
-    "asOf": "Store locations: OpenStreetMap, as of {{date}}",
+    "asOf": "Store locations: OpenStreetMap and All The Places, as of {{date}}",
     "cutDensest": "{{chain}} would get only {{part}} of its {{all}} stores. Free images are probably enough only with all of them.",
     "cutText": "Every chain gets the same number of stores, up to its size; the draw is random. For whole chains, choose fewer.",
     "cutTitle": "Only {{room}} of the {{asked}} chosen stores fit",
@@ -1402,7 +1402,7 @@
     "retrieved": "Location as of",
     "saveFailed": "The change was not saved",
     "sourceOf": {
-      "catalogue": "App’s store list (OpenStreetMap)",
+      "catalogue": "App’s store list (OpenStreetMap, All The Places)",
       "import": "Imported file",
       "manual": "Entered by you",
       "synthetic": "Example, invented"

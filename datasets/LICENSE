@@ -17,6 +17,11 @@ This database contains information from OpenStreetMap.
 Data © OpenStreetMap contributors.
 https://www.openstreetmap.org/copyright
 
+data/retail_stores_us_atp.csv contains store locations from All The Places,
+dedicated to the public domain under CC0 1.0. They were selected by comparison
+with the OpenStreetMap data; the file is offered under the ODbL as well.
+https://www.alltheplaces.xyz/
+
 Attribution and share-alike requirements apply. Required source, copyright,
 database-right, and license notices must remain intact. Publicly distributed
 derivative databases must comply with the ODbL 1.0 share-alike terms or an

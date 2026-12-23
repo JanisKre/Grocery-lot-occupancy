@@ -31,6 +31,8 @@ export default defineConfig({
         "src/renderer/src/components/ui/**",
         "src/renderer/src/main.tsx",
         "src/studio/main.tsx",
+        "src/site/main.tsx",
+        "src/site/demo/main.tsx",
       ],
       // A ratchet against regression, set just below what was measured over
       // all source files: raise them when coverage rises, never lower them to

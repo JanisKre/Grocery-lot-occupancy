@@ -58,6 +58,8 @@ Measurements: [docs/detection-benchmark.md](../docs/detection-benchmark.md).
   ([docs/ui-system.md](../docs/ui-system.md))
 - `src/shared/`: IPC channels, Zod schemas, types and the analysis itself
 - `src/studio/`: the training studio's page (`training/`)
+- `src/site/`: the project website and its live demos
+  ([README](src/site/README.md))
 
 `contextIsolation` and `sandbox` are on, `nodeIntegration` is off. Requests go
 only to the hosts in `src/shared/egress-hosts.ts` and those the user or a

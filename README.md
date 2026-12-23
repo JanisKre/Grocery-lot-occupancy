@@ -10,6 +10,8 @@ year earlier, and sets the result per chain and fiscal quarter against the
 share price around the earnings report. The study in `research/` tests the
 same link with a specification fixed in advance.
 
+**[Website with live demos](https://janiskre.github.io/Grocery-lot-occupancy/)**
+
 It is a local, single-user app: no account and no server, and your data
 stay on your computer. It describes data and gives no investment advice.
 
@@ -68,6 +70,7 @@ data are loaded (draft, not yet frozen).
 | Folder | What it is |
 | --- | --- |
 | `desktop-app/` | The app (Electron): stores, lot outlines, imagery, vehicle detection, occupancy, share prices |
+| `desktop-app/src/site/` | The project website with its live demos |
 | `training/` | Training studio and pipeline of the vehicle detector |
 | `datasets/` | Candidate firms, their banners and store locations from OpenStreetMap and All The Places; sample store lists for the app |
 | `research/SPECIFICATION.md` | Study specification: hypotheses, sample, measurement, outcomes, tests, placebos |

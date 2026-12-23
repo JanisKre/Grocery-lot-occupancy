@@ -44,6 +44,7 @@ These live in the repository settings and are not stored as files:
   tags and `main` may deploy to it.
 - Environment `model-publish`: the maintainer approves each upload to the
   Hugging Face Hub; only `main` may deploy to it.
+- Environment `github-pages`: the website; only `main` may deploy to it.
 - Pull requests merge by squash only.
 - Secret scanning with push protection, Dependabot alerts and security
   updates, CodeQL default setup (extended query suite), private

@@ -99,7 +99,11 @@ function ImageCaption({
 export function StoreView({
   store,
   onClose,
-}: Readonly<{ store: Store; onClose: () => void }>): React.JSX.Element {
+}: Readonly<{
+  store: Store;
+  /** Leads back to the list; without it the store stands alone. */
+  onClose?: () => void;
+}>): React.JSX.Element {
   const { t } = useTranslation();
   const watchlist = useWatchlistStore((s) => s.active)!;
   const revision = useWatchlistStore((s) => s.revision);
@@ -167,14 +171,16 @@ export function StoreView({
       data-testid="store-view"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-3 py-2">
-        <HintButton
-          variant="ghost"
-          size="icon-sm"
-          aria-label={t("stores.backToAll")}
-          onClick={onClose}
-        >
-          <ArrowLeft />
-        </HintButton>
+        {onClose && (
+          <HintButton
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("stores.backToAll")}
+            onClick={onClose}
+          >
+            <ArrowLeft />
+          </HintButton>
+        )}
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-sm font-semibold" title={store.name}>
             {store.name}

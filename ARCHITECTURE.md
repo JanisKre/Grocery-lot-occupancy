@@ -97,4 +97,7 @@ without images, counts, prices and keys.
 `research/` holds the study in Python: specification, feasibility
 measurements and the same aggregation as the app, tested against a common
 case. `training/` trains the detector; its page (`desktop-app/src/studio/`)
-reuses the app's components but is not part of the app.
+reuses the app's components but is not part of the app. So does the project
+website ([desktop-app/src/site/](desktop-app/src/site/README.md)): its live
+demos run the app's interface and analysis in the browser, on the synthetic
+example.
